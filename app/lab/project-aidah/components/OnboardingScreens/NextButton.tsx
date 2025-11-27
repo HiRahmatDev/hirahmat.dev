@@ -4,7 +4,11 @@ import { twMerge } from "tailwind-merge";
 import { useOnboardingContext } from "./OnboardingContext";
 
 export function NextButton({ className }: { className?: string }) {
-  const { nextStep, isNextDisabled } = useOnboardingContext();
+  const { step, nextStep, isNextDisabled } = useOnboardingContext();
+
+  if (step === 6) {
+    return null;
+  }
 
   return (
     <button
