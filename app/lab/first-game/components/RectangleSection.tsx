@@ -41,7 +41,7 @@ ctx.closePath();`;
   return (
     <div>
       <h2 className="font-medium text-xl mb-1.5">Rectangle:</h2>
-      <canvas ref={canvasRef} className="bg-gray-100" />
+      <canvas ref={canvasRef} className="bg-gray-100" width="480" height="320" />
       <div className="my-3">
         <pre className={`relative language-${language}`} tabIndex={0}>
           <div className="code-block__header">
