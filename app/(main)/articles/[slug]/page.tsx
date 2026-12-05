@@ -7,16 +7,10 @@ import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { ContactCTASection } from "@/app/(main)/components/sections/ContactCTASection";
-import {
-  extractArticleTOC,
-  fetchAllArticles,
-  fetchArticleByBlockId,
-  fetchArticleMetadataBySlug,
-} from "@/app/services/notion";
-import { formatDate } from "@/app/lib/dayjs";
-import { NotionRenderer } from "@/app/(main)/components/NotionRenderer";
-import { RichText } from "@/app/(main)/components/NotionRenderer/common/RichText";
+import { ArticleRenderer, InlineMarkdown } from "@/app/components/ArticleRenderer";
 import { SITE_NAME } from "@/app/config/constants";
+import { contentRepo } from "@/app/lib/content";
+import { formatDate } from "@/app/lib/dayjs";
 
 const TOC_STAGGER_CAP = 8;
 
@@ -26,8 +20,8 @@ function revealOrder(order: number): CSSProperties {
 }
 
 export async function generateStaticParams() {
-  const allArticles = await fetchAllArticles();
-  return (allArticles || []).map(({ slug }) => ({ slug: slug || "" }));
+  const allArticles = await contentRepo.listArticles();
+  return allArticles.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -36,17 +30,20 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const blockMetadata = await fetchArticleMetadataBySlug(slug);
+  const article = await contentRepo.getArticleBySlug(slug);
+
+  const title = article?.plainTitle || "Artikel";
+  const desc = article?.plainDesc || "";
 
   return {
-    title: `${blockMetadata?.title || "Artikel"} | HiRahmat.Dev`,
-    description: `${blockMetadata?.desc || ""}`,
+    title: `${title} | HiRahmat.Dev`,
+    description: desc,
     openGraph: {
-      title: `${blockMetadata?.title || "Artikel"} | HiRahmat.Dev`,
-      description: `${blockMetadata?.desc || ""}`,
+      title: `${title} | HiRahmat.Dev`,
+      description: desc,
       siteName: SITE_NAME,
-      url: `/articles/${blockMetadata?.slug || ""}`,
-      images: `${blockMetadata?.cover}`,
+      url: `/articles/${article?.slug || ""}`,
+      images: article?.cover || undefined,
       type: "article",
     },
   };
@@ -61,17 +58,16 @@ export default async function ArticleDetailPage({
   cacheLife("hours");
 
   const { slug } = await params;
-  const blockMetadata = await fetchArticleMetadataBySlug(slug);
+  const article = await contentRepo.getArticleBySlug(slug);
 
-  if (!blockMetadata?.slug) {
+  if (!article) {
     notFound();
   }
 
-  const article = await fetchArticleByBlockId(blockMetadata.blockId);
-  const toc = extractArticleTOC(article);
-  const isTocEmpty = !toc || !toc?.length;
+  const toc = article.toc;
+  const isTocEmpty = toc.length === 0;
   // Content starts together with the last header element, like the old GSAP "-=0.6".
-  const contentOrder = blockMetadata.cover ? 8 : 7;
+  const contentOrder = article.cover ? 8 : 7;
   let tocOrder = 0;
   const nextTocOrder = () =>
     revealOrder(Math.min(++tocOrder, TOC_STAGGER_CAP));
@@ -98,13 +94,13 @@ export default async function ArticleDetailPage({
                     style={revealOrder(1)}
                     className="reveal-in text-3xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold"
                   >
-                    <RichText items={blockMetadata.rawTitle} />
+                    <InlineMarkdown text={article.title} />
                   </h1>
                   <p
                     style={revealOrder(2)}
                     className="reveal-in text-base/normal sm:text-lg/normal -tracking-[.2px] text-gray-500"
                   >
-                    <RichText items={blockMetadata.rawDesc} />
+                    <InlineMarkdown text={article.desc} />
                   </p>
                 </div>
                 <p className="text-xs/[20px] sm:text-sm/[24px] tracking-[-0.15px]">
@@ -112,7 +108,7 @@ export default async function ArticleDetailPage({
                     style={revealOrder(3)}
                     className="reveal-in inline-block text-xs font-medium px-2 py-1 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200"
                   >
-                    {blockMetadata.category || "-"}
+                    {article.category || "-"}
                   </span>
                   <span
                     style={revealOrder(4)}
@@ -124,7 +120,7 @@ export default async function ArticleDetailPage({
                     style={revealOrder(5)}
                     className="reveal-in inline-block font-medium text-zinc-600"
                   >
-                    {formatDate(blockMetadata.publishedOn) || "-"}
+                    {formatDate(article.publishedOn) || "-"}
                   </strong>
                   <span
                     style={revealOrder(6)}
@@ -138,13 +134,13 @@ export default async function ArticleDetailPage({
                   >
                     Diperbarui{" "}
                     <strong className="font-medium text-zinc-600">
-                      {formatDate(blockMetadata.updatedOn) || "-"}
+                      {formatDate(article.updatedOn) || "-"}
                     </strong>
                   </span>
                 </p>
               </div>
             </div>
-            {blockMetadata.cover ? (
+            {article.cover ? (
               <div
                 style={revealOrder(8)}
                 className={
@@ -152,8 +148,8 @@ export default async function ArticleDetailPage({
                 }
               >
                 <Image
-                  src={blockMetadata.cover}
-                  alt={blockMetadata.cover_alt}
+                  src={article.cover}
+                  alt={article.coverAlt}
                   width={1280}
                   height={720}
                   loading="eager"
@@ -167,8 +163,8 @@ export default async function ArticleDetailPage({
             style={revealOrder(contentOrder)}
             className="reveal-in pb-8 sm:pb-12"
           >
-            <div className={"container-for-reading" + (isTocEmpty ? "" : "")}>
-              <NotionRenderer listBlockChildren={article} />
+            <div className="container-for-reading">
+              <ArticleRenderer markdown={article.body} />
             </div>
           </section>
         </article>
@@ -190,20 +186,20 @@ export default async function ArticleDetailPage({
                     <a href={`#${title}`}>{title}</a>
                     {children.length ? (
                       <ul>
-                        {children.map(({ title, children }, index) => (
+                        {children.map(({ title, children }, subIndex) => (
                           <li
-                            key={`sub-${index}`}
+                            key={`sub-${subIndex}`}
                             style={nextTocOrder()}
                             className="reveal-in"
                           >
                             <a href={`#${title}`}>{title}</a>
                             {children.length ? (
                               <ul>
-                                {children.map(({ title }, index) => (
+                                {children.map(({ title }, subSubIndex) => (
                                   <li
-                                    key={`sub-sub-${index}`}
+                                    key={`sub-sub-${subSubIndex}`}
                                     style={nextTocOrder()}
-                            className="reveal-in"
+                                    className="reveal-in"
                                   >
                                     <a href={`#${title}`}>{title}</a>
                                   </li>

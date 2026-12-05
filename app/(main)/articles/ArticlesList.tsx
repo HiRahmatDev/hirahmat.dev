@@ -1,27 +1,27 @@
 import { cacheLife } from "next/cache";
 
+import { contentRepo, type ArticleFilterCategory } from "@/app/lib/content";
 import { ArticleCard } from "./ArticleCard";
-import { ArticleCategory, fetchAllArticles } from "@/app/services/notion";
 
 export async function ArticlesList({
   category,
 }: {
-  category?: ArticleCategory;
+  category?: ArticleFilterCategory;
 }) {
   "use cache";
   cacheLife("hours");
 
-  const articles = await fetchAllArticles({ category });
+  const articles = await contentRepo.listArticles({ category });
 
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12 min-h-110">
-        {articles?.map((article) => (
+        {articles.map((article) => (
           <ArticleCard key={article.slug} article={article} />
         ))}
       </div>
 
-      {articles?.length === 0 && (
+      {articles.length === 0 && (
         <div className="text-center py-20 text-zinc-500">
           Tidak ada artikel ditemukan untuk kategori ini.
         </div>
