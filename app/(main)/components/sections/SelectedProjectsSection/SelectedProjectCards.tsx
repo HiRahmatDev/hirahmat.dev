@@ -4,10 +4,10 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { SelectedProject } from "@/app/services/notion";
+import type { ArticleSummary } from "@/app/lib/content/types";
 
 type SelectedProjectCardsProps = {
-  selectedProjects: SelectedProject[];
+  selectedProjects: ArticleSummary[];
   hasMore: boolean;
 };
 
@@ -48,7 +48,7 @@ export function SelectedProjectCards({
 }
 
 type SelectedProjectCardProps = {
-  project: SelectedProject;
+  project: ArticleSummary;
   index: number;
 };
 
@@ -59,9 +59,9 @@ function SelectedProjectCard({ project }: SelectedProjectCardProps) {
         <div className="w-full py-5 pl-5 flex flex-col justify-between gap-3 *:max-w-fit">
           <div className="space-y-3">
             <h3 className="font-semibold text-xl/[24px] tracking-[-0.35px]">
-              {project.title}
+              {project.plainTitle}
             </h3>
-            <p className="text-sm/[20px] max-w-39">{project.desc}</p>
+            <p className="text-sm/[20px] max-w-39">{project.plainDesc}</p>
           </div>
           <Link
             href={`/articles/${project.slug}`}

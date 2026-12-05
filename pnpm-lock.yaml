@@ -15,9 +15,6 @@ importers:
       '@gsap/react':
         specifier: ^2.1.2
         version: 2.1.2(gsap@3.14.2)(react@19.2.8)
-      '@notionhq/client':
-        specifier: ^5.2.0
-        version: 5.9.0
       '@vercel/analytics':
         specifier: ^1.5.0
         version: 1.6.1(next@16.3.1(@babel/core@7.29.0(supports-color@7.2.0))(@types/node@20.19.30)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
@@ -674,10 +671,6 @@ packages:
   '@nolyfill/is-core-module@1.0.39':
     resolution: {integrity: sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==}
     engines: {node: '>=12.4.0'}
-
-  '@notionhq/client@5.9.0':
-    resolution: {integrity: sha512-TvAVMfwtVv61hsPrRfB9ehgzSjX6DaAi1ZRAnpg8xFjzaXhzhEfbO0PhBRm3ecSv1azDuO2kBuyQHh2/z7G4YQ==}
-    engines: {node: '>=18'}
 
   '@octokit/auth-token@6.0.0':
     resolution: {integrity: sha512-P4YJBPdPSpWTQ1NU4XYdvHvXJJDxM6YwpS0FZHRgP7YFkdVxsWcpWGy/NVqlAA7PcPCnMacXlRm1y2PFZRWL/w==}
@@ -4288,8 +4281,6 @@ snapshots:
       lodash: 4.17.23
 
   '@nolyfill/is-core-module@1.0.39': {}
-
-  '@notionhq/client@5.9.0': {}
 
   '@octokit/auth-token@6.0.0': {}
 

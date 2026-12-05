@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { CommonArticle } from "@/app/services/notion";
+import { InlineMarkdown } from "@/app/components/ArticleRenderer";
+import type { ArticleSummary } from "@/app/lib/content/types";
 import { formatDate } from "@/app/lib/dayjs";
 
 type ArticleCardProps = {
-  article: CommonArticle;
+  article: ArticleSummary;
 };
 
 export function ArticleCard({ article }: ArticleCardProps) {
@@ -15,14 +16,14 @@ export function ArticleCard({ article }: ArticleCardProps) {
     <div className="group cursor-pointer">
       <Link
         href={`/articles/${article.slug}`}
-        aria-label={`Buka artikel: ${article.title}`}
+        aria-label={`Buka artikel: ${article.plainTitle}`}
         className="group w-full space-y-4 block group-animate-hover"
       >
         <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gray-200 border border-zinc-200">
           {article.cover ? (
             <Image
               src={article.cover}
-              alt={`Cover for ${article.title}`}
+              alt={article.coverAlt || `Cover for ${article.plainTitle}`}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover"
@@ -46,10 +47,10 @@ export function ArticleCard({ article }: ArticleCardProps) {
             </p>
           </div>
           <h3 className="font-bold text-xl/[26px] tracking-[-0.4px] line-clamp-2 group-hover:text-text-accent mb-1">
-            {article.title}
+            <InlineMarkdown text={article.title} />
           </h3>
           <p className="text-sm/[20px] text-zinc-600 line-clamp-2">
-            {article.desc}
+            <InlineMarkdown text={article.desc} />
           </p>
         </div>
       </Link>

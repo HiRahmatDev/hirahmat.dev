@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { OpenAI } from "openai";
 
-const openai = new OpenAI();
-
 export async function POST(req: Request) {
   try {
+    const openai = new OpenAI();
     const formData = await req.formData();
     const file = formData.get("audio") as File;
     const prompt = formData.get("prompt") as string | null;
