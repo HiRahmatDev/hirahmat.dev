@@ -121,6 +121,7 @@ function renderBlock(
   block: BlockNode,
   index: number,
   previewMode: boolean,
+  resolveImageSrc?: (src: string) => string,
 ): ReactNode {
   const key = `blk-${index}`;
 
@@ -178,7 +179,7 @@ function renderBlock(
             key={key}
             width={680}
             height={382}
-            src={block.src}
+            src={resolveImageSrc ? resolveImageSrc(block.src) : block.src}
             alt={block.alt}
             loading="lazy"
             className="mb-7 rounded-xl overflow-hidden mx-auto w-full border border-gray-200"
@@ -279,15 +280,18 @@ function renderBlock(
 export function ArticleRenderer({
   markdown,
   previewMode = false,
+  resolveImageSrc,
 }: {
   markdown: string;
   previewMode?: boolean;
+  /** Preview-only hook to rewrite image URLs (e.g. Studio raw media route). */
+  resolveImageSrc?: (src: string) => string;
 }) {
   const blocks = parseMarkdownBlocks(markdown);
 
   return (
     <div className="[&>h2,&>h3]:scroll-mt-20">
-      {blocks.map((block, index) => renderBlock(block, index, previewMode))}
+      {blocks.map((block, index) => renderBlock(block, index, previewMode, resolveImageSrc))}
     </div>
   );
 }

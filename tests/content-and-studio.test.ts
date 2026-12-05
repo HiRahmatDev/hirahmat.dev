@@ -22,18 +22,35 @@ import {
   verifyOAuthState,
 } from "../app/lib/studio/auth";
 import {
+  CONFLICT_MESSAGE,
+  mapGithubWriteFailure,
+  pickRunAfterDispatch,
+  StudioHttpError,
+  writeRepoFile,
+} from "../app/lib/studio/github";
+import {
+  isSafeArticleCover,
+  toStudioPreviewSrc,
+} from "../app/lib/studio/preview";
+import {
+  getStudioSecurityHeaders,
   isStudioAccessAllowedHost,
   isStudioHostname,
   verifyStudioOrigin,
 } from "../app/lib/studio/security";
 import {
+  isUploadTooLarge,
   MAX_IMAGE_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
+  resolveArticleStatus,
   sanitizeImageFilename,
+  validateArticleSaveInput,
   validateArticleSlug,
   validateImageUpload,
   validateProjectsPayload,
   validateResumePayload,
   validateSafeRepoPath,
+  validateStudioMediaPath,
 } from "../app/lib/studio/validation";
 
 const EXPECTED_SLUGS = [
@@ -430,5 +447,223 @@ describe("CSRF origin & hostname routing guards", () => {
       ).ok,
       true,
     );
+  });
+});
+
+const ARTICLE_INPUT = {
+  title: "Judul",
+  desc: "Deskripsi",
+  cover: "",
+  coverAlt: "",
+  category: "Blog",
+  body: "Isi",
+  publishedOn: "",
+};
+
+describe("H1: save never unpublishes; unpublish is explicit", () => {
+  const published = { status: "published" as const, publishedOn: "2026-01-05" };
+
+  it("keeps status and publishedOn when saving a published article", () => {
+    const res = validateArticleSaveInput(
+      "a-b",
+      { ...ARTICLE_INPUT, publishedOn: "2030-01-01", action: "save" },
+      published,
+    );
+    assert.equal(res.ok, true);
+    if (!res.ok) return;
+    assert.equal(res.data.frontmatter.status, "published");
+    assert.equal(res.data.frontmatter.publishedOn, "2026-01-05");
+  });
+
+  it("legacy 'draft' action also never downgrades a published article", () => {
+    const res = validateArticleSaveInput(
+      "a-b",
+      { ...ARTICLE_INPUT, action: "draft" },
+      published,
+    );
+    assert.equal(res.ok && res.data.frontmatter.status, "published");
+  });
+
+  it("new articles default to draft on save", () => {
+    const res = validateArticleSaveInput("a-b", {
+      ...ARTICLE_INPUT,
+      create: true,
+      action: "save",
+    });
+    assert.equal(res.ok && res.data.frontmatter.status, "draft");
+    assert.equal(res.ok && res.data.create, true);
+  });
+
+  it("unpublish moves a published article to draft and keeps its date", () => {
+    const res = resolveArticleStatus("unpublish", published, "", "2026-12-05");
+    assert.deepEqual(res, { status: "draft", publishedOn: "2026-01-05" });
+    const bad = validateArticleSaveInput("a-b", {
+      ...ARTICLE_INPUT,
+      create: true,
+      action: "unpublish",
+    });
+    assert.equal(bad.ok, false);
+  });
+
+  it("publish sets published with a date", () => {
+    const res = resolveArticleStatus("publish", undefined, "", "2026-12-05");
+    assert.deepEqual(res, { status: "published", publishedOn: "2026-12-05" });
+  });
+});
+
+describe("H2/M2: create never overwrites; updates require sha; conflicts are 409", () => {
+  it("rejects an update without sha with 400 before touching GitHub", async () => {
+    await assert.rejects(
+      writeRepoFile("token", {
+        repoPath: "content/articles/x.mdx",
+        allowedPrefix: "content/articles/",
+        contentBuffer: Buffer.from("x"),
+        message: "m",
+        create: false,
+      }),
+      (err: unknown) => err instanceof StudioHttpError && err.status === 400,
+    );
+  });
+
+  it("maps create 422 to 409 slug-exists and update 409/422 to 409 conflict", () => {
+    const created = mapGithubWriteFailure(422, "exists", {
+      create: true,
+      existsMessage: "An article with this slug already exists.",
+    });
+    assert.ok(created instanceof StudioHttpError);
+    assert.equal((created as StudioHttpError).status, 409);
+    assert.equal(created.message, "An article with this slug already exists.");
+
+    for (const status of [409, 422]) {
+      const err = mapGithubWriteFailure(status, "sha mismatch", { create: false });
+      assert.ok(err instanceof StudioHttpError);
+      assert.equal((err as StudioHttpError).status, 409);
+      assert.equal(err.message, CONFLICT_MESSAGE);
+    }
+
+    const other = mapGithubWriteFailure(500, "boom", { create: false });
+    assert.ok(!(other instanceof StudioHttpError));
+  });
+});
+
+describe("L4: only runs created after the dispatch are linked", () => {
+  it("ignores stale runs", () => {
+    const now = Date.parse("2026-12-05T10:00:00Z");
+    const runs = [
+      { html_url: "stale", created_at: "2026-12-05T09:00:00Z" },
+      { html_url: "fresh", created_at: "2026-12-05T10:00:01Z" },
+    ];
+    assert.equal(pickRunAfterDispatch(runs, now), "fresh");
+    assert.equal(pickRunAfterDispatch([runs[0]], now), null);
+  });
+});
+
+describe("M3: article cover is local-only", () => {
+  it("allows empty and /images|/content paths, rejects external and tricky paths", () => {
+    assert.equal(isSafeArticleCover(""), true);
+    assert.equal(isSafeArticleCover("/images/a.png"), true);
+    assert.equal(isSafeArticleCover("/content/a-1.webp"), true);
+    for (const bad of [
+      "https://example.com/a.png",
+      "//evil.com/a.png",
+      "/\\evil.com/a.png",
+      "/other/a.png",
+      "/images/../secret.png",
+      "/images/a.png?x=1",
+    ]) {
+      assert.equal(isSafeArticleCover(bad), false, bad);
+    }
+    const res = validateArticleSaveInput("a-b", {
+      ...ARTICLE_INPUT,
+      cover: "https://example.com/a.png",
+      create: true,
+    });
+    assert.equal(res.ok, false);
+  });
+});
+
+describe("L1/L6: host trust, studio.localhost and security headers", () => {
+  it("allows studio.localhost only outside production", () => {
+    assert.equal(isStudioHostname("studio.localhost", { NODE_ENV: "production" }), false);
+    assert.equal(isStudioHostname("studio.localhost", { NODE_ENV: "development" }), true);
+    assert.equal(isStudioHostname("studio.hirahmat.dev", { NODE_ENV: "production" }), true);
+  });
+
+  it("ignores spoofed x-forwarded-host in the CSRF check", () => {
+    const headers = {
+      get: (k: string) =>
+        ({
+          host: "hirahmat.dev",
+          "x-forwarded-host": "studio.hirahmat.dev",
+          origin: "https://studio.hirahmat.dev",
+        })[k.toLowerCase()] ?? null,
+    };
+    assert.equal(verifyStudioOrigin(headers, { NODE_ENV: "production" }).ok, false);
+  });
+
+  it("adds nosniff, frame-ancestors and production-only HSTS", () => {
+    const dev = getStudioSecurityHeaders({ NODE_ENV: "development" });
+    assert.equal(dev["X-Content-Type-Options"], "nosniff");
+    assert.equal(dev["Content-Security-Policy"], "frame-ancestors 'none'");
+    assert.equal(dev["Strict-Transport-Security"], undefined);
+    const prod = getStudioSecurityHeaders({ NODE_ENV: "production" });
+    assert.match(prod["Strict-Transport-Security"], /max-age=63072000/);
+  });
+});
+
+describe("L2/L8: upload size guard and media preview path", () => {
+  it("rejects oversized Content-Length early", () => {
+    assert.equal(isUploadTooLarge(null), false);
+    assert.equal(isUploadTooLarge(String(MAX_UPLOAD_REQUEST_BYTES)), false);
+    assert.equal(isUploadTooLarge(String(MAX_UPLOAD_REQUEST_BYTES + 1)), true);
+  });
+
+  it("only accepts safe /content image paths for the raw preview route", () => {
+    const ok = validateStudioMediaPath("/content/cover-ab12.png");
+    assert.equal(ok.ok && ok.repoPath, "public/content/cover-ab12.png");
+    for (const bad of [
+      "/content/../.env",
+      "/content/a/b.png",
+      "/images/a.png",
+      "/content/a.svg",
+      "content/a.png",
+      null,
+    ]) {
+      assert.equal(validateStudioMediaPath(bad).ok, false, String(bad));
+    }
+    assert.equal(
+      toStudioPreviewSrc("/content/a.png"),
+      "/api/studio/media/raw?path=%2Fcontent%2Fa.png",
+    );
+    assert.equal(toStudioPreviewSrc("/images/a.png"), "/images/a.png");
+  });
+});
+
+describe("L5/L7: protocol-relative hrefs and nested resume validation", () => {
+  it("rejects //host and /\\host hrefs", () => {
+    assert.equal(isSafeHref("//evil.com"), false);
+    assert.equal(isSafeHref("/\\evil.com"), false);
+    assert.equal(isSafeHref("/articles/x"), true);
+    assert.equal(isSafeHref("#top"), true);
+  });
+
+  it("rejects malformed nested resume items", () => {
+    const resume = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "content/resume.json"), "utf8"),
+    );
+    assert.equal(validateResumePayload(resume).ok, true);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cases: Record<string, (r: any) => void> = {
+      experience: (r) => (r.experience[0].highlights.en = [1]),
+      education: (r) => (r.education[0] = "nope"),
+      capabilities: (r) => (r.capabilities[0].items = "x"),
+      selectedSystems: (r) => delete r.selectedSystems[0].scope,
+    };
+    for (const [name, mutate] of Object.entries(cases)) {
+      const copy = JSON.parse(JSON.stringify(resume));
+      mutate(copy);
+      assert.equal(validateResumePayload(copy).ok, false, name);
+    }
   });
 });

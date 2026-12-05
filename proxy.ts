@@ -19,8 +19,8 @@ function applyHeaders(
 }
 
 export function proxy(request: NextRequest) {
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  // Only the Host header is trusted; x-forwarded-host is client-spoofable.
+  const host = request.headers.get("host");
   const { pathname } = request.nextUrl;
   const securityHeaders = getStudioSecurityHeaders();
 

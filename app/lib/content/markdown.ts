@@ -45,6 +45,8 @@ export type BlockNode =
 export function isSafeHref(href: string): boolean {
   const trimmed = href.trim();
   if (!trimmed) return false;
+  // Protocol-relative ("//host", "/\\host") hrefs would leave the site.
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return false;
   if (trimmed.startsWith("/") || trimmed.startsWith("#")) return true;
   try {
     const parsed = new URL(trimmed);
@@ -61,7 +63,8 @@ export function isSafeHref(href: string): boolean {
 export function isSafeImageSrc(src: string): boolean {
   const trimmed = src.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return false;
+  if (trimmed.startsWith("/")) return true;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" || parsed.protocol === "http:";

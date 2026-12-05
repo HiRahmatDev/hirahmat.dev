@@ -9,7 +9,7 @@ import {
 
 export function POST(request: NextRequest) {
   const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
+    request.headers.get("host");
   if (!isStudioAccessAllowedHost(host)) {
     return studioJson({ error: "Not found" }, { status: 404 });
   }

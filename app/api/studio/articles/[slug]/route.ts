@@ -8,14 +8,20 @@ import {
   extractTocFromMarkdown,
   stripInlineMarkdown,
 } from "@/app/lib/content/markdown";
-import { requireStudioSession, studioJson } from "@/app/lib/studio/api-helpers";
+import {
+  deployAfterCommit,
+  requireStudioSession,
+  studioErrorResponse,
+  studioJson,
+} from "@/app/lib/studio/api-helpers";
 import {
   deleteRepoFile,
+  ARTICLE_EXISTS_MESSAGE,
   readRepoTextFile,
-  triggerProductionDeploy,
   writeRepoFile,
 } from "@/app/lib/studio/github";
 import {
+  type ExistingArticleState,
   validateArticleSaveInput,
   validateArticleSlug,
 } from "@/app/lib/studio/validation";
@@ -83,17 +89,44 @@ export async function PUT(
     return studioJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const validated = validateArticleSaveInput(slug, rawBody);
+  // For updates, read the current file so "save" can preserve a published status.
+  const isCreate =
+    Boolean(rawBody) &&
+    typeof rawBody === "object" &&
+    (rawBody as Record<string, unknown>).create === true;
+  let existing: ExistingArticleState | undefined;
+  if (!isCreate && validateArticleSlug(slug).ok) {
+    try {
+      const current = await readRepoTextFile(
+        auth.session.accessToken,
+        `content/articles/${slug}.mdx`,
+        "content/articles/",
+      );
+      if (!current) {
+        return studioJson({ error: "Article not found" }, { status: 404 });
+      }
+      const parsed = parseArticleMdx(current.content, slug).frontmatter;
+      existing = { status: parsed.status, publishedOn: parsed.publishedOn };
+    } catch (error) {
+      return studioErrorResponse(error, "Failed to read article");
+    }
+  }
+
+  const validated = validateArticleSaveInput(slug, rawBody, existing);
   if (!validated.ok) {
     return studioJson({ error: validated.error }, { status: 400 });
   }
 
-  const { frontmatter, body, action, sha } = validated.data;
+  const { frontmatter, body, action, create, sha } = validated.data;
   const serialized = serializeArticleMdx(frontmatter, body);
   const commitMessage =
     action === "publish"
       ? `content(articles): publish ${slug}`
-      : `content(articles): save draft ${slug}`;
+      : action === "unpublish"
+        ? `content(articles): unpublish ${slug}`
+        : frontmatter.status === "published"
+          ? `content(articles): update ${slug}`
+          : `content(articles): save draft ${slug}`;
 
   try {
     const writeResult = await writeRepoFile(auth.session.accessToken, {
@@ -101,19 +134,16 @@ export async function PUT(
       allowedPrefix: "content/articles/",
       contentBuffer: Buffer.from(serialized, "utf8"),
       message: commitMessage,
+      create,
       sha,
+      existsMessage: ARTICLE_EXISTS_MESSAGE,
     });
 
-    let actionsUrl = "";
-    let deployed = false;
-
-    if (action === "publish") {
-      const deployResult = await triggerProductionDeploy(
-        auth.session.accessToken,
-      );
-      actionsUrl = deployResult.actionsUrl;
-      deployed = deployResult.dispatched;
-    }
+    // The commit already landed; a deploy failure must not turn into an error.
+    const deploy =
+      action === "publish" || action === "unpublish"
+        ? await deployAfterCommit(auth.session.accessToken)
+        : { deployed: false, actionsUrl: "" };
 
     return studioJson({
       article: {
@@ -126,17 +156,10 @@ export async function PUT(
       sha: writeResult.sha,
       commitSha: writeResult.commitSha,
       commitUrl: writeResult.commitUrl,
-      deployed,
-      actionsUrl,
+      ...deploy,
     });
   } catch (error) {
-    return studioJson(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to save article",
-      },
-      { status: 500 },
-    );
+    return studioErrorResponse(error, "Failed to save article");
   }
 }
 
@@ -174,29 +197,16 @@ export async function DELETE(
       sha,
     });
 
-    let actionsUrl = "";
-    let deployed = false;
-    if (deploy) {
-      const deployResult = await triggerProductionDeploy(
-        auth.session.accessToken,
-      );
-      actionsUrl = deployResult.actionsUrl;
-      deployed = deployResult.dispatched;
-    }
+    const outcome = deploy
+      ? await deployAfterCommit(auth.session.accessToken)
+      : { deployed: false, actionsUrl: "" };
 
     return studioJson({
       deleted: true,
       commitUrl: result.commitUrl,
-      deployed,
-      actionsUrl,
+      ...outcome,
     });
   } catch (error) {
-    return studioJson(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to delete article",
-      },
-      { status: 500 },
-    );
+    return studioErrorResponse(error, "Failed to delete article");
   }
 }

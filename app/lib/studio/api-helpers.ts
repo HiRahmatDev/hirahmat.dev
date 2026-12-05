@@ -6,6 +6,7 @@ import {
   SESSION_COOKIE_NAME,
   type StudioSessionPayload,
 } from "./auth";
+import { StudioHttpError, triggerProductionDeploy } from "./github";
 import {
   getStudioSecurityHeaders,
   isStudioAccessAllowedHost,
@@ -31,8 +32,7 @@ export function requireStudioSession(
 ):
   | { ok: true; session: StudioSessionPayload }
   | { ok: false; response: NextResponse } {
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const host = request.headers.get("host");
   if (!isStudioAccessAllowedHost(host)) {
     return {
       ok: false,
@@ -84,4 +84,43 @@ export function requireStudioSession(
   }
 
   return { ok: true, session };
+}
+
+/** Maps a thrown error to a studio JSON response (StudioHttpError keeps its status). */
+export function studioErrorResponse(
+  error: unknown,
+  fallbackMessage: string,
+): NextResponse {
+  if (error instanceof StudioHttpError) {
+    return studioJson({ error: error.message }, { status: error.status });
+  }
+  return studioJson(
+    { error: error instanceof Error ? error.message : fallbackMessage },
+    { status: 500 },
+  );
+}
+
+export interface DeployOutcome {
+  deployed: boolean;
+  actionsUrl: string;
+  deployError?: string;
+}
+
+/**
+ * Triggers the production deploy AFTER a successful commit. A dispatch failure
+ * never throws: the commit already landed, so the caller still returns 200
+ * with `deployed: false` and a `deployError`.
+ */
+export async function deployAfterCommit(token: string): Promise<DeployOutcome> {
+  try {
+    const result = await triggerProductionDeploy(token);
+    return { deployed: result.dispatched, actionsUrl: result.actionsUrl };
+  } catch (error) {
+    return {
+      deployed: false,
+      actionsUrl: "",
+      deployError:
+        error instanceof Error ? error.message : "Deploy could not be triggered",
+    };
+  }
 }

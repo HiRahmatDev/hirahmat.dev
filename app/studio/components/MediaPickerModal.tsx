@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ImagePlus, Upload, X } from "lucide-react";
 
+import { toStudioPreviewSrc } from "@/app/lib/studio/preview";
+
 interface MediaItem {
   name: string;
   url: string;
@@ -166,7 +168,7 @@ export function MediaPickerModal({
                   <div className="aspect-video bg-zinc-100 overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.url}
+                      src={toStudioPreviewSrc(item.url)}
                       alt={item.name}
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"

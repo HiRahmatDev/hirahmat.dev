@@ -27,6 +27,42 @@ export function isLocalFsMode(
   return env.NODE_ENV !== "production" && env.STUDIO_LOCAL_FS === "true";
 }
 
+export class StudioHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "StudioHttpError";
+    this.status = status;
+  }
+}
+
+export const CONFLICT_MESSAGE =
+  "Content was updated elsewhere. Reload to fetch the latest version.";
+export const ARTICLE_EXISTS_MESSAGE =
+  "An article with this slug already exists.";
+
+/**
+ * Maps a failed GitHub Contents PUT/DELETE to an error. Create conflicts
+ * (422: file exists) and update SHA conflicts (409/422) become HTTP 409.
+ */
+export function mapGithubWriteFailure(
+  status: number,
+  detail: string,
+  options: { create?: boolean; existsMessage?: string } = {},
+): Error {
+  if (options.create && (status === 422 || status === 409)) {
+    return new StudioHttpError(
+      409,
+      options.existsMessage || "A file with this name already exists.",
+    );
+  }
+  if (!options.create && (status === 409 || status === 422)) {
+    return new StudioHttpError(409, CONFLICT_MESSAGE);
+  }
+  return new Error(`GitHub write failed (${status}): ${detail.slice(0, 300)}`);
+}
+
 function githubHeaders(token: string): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
@@ -96,6 +132,48 @@ export async function readRepoTextFile(
     content: decoded,
     sha: json.sha || "",
   };
+}
+
+export async function readRepoBinaryFile(
+  token: string,
+  repoPath: string,
+  allowedPrefix: string,
+): Promise<Buffer | null> {
+  const pathCheck = validateSafeRepoPath(repoPath, allowedPrefix);
+  if (!pathCheck.ok || !pathCheck.normalized) {
+    throw new Error(pathCheck.error || "Invalid repository path");
+  }
+
+  if (isLocalFsMode()) {
+    const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+    try {
+      return await fs.readFile(/*turbopackIgnore: true*/ absPath);
+    } catch {
+      return null;
+    }
+  }
+
+  const { owner, repo, branch } = getRepoTarget();
+  const encodedPath = pathCheck.normalized
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+  const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
+
+  const res = await fetch(url, {
+    headers: {
+      ...githubHeaders(token),
+      Accept: "application/vnd.github.raw+json",
+    },
+    cache: "no-store",
+  });
+
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`GitHub read failed (${res.status}): ${text.slice(0, 200)}`);
+  }
+  return Buffer.from(await res.arrayBuffer());
 }
 
 export interface RepoDirEntry {
@@ -172,16 +250,37 @@ export async function writeRepoFile(
     allowedPrefix: string;
     contentBuffer: Buffer;
     message: string;
+    /** true = create a new file (never overwrites); false = update (requires sha). */
+    create: boolean;
     sha?: string;
+    existsMessage?: string;
   },
 ): Promise<WriteRepoFileResult> {
   const pathCheck = validateSafeRepoPath(params.repoPath, params.allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
     throw new Error(pathCheck.error || "Invalid repository path");
   }
+  if (!params.create && !params.sha) {
+    throw new StudioHttpError(
+      400,
+      "Missing sha. Reload to fetch the latest version before saving.",
+    );
+  }
 
   if (isLocalFsMode()) {
     const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+    if (params.create) {
+      const exists = await fs
+        .access(/*turbopackIgnore: true*/ absPath)
+        .then(() => true)
+        .catch(() => false);
+      if (exists) {
+        throw new StudioHttpError(
+          409,
+          params.existsMessage || "A file with this name already exists.",
+        );
+      }
+    }
     await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(absPath), { recursive: true });
     await fs.writeFile(/*turbopackIgnore: true*/ absPath, params.contentBuffer);
     return {
@@ -198,25 +297,13 @@ export async function writeRepoFile(
     .join("/");
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
 
-  let sha = params.sha;
-  if (!sha) {
-    const existingRes = await fetch(
-      `${url}?ref=${encodeURIComponent(branch)}`,
-      { headers: githubHeaders(token), cache: "no-store" },
-    );
-    if (existingRes.ok) {
-      const existingJson = (await existingRes.json()) as { sha?: string };
-      sha = existingJson.sha;
-    }
-  }
-
   const body: Record<string, string> = {
     message: params.message,
     content: params.contentBuffer.toString("base64"),
     branch,
   };
-  if (sha) {
-    body.sha = sha;
+  if (!params.create && params.sha) {
+    body.sha = params.sha;
   }
 
   const putRes = await fetch(url, {
@@ -231,7 +318,10 @@ export async function writeRepoFile(
 
   if (!putRes.ok) {
     const text = await putRes.text().catch(() => "");
-    throw new Error(`GitHub write failed (${putRes.status}): ${text.slice(0, 300)}`);
+    throw mapGithubWriteFailure(putRes.status, text, {
+      create: params.create,
+      existsMessage: params.existsMessage,
+    });
   }
 
   const putJson = (await putRes.json()) as {
@@ -302,6 +392,9 @@ export async function deleteRepoFile(
 
   if (!delRes.ok) {
     const text = await delRes.text().catch(() => "");
+    if (delRes.status === 409 || delRes.status === 422) {
+      throw new StudioHttpError(409, CONFLICT_MESSAGE);
+    }
     throw new Error(`GitHub delete failed (${delRes.status}): ${text.slice(0, 300)}`);
   }
 
@@ -309,6 +402,20 @@ export async function deleteRepoFile(
     commit?: { html_url?: string };
   };
   return { commitUrl: delJson.commit?.html_url || "" };
+}
+
+/** Returns the first run created at/after the dispatch (5s clock-skew grace). */
+export function pickRunAfterDispatch(
+  runs: { html_url?: string; created_at?: string }[] | undefined,
+  dispatchedAtMs: number,
+): string | null {
+  for (const run of runs ?? []) {
+    const created = run.created_at ? Date.parse(run.created_at) : NaN;
+    if (run.html_url && !Number.isNaN(created) && created >= dispatchedAtMs - 5000) {
+      return run.html_url;
+    }
+  }
+  return null;
 }
 
 export async function triggerProductionDeploy(
@@ -322,6 +429,7 @@ export async function triggerProductionDeploy(
   }
 
   const dispatchUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/deploy-production.yml/dispatches`;
+  const dispatchedAt = Date.now();
   const res = await fetch(dispatchUrl, {
     method: "POST",
     headers: {
@@ -342,7 +450,7 @@ export async function triggerProductionDeploy(
   // Try to resolve the direct run link (brief best-effort lookup)
   let actionsUrl = fallbackUrl;
   try {
-    const runsUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/deploy-production.yml/runs?event=workflow_dispatch&per_page=1`;
+    const runsUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/deploy-production.yml/runs?event=workflow_dispatch&per_page=5`;
     const runsRes = await fetch(runsUrl, {
       headers: githubHeaders(token),
       cache: "no-store",
@@ -351,10 +459,9 @@ export async function triggerProductionDeploy(
       const runsJson = (await runsRes.json()) as {
         workflow_runs?: { html_url?: string; created_at?: string }[];
       };
-      const latest = runsJson.workflow_runs?.[0];
-      if (latest?.html_url) {
-        actionsUrl = latest.html_url;
-      }
+      actionsUrl =
+        pickRunAfterDispatch(runsJson.workflow_runs, dispatchedAt) ||
+        fallbackUrl;
     }
   } catch {
     // Fall back to workflow page URL

@@ -1,9 +1,14 @@
 import crypto from "node:crypto";
 import { type NextRequest } from "next/server";
 
-import { requireStudioSession, studioJson } from "@/app/lib/studio/api-helpers";
+import {
+  requireStudioSession,
+  studioErrorResponse,
+  studioJson,
+} from "@/app/lib/studio/api-helpers";
 import { listRepoDirectory, writeRepoFile } from "@/app/lib/studio/github";
 import {
+  isUploadTooLarge,
   sanitizeImageFilename,
   validateImageUpload,
 } from "@/app/lib/studio/validation";
@@ -61,6 +66,10 @@ export async function POST(request: NextRequest) {
   const auth = requireStudioSession(request, { requireCsrf: true });
   if (!auth.ok) return auth.response;
 
+  if (isUploadTooLarge(request.headers.get("content-length"))) {
+    return studioJson({ error: "Upload exceeds 4 MB limit" }, { status: 413 });
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();
@@ -91,6 +100,7 @@ export async function POST(request: NextRequest) {
       allowedPrefix: "public/content/",
       contentBuffer: Buffer.from(bytes),
       message: `content(media): upload ${filename}`,
+      create: true,
     });
 
     return studioJson(
@@ -103,12 +113,6 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    return studioJson(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to upload image",
-      },
-      { status: 500 },
-    );
+    return studioErrorResponse(error, "Failed to upload image");
   }
 }

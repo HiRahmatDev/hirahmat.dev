@@ -5,6 +5,7 @@ import { CheckCircle2, Code2, ExternalLink, FileText, Rocket, Save } from "lucid
 
 import type { ResumeData } from "@/app/lib/content/types";
 import { useStudio } from "../components/StudioContext";
+import { ConflictBanner, DeployWarningBanner } from "../components/SaveNotices";
 import { StudioShell } from "../components/StudioShell";
 
 export default function StudioResumePage() {
@@ -20,7 +21,9 @@ export default function StudioResumePage() {
     message: string;
     commitUrl?: string;
     actionsUrl?: string;
+    deployError?: string;
   } | null>(null);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -78,6 +81,7 @@ export default function StudioResumePage() {
   }
 
   async function handleSave(publish: boolean) {
+    setConflict(false);
     setError("");
     setFeedback(null);
 
@@ -106,20 +110,30 @@ export default function StudioResumePage() {
         sha?: string;
         commitUrl?: string;
         actionsUrl?: string;
+        deployed?: boolean;
+        deployError?: string;
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error || "Failed to save resume");
+      if (!res.ok) {
+        if (res.status === 409) setConflict(true);
+        throw new Error(json.error || "Failed to save resume");
+      }
+      setConflict(false);
       if (json.resume) {
         setResume(json.resume);
         setRawJson(JSON.stringify(json.resume, null, 2));
       }
       if (json.sha) setSha(json.sha);
       setFeedback({
-        message: publish
-          ? "resume.json tersimpan & deploy produksi dipicu."
-          : "resume.json tersimpan ke main tanpa deploy.",
+        message:
+          publish && json.deployed
+            ? "resume.json tersimpan & deploy produksi dipicu."
+            : publish
+              ? "resume.json tersimpan ke main."
+              : "resume.json tersimpan ke main tanpa deploy.",
         commitUrl: json.commitUrl,
         actionsUrl: json.actionsUrl,
+        deployError: json.deployError,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save resume");
@@ -192,11 +206,14 @@ export default function StudioResumePage() {
           </div>
         </div>
 
-        {error ? (
+        {error && conflict ? <ConflictBanner message={error} /> : null}
+        {error && !conflict ? (
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
             {error}
           </div>
         ) : null}
+
+        <DeployWarningBanner error={feedback?.deployError} />
 
         {feedback ? (
           <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-3">

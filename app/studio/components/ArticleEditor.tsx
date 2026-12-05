@@ -14,6 +14,7 @@ import {
   PenLine,
   Rocket,
   Save,
+  Undo2,
   Trash2,
 } from "lucide-react";
 
@@ -29,7 +30,12 @@ import type {
   ArticleStatus,
 } from "@/app/lib/content/types";
 import { formatDate } from "@/app/lib/dayjs";
+import {
+  isSafeArticleCover,
+  toStudioPreviewSrc,
+} from "@/app/lib/studio/preview";
 import { MediaPickerModal } from "./MediaPickerModal";
+import { ConflictBanner, DeployWarningBanner } from "./SaveNotices";
 import { useStudio } from "./StudioContext";
 
 function slugifyTitle(title: string): string {
@@ -42,11 +48,15 @@ function slugifyTitle(title: string): string {
     .slice(0, 80);
 }
 
+type SaveAction = "save" | "publish" | "unpublish";
+
 interface SaveResultState {
-  type: "draft" | "publish";
+  type: SaveAction;
+  keptPublished: boolean;
   commitUrl?: string;
   actionsUrl?: string;
   deployed?: boolean;
+  deployError?: string;
 }
 
 export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
@@ -56,9 +66,10 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const [loading, setLoading] = useState(!isNew);
-  const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+  const [saving, setSaving] = useState<SaveAction | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
   const [saveResult, setSaveResult] = useState<SaveResultState | null>(null);
 
   const [sha, setSha] = useState<string | undefined>(undefined);
@@ -162,9 +173,19 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     });
   }
 
-  async function handleSave(action: "draft" | "publish") {
+  async function handleSave(action: SaveAction) {
     setError("");
+    setConflict(false);
     setSaveResult(null);
+
+    if (
+      action === "unpublish" &&
+      !window.confirm(
+        "Kembalikan artikel ini ke draft? Artikel akan hilang dari situs setelah deploy produksi berjalan.",
+      )
+    ) {
+      return;
+    }
 
     if (!title.trim()) {
       setError("Judul artikel wajib diisi.");
@@ -173,6 +194,13 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     if (!slugValid) {
       setError(
         "Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (contoh: catatan-rilis-baru).",
+      );
+      return;
+    }
+
+    if (!isSafeArticleCover(cover.trim())) {
+      setError(
+        "Cover harus berupa path lokal di bawah /images/ atau /content/ (URL eksternal tidak didukung).",
       );
       return;
     }
@@ -194,6 +222,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             publishedOn,
             body,
             action,
+            create: isNew,
             sha: isNew ? undefined : sha,
           }),
         },
@@ -205,9 +234,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         commitUrl?: string;
         actionsUrl?: string;
         deployed?: boolean;
+        deployError?: string;
         error?: string;
       };
 
+      if (res.status === 409 && !isNew) setConflict(true);
       if (!res.ok || !json.article) {
         throw new Error(json.error || "Gagal menyimpan artikel");
       }
@@ -218,9 +249,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       setUpdatedOn(json.article.updatedOn);
       setSaveResult({
         type: action,
+        keptPublished: json.article.status === "published",
         commitUrl: json.commitUrl,
         actionsUrl: json.actionsUrl,
         deployed: json.deployed,
+        deployError: json.deployError,
       });
 
       if (isNew) {
@@ -311,12 +344,30 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           <button
             type="button"
             disabled={saving !== null}
-            onClick={() => void handleSave("draft")}
+            onClick={() => void handleSave("save")}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-800 bg-white hover:bg-zinc-100 border border-zinc-200 cursor-pointer transition-colors disabled:opacity-50"
           >
             <Save className="size-4" />
-            <span>{saving === "draft" ? "Saving…" : "Save Draft"}</span>
+            <span>
+              {saving === "save"
+                ? "Saving…"
+                : status === "published"
+                  ? "Save Changes"
+                  : "Save Draft"}
+            </span>
           </button>
+
+          {!isNew && status === "published" ? (
+            <button
+              type="button"
+              disabled={saving !== null}
+              onClick={() => void handleSave("unpublish")}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-amber-800 bg-white hover:bg-amber-50 border border-amber-200 cursor-pointer transition-colors disabled:opacity-50"
+            >
+              <Undo2 className="size-4" />
+              <span>{saving === "unpublish" ? "Unpublishing…" : "Unpublish"}</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -330,7 +381,8 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         </div>
       </div>
 
-      {error ? (
+      {error && conflict ? <ConflictBanner message={error} /> : null}
+      {error && !conflict ? (
         <div
           role="alert"
           className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
@@ -339,14 +391,22 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         </div>
       ) : null}
 
+      <DeployWarningBanner error={saveResult?.deployError} />
+
       {saveResult ? (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-4 text-emerald-700 shrink-0" />
             <span>
               {saveResult.type === "publish"
-                ? "Artikel berhasil di-commit & deploy produksi dipicu."
-                : "Draft tersimpan ke branch main tanpa memicu deploy."}
+                ? saveResult.deployed
+                  ? "Artikel berhasil di-commit & deploy produksi dipicu."
+                  : "Artikel berhasil di-commit ke main."
+                : saveResult.type === "unpublish"
+                  ? "Artikel dikembalikan ke draft."
+                  : saveResult.keptPublished
+                    ? "Perubahan tersimpan ke main (status tetap Published) tanpa memicu deploy."
+                    : "Draft tersimpan ke branch main tanpa memicu deploy."}
             </span>
           </div>
           <div className="flex items-center gap-3 text-xs font-medium">
@@ -481,7 +541,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                   type="text"
                   value={cover}
                   onChange={(e) => setCover(e.target.value)}
-                  placeholder="/content/cover.png or /images/..."
+                  placeholder="/content/cover.png or /images/... (local only)"
                   className="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm font-mono border border-zinc-200 focus:outline-none focus:border-zinc-400"
                 />
                 <button
@@ -634,7 +694,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={cover}
+                  src={toStudioPreviewSrc(cover)}
                   alt={coverAlt || title}
                   className="w-full rounded-2xl border border-zinc-200 object-cover aspect-video"
                 />
@@ -642,7 +702,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             </header>
 
             {body.trim() ? (
-              <ArticleRenderer markdown={body} previewMode />
+              <ArticleRenderer
+                markdown={body}
+                previewMode
+                resolveImageSrc={toStudioPreviewSrc}
+              />
             ) : (
               <p className="text-sm text-zinc-400 italic">
                 Pratinjau konten artikel akan muncul langsung di sini saat kamu

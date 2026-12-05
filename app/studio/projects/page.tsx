@@ -14,6 +14,7 @@ import {
 
 import type { Project } from "@/app/lib/content/types";
 import { useStudio } from "../components/StudioContext";
+import { ConflictBanner, DeployWarningBanner } from "../components/SaveNotices";
 import { StudioShell } from "../components/StudioShell";
 
 function createEmptyProject(index: number): Project {
@@ -43,7 +44,9 @@ export default function StudioProjectsPage() {
     message: string;
     commitUrl?: string;
     actionsUrl?: string;
+    deployError?: string;
   } | null>(null);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -111,6 +114,7 @@ export default function StudioProjectsPage() {
   }
 
   async function handleSave(publish: boolean) {
+    setConflict(false);
     setSaving(publish ? "publish" : "save");
     setError("");
     setFeedback(null);
@@ -126,17 +130,27 @@ export default function StudioProjectsPage() {
         sha?: string;
         commitUrl?: string;
         actionsUrl?: string;
+        deployed?: boolean;
+        deployError?: string;
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error || "Failed to save projects");
+      if (!res.ok) {
+        if (res.status === 409) setConflict(true);
+        throw new Error(json.error || "Failed to save projects");
+      }
+      setConflict(false);
       if (json.projects) setProjects(json.projects);
       if (json.sha) setSha(json.sha);
       setFeedback({
-        message: publish
-          ? "projects.json tersimpan & deploy produksi dipicu."
-          : "projects.json tersimpan ke main tanpa deploy.",
+        message:
+          publish && json.deployed
+            ? "projects.json tersimpan & deploy produksi dipicu."
+            : publish
+              ? "projects.json tersimpan ke main."
+              : "projects.json tersimpan ke main tanpa deploy.",
         commitUrl: json.commitUrl,
         actionsUrl: json.actionsUrl,
+        deployError: json.deployError,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save projects");
@@ -183,11 +197,14 @@ export default function StudioProjectsPage() {
           </div>
         </div>
 
-        {error ? (
+        {error && conflict ? <ConflictBanner message={error} /> : null}
+        {error && !conflict ? (
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
             {error}
           </div>
         ) : null}
+
+        <DeployWarningBanner error={feedback?.deployError} />
 
         {feedback ? (
           <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-3">

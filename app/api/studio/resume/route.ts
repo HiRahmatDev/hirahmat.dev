@@ -1,9 +1,13 @@
 import { type NextRequest } from "next/server";
 
-import { requireStudioSession, studioJson } from "@/app/lib/studio/api-helpers";
+import {
+  deployAfterCommit,
+  requireStudioSession,
+  studioErrorResponse,
+  studioJson,
+} from "@/app/lib/studio/api-helpers";
 import {
   readRepoTextFile,
-  triggerProductionDeploy,
   writeRepoFile,
 } from "@/app/lib/studio/github";
 import { validateResumePayload } from "@/app/lib/studio/validation";
@@ -63,32 +67,26 @@ export async function PUT(request: NextRequest) {
       allowedPrefix: RESUME_PATH,
       contentBuffer: Buffer.from(serialized, "utf8"),
       message: "content(resume): update resume.json",
-      sha: typeof rawBody.sha === "string" ? rawBody.sha : undefined,
+      create: false,
+      sha:
+        typeof rawBody.sha === "string" && rawBody.sha.trim()
+          ? rawBody.sha.trim()
+          : undefined,
     });
 
-    let actionsUrl = "";
-    let deployed = false;
-    if (rawBody.publish === true) {
-      const deployResult = await triggerProductionDeploy(
-        auth.session.accessToken,
-      );
-      actionsUrl = deployResult.actionsUrl;
-      deployed = deployResult.dispatched;
-    }
+    // The commit already landed; a deploy failure must not turn into an error.
+    const deploy =
+      rawBody.publish === true
+        ? await deployAfterCommit(auth.session.accessToken)
+        : { deployed: false, actionsUrl: "" };
 
     return studioJson({
       resume: validated.data,
       sha: writeResult.sha,
       commitUrl: writeResult.commitUrl,
-      deployed,
-      actionsUrl,
+      ...deploy,
     });
   } catch (error) {
-    return studioJson(
-      {
-        error: error instanceof Error ? error.message : "Failed to save resume",
-      },
-      { status: 500 },
-    );
+    return studioErrorResponse(error, "Failed to save resume");
   }
 }

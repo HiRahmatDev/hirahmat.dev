@@ -2,15 +2,44 @@ import path from "node:path";
 
 import { isValidSlug } from "@/app/lib/content/frontmatter";
 import { isSafeHref, isSafeImageSrc } from "@/app/lib/content/markdown";
+import { isSafeArticleCover } from "@/app/lib/studio/preview";
 import type {
   ArticleCategory,
   ArticleFrontmatter,
+  ArticleStatus,
   Project,
   ResumeData,
 } from "@/app/lib/content/types";
 
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
 export const MAX_ARTICLE_BODY_CHARS = 500_000;
+
+export const MAX_UPLOAD_REQUEST_BYTES = MAX_IMAGE_BYTES + 64 * 1024; // multipart overhead
+
+/** True when a Content-Length header declares a body above the upload limit. */
+export function isUploadTooLarge(contentLength: string | null): boolean {
+  if (!contentLength) return false;
+  const n = Number(contentLength);
+  return Number.isFinite(n) && n > MAX_UPLOAD_REQUEST_BYTES;
+}
+
+/** Validates a studio media path like /content/foo.png → public/content/foo.png. */
+export function validateStudioMediaPath(
+  mediaPath: string | null | undefined,
+): { ok: true; repoPath: string } | { ok: false; error: string } {
+  if (typeof mediaPath !== "string" || !/^\/content\/[A-Za-z0-9._-]+$/.test(mediaPath)) {
+    return { ok: false, error: "Invalid media path" };
+  }
+  if (mediaPath.includes("..") || !/\.(png|jpe?g|webp|gif)$/i.test(mediaPath)) {
+    return { ok: false, error: "Invalid media path" };
+  }
+  const repoPath = `public${mediaPath}`;
+  const check = validateSafeRepoPath(repoPath, "public/content/");
+  if (!check.ok || !check.normalized) {
+    return { ok: false, error: "Invalid media path" };
+  }
+  return { ok: true, repoPath: check.normalized };
+}
 
 export type AllowedImageMime =
   | "image/png"
@@ -184,16 +213,56 @@ export function validateImageUpload(
   };
 }
 
+export type ArticleSaveAction = "save" | "publish" | "unpublish";
+
+export interface ExistingArticleState {
+  status: ArticleStatus;
+  publishedOn: string;
+}
+
 export interface ValidatedArticleSaveInput {
   frontmatter: ArticleFrontmatter;
   body: string;
-  action: "draft" | "publish";
+  action: ArticleSaveAction;
+  create: boolean;
   sha?: string;
+}
+
+/**
+ * "save" never changes live status: an already published article stays
+ * published (and keeps its publishedOn). Only "unpublish" moves it to draft.
+ */
+export function resolveArticleStatus(
+  action: ArticleSaveAction,
+  existing: ExistingArticleState | undefined,
+  publishedOnRaw: string,
+  todayDate: string,
+): { status: ArticleStatus; publishedOn: string } {
+  if (action === "publish") {
+    return {
+      status: "published",
+      publishedOn: publishedOnRaw || existing?.publishedOn || todayDate,
+    };
+  }
+  if (action === "unpublish") {
+    return {
+      status: "draft",
+      publishedOn: publishedOnRaw || existing?.publishedOn || "",
+    };
+  }
+  if (existing?.status === "published") {
+    return {
+      status: "published",
+      publishedOn: existing.publishedOn || publishedOnRaw || todayDate,
+    };
+  }
+  return { status: "draft", publishedOn: publishedOnRaw };
 }
 
 export function validateArticleSaveInput(
   slug: string,
   raw: unknown,
+  existing?: ExistingArticleState,
 ):
   | { ok: true; data: ValidatedArticleSaveInput }
   | { ok: false; error: string } {
@@ -215,7 +284,13 @@ export function validateArticleSaveInput(
   const body = typeof obj.body === "string" ? obj.body : "";
   const publishedOnRaw =
     typeof obj.publishedOn === "string" ? obj.publishedOn.trim() : "";
-  const action = obj.action === "publish" ? "publish" : "draft";
+  const action: ArticleSaveAction =
+    obj.action === "publish"
+      ? "publish"
+      : obj.action === "unpublish"
+        ? "unpublish"
+        : "save";
+  const create = obj.create === true;
   const sha = typeof obj.sha === "string" && obj.sha.trim() ? obj.sha.trim() : undefined;
 
   if (!title || title.length > 240) {
@@ -224,8 +299,14 @@ export function validateArticleSaveInput(
   if (desc.length > 600) {
     return { ok: false, error: "Description exceeds 600 characters" };
   }
-  if (cover && !isSafeImageSrc(cover)) {
-    return { ok: false, error: "Cover URL must be a safe local path or https URL" };
+  if (!isSafeArticleCover(cover)) {
+    return {
+      ok: false,
+      error: "Cover must be a local path under /images/ or /content/",
+    };
+  }
+  if (action === "unpublish" && create) {
+    return { ok: false, error: "A new article cannot be unpublished" };
   }
   if (categoryRaw !== "Blog" && categoryRaw !== "Jurnal Proyek") {
     return { ok: false, error: 'Category must be "Blog" or "Jurnal Proyek"' };
@@ -236,8 +317,12 @@ export function validateArticleSaveInput(
 
   const nowIso = new Date().toISOString();
   const todayDate = nowIso.slice(0, 10);
-  const publishedOn =
-    publishedOnRaw || (action === "publish" ? todayDate : "");
+  const { status, publishedOn } = resolveArticleStatus(
+    action,
+    existing,
+    publishedOnRaw,
+    todayDate,
+  );
 
   const frontmatter: ArticleFrontmatter = {
     slug,
@@ -246,7 +331,7 @@ export function validateArticleSaveInput(
     cover,
     coverAlt,
     category: categoryRaw as ArticleCategory,
-    status: action === "publish" ? "published" : "draft",
+    status,
     publishedOn,
     updatedOn: nowIso,
   };
@@ -257,6 +342,7 @@ export function validateArticleSaveInput(
       frontmatter,
       body,
       action,
+      create,
       sha,
     },
   };
@@ -330,6 +416,69 @@ export function validateProjectsPayload(
   return { ok: true, data: raw as Project[] };
 }
 
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === "object" && !Array.isArray(val);
+}
+
+function isStringArray(val: unknown): val is string[] {
+  return Array.isArray(val) && val.every((v) => typeof v === "string");
+}
+
+function validateResumeNested(obj: Record<string, unknown>): string | null {
+  for (const key of [
+    "experience",
+    "education",
+    "capabilities",
+    "selectedSystems",
+  ] as const) {
+    if ((obj[key] as unknown[]).length > 50) return `Resume ${key} has too many entries`;
+  }
+
+  for (const [i, item] of (obj.experience as unknown[]).entries()) {
+    if (
+      !isRecord(item) ||
+      typeof item.company !== "string" ||
+      !isLocalizedText(item.role) ||
+      !isLocalizedText(item.period) ||
+      !isLocalizedText(item.location) ||
+      !isRecord(item.highlights) ||
+      !isStringArray(item.highlights.en) ||
+      !isStringArray(item.highlights.id)
+    ) {
+      return `Resume experience[${i}] is malformed`;
+    }
+  }
+  for (const [i, item] of (obj.education as unknown[]).entries()) {
+    if (
+      !isRecord(item) ||
+      typeof item.institution !== "string" ||
+      !isLocalizedText(item.program) ||
+      !isLocalizedText(item.notes)
+    ) {
+      return `Resume education[${i}] is malformed`;
+    }
+  }
+  for (const [i, item] of (obj.capabilities as unknown[]).entries()) {
+    if (
+      !isRecord(item) ||
+      !isLocalizedText(item.group) ||
+      !isStringArray(item.items)
+    ) {
+      return `Resume capabilities[${i}] is malformed`;
+    }
+  }
+  for (const [i, item] of (obj.selectedSystems as unknown[]).entries()) {
+    if (
+      !isRecord(item) ||
+      typeof item.name !== "string" ||
+      !isLocalizedText(item.scope)
+    ) {
+      return `Resume selectedSystems[${i}] is malformed`;
+    }
+  }
+  return null;
+}
+
 export function validateResumePayload(
   raw: unknown,
 ): { ok: true; data: ResumeData } | { ok: false; error: string } {
@@ -379,6 +528,9 @@ export function validateResumePayload(
       error: "Resume must include experience, education, capabilities, and selectedSystems arrays",
     };
   }
+
+  const nested = validateResumeNested(obj);
+  if (nested) return { ok: false, error: nested };
 
   return { ok: true, data: raw as ResumeData };
 }

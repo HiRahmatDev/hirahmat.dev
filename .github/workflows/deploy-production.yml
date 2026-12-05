@@ -19,6 +19,8 @@ env:
 
 jobs:
   deploy:
+    # workflow_dispatch from a feature branch must never reach production.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
