@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isStudioBackendConfigured, STUDIO_OAUTH_SCOPE } from "@/app/lib/studio/config";
 import {
   generateOAuthState,
   getStudioAuthConfig,
@@ -15,8 +16,7 @@ import {
 } from "@/app/lib/studio/security";
 
 export function GET(request: NextRequest) {
-  const host =
-    request.headers.get("host");
+  const host = request.headers.get("host");
   const securityHeaders = getStudioSecurityHeaders();
 
   if (!isStudioAccessAllowedHost(host)) {
@@ -34,19 +34,18 @@ export function GET(request: NextRequest) {
   const clientId = process.env.STUDIO_GITHUB_CLIENT_ID?.trim();
   const authConfig = getStudioAuthConfig();
 
-  if (!clientId || !authConfig) {
+  if (!clientId || !authConfig || !isStudioBackendConfigured()) {
     const errorUrl = new URL(`${basePath}/login?error=config`, origin);
     return NextResponse.redirect(errorUrl, { headers: securityHeaders });
   }
 
   const state = generateOAuthState();
   const redirectUri = `${origin}/api/studio/auth/callback`;
-  const scope = process.env.STUDIO_GITHUB_OAUTH_SCOPE?.trim() || "public_repo";
 
   const authorizeUrl = new URL("https://github.com/login/oauth/authorize");
   authorizeUrl.searchParams.set("client_id", clientId);
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
-  authorizeUrl.searchParams.set("scope", scope);
+  authorizeUrl.searchParams.set("scope", STUDIO_OAUTH_SCOPE);
   authorizeUrl.searchParams.set("state", state);
 
   const response = NextResponse.redirect(authorizeUrl, {

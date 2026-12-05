@@ -1,7 +1,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { getStudioGithubToken, isLocalFsMode } from "./config";
 import { validateSafeRepoPath } from "./validation";
+
+export { isLocalFsMode };
 
 const GITHUB_API_BASE = "https://api.github.com";
 
@@ -19,12 +22,6 @@ export function getRepoTarget(
     repo: env.STUDIO_GITHUB_REPO?.trim() || "hirahmat.dev",
     branch: env.STUDIO_GITHUB_BRANCH?.trim() || "main",
   };
-}
-
-export function isLocalFsMode(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return env.NODE_ENV !== "production" && env.STUDIO_LOCAL_FS === "true";
 }
 
 export class StudioHttpError extends Error {
@@ -63,7 +60,11 @@ export function mapGithubWriteFailure(
   return new Error(`GitHub write failed (${status}): ${detail.slice(0, 300)}`);
 }
 
-function githubHeaders(token: string): Record<string, string> {
+function githubHeaders(): Record<string, string> {
+  const token = getStudioGithubToken();
+  if (!token) {
+    throw new StudioHttpError(503, "Studio GitHub backend is not configured");
+  }
   return {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
@@ -79,7 +80,6 @@ export interface RepoFileResult {
 }
 
 export async function readRepoTextFile(
-  token: string,
   repoPath: string,
   allowedPrefix: string,
 ): Promise<RepoFileResult | null> {
@@ -106,7 +106,7 @@ export async function readRepoTextFile(
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
   const res = await fetch(url, {
-    headers: githubHeaders(token),
+    headers: githubHeaders(),
     cache: "no-store",
   });
 
@@ -135,7 +135,6 @@ export async function readRepoTextFile(
 }
 
 export async function readRepoBinaryFile(
-  token: string,
   repoPath: string,
   allowedPrefix: string,
 ): Promise<Buffer | null> {
@@ -162,7 +161,7 @@ export async function readRepoBinaryFile(
 
   const res = await fetch(url, {
     headers: {
-      ...githubHeaders(token),
+      ...githubHeaders(),
       Accept: "application/vnd.github.raw+json",
     },
     cache: "no-store",
@@ -184,7 +183,6 @@ export interface RepoDirEntry {
 }
 
 export async function listRepoDirectory(
-  token: string,
   dirPath: string,
   allowedPrefix: string,
 ): Promise<RepoDirEntry[]> {
@@ -216,7 +214,7 @@ export async function listRepoDirectory(
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
   const res = await fetch(url, {
-    headers: githubHeaders(token),
+    headers: githubHeaders(),
     cache: "no-store",
   });
 
@@ -244,7 +242,6 @@ export interface WriteRepoFileResult {
 }
 
 export async function writeRepoFile(
-  token: string,
   params: {
     repoPath: string;
     allowedPrefix: string;
@@ -309,7 +306,7 @@ export async function writeRepoFile(
   const putRes = await fetch(url, {
     method: "PUT",
     headers: {
-      ...githubHeaders(token),
+      ...githubHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
@@ -337,7 +334,6 @@ export async function writeRepoFile(
 }
 
 export async function deleteRepoFile(
-  token: string,
   params: {
     repoPath: string;
     allowedPrefix: string;
@@ -366,7 +362,6 @@ export async function deleteRepoFile(
   let sha = params.sha;
   if (!sha) {
     const existing = await readRepoTextFile(
-      token,
       pathCheck.normalized,
       params.allowedPrefix,
     );
@@ -379,7 +374,7 @@ export async function deleteRepoFile(
   const delRes = await fetch(url, {
     method: "DELETE",
     headers: {
-      ...githubHeaders(token),
+      ...githubHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -419,7 +414,6 @@ export function pickRunAfterDispatch(
 }
 
 export async function triggerProductionDeploy(
-  token: string,
 ): Promise<{ actionsUrl: string; dispatched: boolean }> {
   const { owner, repo, branch } = getRepoTarget();
   const fallbackUrl = `https://github.com/${owner}/${repo}/actions/workflows/deploy-production.yml`;
@@ -433,7 +427,7 @@ export async function triggerProductionDeploy(
   const res = await fetch(dispatchUrl, {
     method: "POST",
     headers: {
-      ...githubHeaders(token),
+      ...githubHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ ref: branch }),
@@ -452,7 +446,7 @@ export async function triggerProductionDeploy(
   try {
     const runsUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/deploy-production.yml/runs?event=workflow_dispatch&per_page=5`;
     const runsRes = await fetch(runsUrl, {
-      headers: githubHeaders(token),
+      headers: githubHeaders(),
       cache: "no-store",
     });
     if (runsRes.ok) {

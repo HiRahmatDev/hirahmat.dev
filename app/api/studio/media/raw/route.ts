@@ -28,9 +28,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const bytes = await readRepoBinaryFile(
-      auth.session.accessToken,
-      pathCheck.repoPath,
+    const bytes = await readRepoBinaryFile(pathCheck.repoPath,
       "public/content/",
     );
     if (!bytes) {

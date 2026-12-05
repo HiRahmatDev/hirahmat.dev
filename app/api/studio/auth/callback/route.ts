@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isStudioBackendConfigured } from "@/app/lib/studio/config";
 import {
   encryptSessionToken,
   getStudioAuthConfig,
@@ -32,8 +33,7 @@ function redirectWithClearedState(url: URL, headers: Record<string, string>) {
 }
 
 export async function GET(request: NextRequest) {
-  const host =
-    request.headers.get("host");
+  const host = request.headers.get("host");
   const securityHeaders = getStudioSecurityHeaders();
 
   if (!isStudioAccessAllowedHost(host)) {
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   const clientId = process.env.STUDIO_GITHUB_CLIENT_ID?.trim();
   const clientSecret = process.env.STUDIO_GITHUB_CLIENT_SECRET?.trim();
 
-  if (!authConfig || !clientId || !clientSecret) {
+  if (!authConfig || !clientId || !clientSecret || !isStudioBackendConfigured()) {
     return redirectWithClearedState(loginUrl("config"), securityHeaders);
   }
 
@@ -102,6 +102,7 @@ export async function GET(request: NextRequest) {
       return redirectWithClearedState(loginUrl("oauth"), securityHeaders);
     }
 
+    // The OAuth token is transient: used once for identity, never stored.
     const userRes = await fetch("https://api.github.com/user", {
       headers: {
         Authorization: `Bearer ${tokenJson.access_token}`,
@@ -141,7 +142,6 @@ export async function GET(request: NextRequest) {
         login: userJson.login,
         name: userJson.name || undefined,
         avatarUrl: userJson.avatar_url || undefined,
-        accessToken: tokenJson.access_token,
         iat: now,
         exp: now + SESSION_TTL_SECONDS * 1000,
       },

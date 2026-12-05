@@ -40,9 +40,7 @@ export async function GET(
   }
 
   try {
-    const file = await readRepoTextFile(
-      auth.session.accessToken,
-      `content/articles/${slug}.mdx`,
+    const file = await readRepoTextFile(`content/articles/${slug}.mdx`,
       "content/articles/",
     );
 
@@ -97,9 +95,7 @@ export async function PUT(
   let existing: ExistingArticleState | undefined;
   if (!isCreate && validateArticleSlug(slug).ok) {
     try {
-      const current = await readRepoTextFile(
-        auth.session.accessToken,
-        `content/articles/${slug}.mdx`,
+      const current = await readRepoTextFile(`content/articles/${slug}.mdx`,
         "content/articles/",
       );
       if (!current) {
@@ -129,7 +125,7 @@ export async function PUT(
           : `content(articles): save draft ${slug}`;
 
   try {
-    const writeResult = await writeRepoFile(auth.session.accessToken, {
+    const writeResult = await writeRepoFile({
       repoPath: `content/articles/${slug}.mdx`,
       allowedPrefix: "content/articles/",
       contentBuffer: Buffer.from(serialized, "utf8"),
@@ -142,7 +138,7 @@ export async function PUT(
     // The commit already landed; a deploy failure must not turn into an error.
     const deploy =
       action === "publish" || action === "unpublish"
-        ? await deployAfterCommit(auth.session.accessToken)
+        ? await deployAfterCommit()
         : { deployed: false, actionsUrl: "" };
 
     return studioJson({
@@ -190,7 +186,7 @@ export async function DELETE(
   }
 
   try {
-    const result = await deleteRepoFile(auth.session.accessToken, {
+    const result = await deleteRepoFile({
       repoPath: `content/articles/${slug}.mdx`,
       allowedPrefix: "content/articles/",
       message: `content(articles): remove ${slug}`,
@@ -198,7 +194,7 @@ export async function DELETE(
     });
 
     const outcome = deploy
-      ? await deployAfterCommit(auth.session.accessToken)
+      ? await deployAfterCommit()
       : { deployed: false, actionsUrl: "" };
 
     return studioJson({

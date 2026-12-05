@@ -22,7 +22,13 @@ import {
   verifyOAuthState,
 } from "../app/lib/studio/auth";
 import {
+  getStudioGithubToken,
+  isStudioBackendConfigured,
+  STUDIO_OAUTH_SCOPE,
+} from "../app/lib/studio/config";
+import {
   CONFLICT_MESSAGE,
+  readRepoTextFile,
   mapGithubWriteFailure,
   pickRunAfterDispatch,
   StudioHttpError,
@@ -312,7 +318,6 @@ describe("Studio AES-256-GCM session & single-account allowlist", () => {
       {
         githubId: 55150659,
         login: "HiRahmatDev",
-        accessToken: "gho_secret_token_example",
         iat: now,
         exp: now + 60_000,
       },
@@ -323,7 +328,7 @@ describe("Studio AES-256-GCM session & single-account allowlist", () => {
     assert.ok(decoded);
     assert.equal(decoded.githubId, 55150659);
     assert.equal(decoded.login, "HiRahmatDev");
-    assert.equal(decoded.accessToken, "gho_secret_token_example");
+    assert.equal("accessToken" in decoded, false);
 
     // Expired
     assert.equal(decryptSessionToken(token, cfg, now + 120_000), null);
@@ -338,7 +343,6 @@ describe("Studio AES-256-GCM session & single-account allowlist", () => {
       {
         githubId: 12345,
         login: "intruder",
-        accessToken: "gho_intruder",
         iat: now,
         exp: now + 60_000,
       },
@@ -514,7 +518,7 @@ describe("H1: save never unpublishes; unpublish is explicit", () => {
 describe("H2/M2: create never overwrites; updates require sha; conflicts are 409", () => {
   it("rejects an update without sha with 400 before touching GitHub", async () => {
     await assert.rejects(
-      writeRepoFile("token", {
+      writeRepoFile({
         repoPath: "content/articles/x.mdx",
         allowedPrefix: "content/articles/",
         contentBuffer: Buffer.from("x"),
@@ -664,6 +668,83 @@ describe("L5/L7: protocol-relative hrefs and nested resume validation", () => {
       const copy = JSON.parse(JSON.stringify(resume));
       mutate(copy);
       assert.equal(validateResumePayload(copy).ok, false, name);
+    }
+  });
+});
+
+describe("H3: identity-only OAuth + server-side STUDIO_GITHUB_TOKEN", () => {
+  const cfg = getStudioAuthConfig({
+    STUDIO_SESSION_SECRET: "x".repeat(40),
+    STUDIO_ALLOWED_GITHUB_ID: "55150659",
+    STUDIO_ALLOWED_GITHUB_LOGIN: "HiRahmatDev",
+  });
+
+  it("requests read:user only, never a repo scope", () => {
+    assert.equal(STUDIO_OAUTH_SCOPE, "read:user");
+    const login = fs.readFileSync(
+      path.join(process.cwd(), "app/api/studio/auth/login/route.ts"),
+      "utf8",
+    );
+    assert.match(login, /STUDIO_OAUTH_SCOPE/);
+    assert.doesNotMatch(login, /public_repo|"repo"|OAUTH_SCOPE\?\.trim/);
+  });
+
+  it("keeps accessToken out of the session payload, even for legacy cookies", () => {
+    assert.ok(cfg);
+    const now = 1_700_000_000_000;
+    const legacy = encryptSessionToken(
+      {
+        githubId: 55150659,
+        login: "HiRahmatDev",
+        iat: now,
+        exp: now + 60_000,
+        accessToken: "gho_leak",
+      } as never,
+      cfg.sessionSecret,
+    );
+    const decoded = decryptSessionToken(legacy, cfg, now + 1);
+    assert.ok(decoded);
+    assert.deepEqual(Object.keys(decoded).sort(), ["exp", "githubId", "iat", "login"]);
+    assert.doesNotMatch(JSON.stringify(decoded), /gho_leak/);
+  });
+
+  it("fails closed in GitHub mode without STUDIO_GITHUB_TOKEN", async () => {
+    assert.equal(isStudioBackendConfigured({ NODE_ENV: "production" }), false);
+    assert.equal(isStudioBackendConfigured({ NODE_ENV: "production", STUDIO_GITHUB_TOKEN: "  " }), false);
+    assert.equal(isStudioBackendConfigured({ NODE_ENV: "production", STUDIO_GITHUB_TOKEN: "pat" }), true);
+    assert.equal(isStudioBackendConfigured({ NODE_ENV: "development", STUDIO_LOCAL_FS: "true" }), true);
+    // local-fs flag is ignored in production
+    assert.equal(isStudioBackendConfigured({ NODE_ENV: "production", STUDIO_LOCAL_FS: "true" }), false);
+
+    const saved = process.env.STUDIO_GITHUB_TOKEN;
+    delete process.env.STUDIO_GITHUB_TOKEN;
+    try {
+      await assert.rejects(
+        readRepoTextFile("content/projects.json", "content/projects.json"),
+        (err: unknown) => err instanceof StudioHttpError && err.status === 503,
+      );
+    } finally {
+      if (saved !== undefined) process.env.STUDIO_GITHUB_TOKEN = saved;
+    }
+  });
+
+  it("sends GitHub requests with STUDIO_GITHUB_TOKEN", async () => {
+    const savedToken = process.env.STUDIO_GITHUB_TOKEN;
+    const savedFetch = globalThis.fetch;
+    process.env.STUDIO_GITHUB_TOKEN = "github_pat_test";
+    assert.equal(getStudioGithubToken(), "github_pat_test");
+    const seen: (string | null)[] = [];
+    globalThis.fetch = (async (_url: unknown, init?: { headers?: Record<string, string> }) => {
+      seen.push(init?.headers?.Authorization ?? null);
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    try {
+      await readRepoTextFile("content/projects.json", "content/projects.json");
+      assert.deepEqual(seen, ["Bearer github_pat_test"]);
+    } finally {
+      globalThis.fetch = savedFetch;
+      if (savedToken === undefined) delete process.env.STUDIO_GITHUB_TOKEN;
+      else process.env.STUDIO_GITHUB_TOKEN = savedToken;
     }
   });
 });

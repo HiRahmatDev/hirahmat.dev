@@ -8,8 +8,7 @@ import {
 } from "@/app/lib/studio/security";
 
 export function POST(request: NextRequest) {
-  const host =
-    request.headers.get("host");
+  const host = request.headers.get("host");
   if (!isStudioAccessAllowedHost(host)) {
     return studioJson({ error: "Not found" }, { status: 404 });
   }

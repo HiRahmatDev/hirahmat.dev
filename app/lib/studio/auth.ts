@@ -13,7 +13,6 @@ export interface StudioSessionPayload {
   login: string;
   name?: string;
   avatarUrl?: string;
-  accessToken: string;
   iat: number;
   exp: number;
 }
@@ -139,8 +138,6 @@ export function decryptSessionToken(
     if (
       typeof parsed.githubId !== "number" ||
       typeof parsed.login !== "string" ||
-      typeof parsed.accessToken !== "string" ||
-      !parsed.accessToken ||
       typeof parsed.exp !== "number" ||
       typeof parsed.iat !== "number"
     ) {
@@ -160,7 +157,16 @@ export function decryptSessionToken(
       return null;
     }
 
-    return parsed as StudioSessionPayload;
+    // Rebuild from validated fields so legacy/extra claims (e.g. a token) are dropped.
+    const clean: StudioSessionPayload = {
+      githubId: parsed.githubId,
+      login: parsed.login,
+      iat: parsed.iat,
+      exp: parsed.exp,
+    };
+    if (typeof parsed.name === "string") clean.name = parsed.name;
+    if (typeof parsed.avatarUrl === "string") clean.avatarUrl = parsed.avatarUrl;
+    return clean;
   } catch {
     return null;
   }

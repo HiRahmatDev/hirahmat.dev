@@ -19,9 +19,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   try {
-    const file = await readRepoTextFile(
-      auth.session.accessToken,
-      PROJECTS_PATH,
+    const file = await readRepoTextFile(PROJECTS_PATH,
       PROJECTS_PATH,
     );
     if (!file) {
@@ -63,7 +61,7 @@ export async function PUT(request: NextRequest) {
   const serialized = `${JSON.stringify(validated.data, null, 2)}\n`;
 
   try {
-    const writeResult = await writeRepoFile(auth.session.accessToken, {
+    const writeResult = await writeRepoFile({
       repoPath: PROJECTS_PATH,
       allowedPrefix: PROJECTS_PATH,
       contentBuffer: Buffer.from(serialized, "utf8"),
@@ -78,7 +76,7 @@ export async function PUT(request: NextRequest) {
     // The commit already landed; a deploy failure must not turn into an error.
     const deploy =
       rawBody.publish === true
-        ? await deployAfterCommit(auth.session.accessToken)
+        ? await deployAfterCommit()
         : { deployed: false, actionsUrl: "" };
 
     return studioJson({

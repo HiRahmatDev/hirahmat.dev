@@ -21,14 +21,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const [contentImages, legacyImages] = await Promise.all([
-      listRepoDirectory(
-        auth.session.accessToken,
-        "public/content",
+      listRepoDirectory("public/content",
         "public/content",
       ),
-      listRepoDirectory(
-        auth.session.accessToken,
-        "public/images",
+      listRepoDirectory("public/images",
         "public/images",
       ),
     ]);
@@ -95,7 +91,7 @@ export async function POST(request: NextRequest) {
   const repoPath = `public/content/${filename}`;
 
   try {
-    const writeResult = await writeRepoFile(auth.session.accessToken, {
+    const writeResult = await writeRepoFile({
       repoPath,
       allowedPrefix: "public/content/",
       contentBuffer: Buffer.from(bytes),

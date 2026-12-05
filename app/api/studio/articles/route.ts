@@ -17,9 +17,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   try {
-    const entries = await listRepoDirectory(
-      auth.session.accessToken,
-      "content/articles",
+    const entries = await listRepoDirectory("content/articles",
       "content/articles",
     );
 
@@ -33,9 +31,7 @@ export async function GET(request: NextRequest) {
     const items = await Promise.all(
       mdxEntries.map(async (entry): Promise<(ArticleSummary & { sha: string }) | null> => {
         const slug = entry.name.slice(0, -4);
-        const file = await readRepoTextFile(
-          auth.session.accessToken,
-          `content/articles/${slug}.mdx`,
+        const file = await readRepoTextFile(`content/articles/${slug}.mdx`,
           "content/articles/",
         );
         if (!file) return null;

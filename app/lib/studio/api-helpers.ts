@@ -6,6 +6,7 @@ import {
   SESSION_COOKIE_NAME,
   type StudioSessionPayload,
 } from "./auth";
+import { isStudioBackendConfigured } from "./config";
 import { StudioHttpError, triggerProductionDeploy } from "./github";
 import {
   getStudioSecurityHeaders,
@@ -51,6 +52,16 @@ export function requireStudioSession(
         ),
       };
     }
+  }
+
+  if (!isStudioBackendConfigured()) {
+    return {
+      ok: false,
+      response: studioJson(
+        { error: "Studio content backend is not configured" },
+        { status: 503 },
+      ),
+    };
   }
 
   const config = getStudioAuthConfig();
@@ -111,9 +122,9 @@ export interface DeployOutcome {
  * never throws: the commit already landed, so the caller still returns 200
  * with `deployed: false` and a `deployError`.
  */
-export async function deployAfterCommit(token: string): Promise<DeployOutcome> {
+export async function deployAfterCommit(): Promise<DeployOutcome> {
   try {
-    const result = await triggerProductionDeploy(token);
+    const result = await triggerProductionDeploy();
     return { deployed: result.dispatched, actionsUrl: result.actionsUrl };
   } catch (error) {
     return {
