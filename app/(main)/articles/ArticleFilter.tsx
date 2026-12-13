@@ -1,6 +1,6 @@
 "use client";
 
-import { ArticleCategory } from "@/app/services/notion";
+import type { ArticleFilterCategory } from "@/app/lib/content/types";
 import { isCategoryValid } from "./lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -12,7 +12,7 @@ export function ArticleFilter() {
   const categoryParam = searchParams.get("category");
   const filter = isCategoryValid(categoryParam) ? categoryParam : "All";
 
-  const handleFilterChange = (type: ArticleCategory) => {
+  const handleFilterChange = (type: ArticleFilterCategory) => {
     const params = new URLSearchParams(searchParams.toString());
     if (type === "All") {
       params.delete("category");
@@ -25,7 +25,7 @@ export function ArticleFilter() {
 
   return (
     <div className="flex flex-wrap gap-2">
-      {(["All", "Jurnal Proyek", "Blog"] as ArticleCategory[]).map((type) => (
+      {(["All", "Jurnal Proyek", "Blog"] as ArticleFilterCategory[]).map((type) => (
         <div key={type}>
           <button
             className="group rounded-full"

@@ -1,11 +1,14 @@
+import { contentRepo } from "@/app/lib/content";
 import { AnimatedWrapper } from "./AnimatedWrapper";
-import { fetchSelectedBlogs } from "@/app/services/notion";
 import { SelectedBlogsList } from "./SelectedBlogsList";
 
 export async function SelectedBlogsSection() {
-  const selectedBlogs = await fetchSelectedBlogs(4);
-  const hasMore = (selectedBlogs?.length || 0) > 3;
-  const displayBlogs = selectedBlogs?.slice(0, 3) || [];
+  const selectedBlogs = await contentRepo.listArticles({
+    category: "Blog",
+    limit: 4,
+  });
+  const hasMore = selectedBlogs.length > 3;
+  const displayBlogs = selectedBlogs.slice(0, 3);
 
   return (
     <AnimatedWrapper>

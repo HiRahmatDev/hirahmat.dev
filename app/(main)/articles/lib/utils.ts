@@ -1,8 +1,8 @@
-import { ArticleCategory } from "@/app/services/notion";
+import type { ArticleFilterCategory } from "@/app/lib/content/types";
 
 export function isCategoryValid(
   category?: string | string[] | null,
-): category is ArticleCategory {
+): category is ArticleFilterCategory {
   return (
     category === "All" || category === "Blog" || category === "Jurnal Proyek"
   );

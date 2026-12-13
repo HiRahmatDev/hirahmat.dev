@@ -6,11 +6,11 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import { KeyboardEvent, useRef } from "react";
 
-import { RichText } from "../../NotionRenderer/common/RichText";
-import { SelectedBlog } from "@/app/services/notion";
+import { InlineMarkdown } from "@/app/components/ArticleRenderer";
+import type { ArticleSummary } from "@/app/lib/content/types";
 
 type SelectedBlogsListProps = {
-  selectedBlogs: SelectedBlog[];
+  selectedBlogs: ArticleSummary[];
   hasMore: boolean;
 };
 
@@ -61,7 +61,7 @@ export function SelectedBlogsList({
             <Link
               key={blog.slug}
               href={`/articles/${blog.slug}`}
-              aria-label={`Buka artikel: Mengenai ${blog.title}`}
+              aria-label={`Buka artikel: Mengenai ${blog.plainTitle}`}
               className="selected-blog-card reveal-on-scroll group w-85"
             >
               <div className="space-y-4 group-animate-hover h-full">
@@ -83,10 +83,10 @@ export function SelectedBlogsList({
                 </div>
                 <div className="space-y-1">
                   <h3 className="group-hover:text-text-accent font-bold text-lg/normal tracking-[-0.4px] line-clamp-2">
-                    <RichText items={blog.rawTitle} />
+                    <InlineMarkdown text={blog.title} />
                   </h3>
                   <p className="text-sm/normal text-gray-500 line-clamp-2">
-                    <RichText items={blog.rawDesc} />
+                    <InlineMarkdown text={blog.desc} />
                   </p>
                 </div>
               </div>

@@ -1,0 +1,124 @@
+---
+slug: "mengenal-git-dan-github"
+title: "Mengenal Git dan GitHub: Dasar *Version Control*, *Commit*, dan *Push*"
+desc: "Panduan Git untuk pemula. Pelajari konsep dasar *version control*, cara menulis *commit message*, menginstal Git, dan melakukan *push* proyek ke GitHub."
+cover: "/images/mengenal-git.png"
+coverAlt: "Ilustrasi 3D laptop dengan ikon Windows dan elemen antarmuka Git seperti diagram branch, checklist, dan progress bar, menggambarkan proses instalasi dan penggunaan Git di Windows."
+category: "Blog"
+status: "published"
+publishedOn: "2025-10-29"
+updatedOn: "2026-02-17T12:44:00.000Z"
+---
+Tulisan ini saya tujukan secara khusus untuk teman saya yang punya keinginan bisa membuat website dari nol — tapi secara umum bisa juga untuk yg lainnya. Ia merespon blog pribadi pertama saya yang belum lama saya *publish*, “Gada ide buat bikin kelas gtu mat?” katanya.
+
+Sebenernya udah kepikiran mau buat kelas juga di website ini, tapi sepertinya untuk cek ombak — yaelah kayak pemerintah konoha *ae* — saya coba bikin dalam bentuk blog terlebih dahulu aja. Biar lebih santai, ya nggak?
+
+Saya mulai dengan topik Git.
+
+Oh iya, tulisan ini bener-bener *origin* berasal dari apa yang saya ingat di kepala saya secara spontan tanpa merujuk ke definisi-definisi baku. Tujuannya supaya ngalir dan men-*challenge* diri juga, sejauh mana saya paham dengan apa yang udah saya lakuin selama jadi *Frontend Developer*.
+
+Kemungkinan akan ada penjelasan yang kurang tepat dan lengkap. Karena itu, saya tetap menyarankan kalian baca juga dari sumber lainnya untuk memvalidasi apa yang saya katakan, bisa dari [situs resmi git](https://git-scm.com/) atau jika ingin berbahasa Indonesia, saya rekomendasikan [Tutorial Belajar Git untuk Pemula | www.petanikode.com.](https://www.petanikode.com/tutorial/git/)
+
+Oke, kita mulai aja.
+
+# Apa itu Git?
+
+Git itu semacam alat untuk menyimpan beragam versi dari satu atau beberapa *file* dengan **catatan pesan**. Catatan pesan itu berfungsi sebagai penanda: “ini *file* ada perubahan, di bagian mana, dan perubahannya apa dijelaskan di sana.” Catatan pesan pada git disebut sebagai ==*”commit message”*==. Kalo diartikan ke Indonesia, jadinya ~~“pesan komitmen” emang agak kurang masuk — *pak eko!* 😄~~. Ternyata, saya salah mengartikannya, yang benar adalah “pesan komit” ✍️.
+
+<Callout icon="💡" color="yellow_background">
+**Catatan Penting**
+
+***Commit message*** adalah deskripsi singkat yang menjelaskan perubahan yang kamu lakukan dalam sebuah *commit*.
+
+Isi pesannya sebenarnya bebas — kamu bisa menulis apa saja yang mewakili perubahan tersebut. Namun, ada format bernama [**Conventional Commit ↗**](https://www.conventionalcommits.org/id/v1.0.0/#spesifikasi) yang membantu menstandarkan penulisan commit agar lebih konsisten.
+
+Format ini tidak wajib, tapi sangat disarankan, terutama jika kamu bekerja dalam tim atau proyek besar.
+</Callout>
+
+# Cara Pasang Git di Windows
+
+Lanjut ke cara pasang, biar langsung praktek.
+
+Kalau kamu udah pernah pasang, lewatkan step ini.
+
+Cara cek di komputer Windows-mu udah terpasang Git atau belum, buka terminal (Command Prompt atau rekomendasi saya pakai Powershell) lalu ketik berikut:
+
+```powershell
+git --version
+```
+
+Kalau *output*-nya seperti ini:
+
+```powershell
+git version 2.51.0.windows.1
+```
+
+Artinya di komputer Windows-mu sudah terpasang Git.
+
+Jika belum, kalian bisa langsung ke website resmi [Download Git](https://git-scm.com/install/windows). Lalu pilih **“Click here to download”**.
+
+<LocalImage src="/images/screenshot-download-git-page.png" alt="Tangkapan layar tampilan halaman website resmi download git." />
+
+Setelah ter-*download*, langsung saja *install* dengan klik dua kali atau buka *file* hasil *download*-nya. *Install* seperti biasa kamu meng-*install* aplikasi pada windows, klik *Next*, *Next*, dan *Next* sampai selesai.
+
+Atau kalo kamu mau ikuti rekomendasi *setup* instalasi saya, boleh klik *Next* sampai ketemu tampilan setup *wizard* ini, lalu ikuti seperti gambar:
+
+<LocalImage src="/images/screenshot-git-setup-select-components.png" alt="Tangkapan layar tampilan Select Components - Git Setup." maxWidth="408px" />
+
+Lanjut *Next*, sampai ketemu tampilan berikut:
+
+<LocalImage src="/images/screenshot-git-setup-config-line-ending.png" alt="Tangkapan layar tampilan Config Line Ending - Git Setup." maxWidth="408px" />
+
+Lanjut klik *Next* lagi sampai muncul tampilan proses instalasi dan tunggu:
+
+<LocalImage src="/images/screenshot-git-setup-installing.png" alt="Tangkapan layar tampilan Installing - Git Setup." maxWidth="408px" />
+
+Terakhir hilangkan semua centang, lalu klik “*Finish*”:
+
+<LocalImage src="/images/screenshot-git-setup-completing.png" alt="Tangkapan layar tampilan Completing - Git Setup." maxWidth="408px" />
+
+<Muted>*Jujur agak kaget, saya juga cobain install sendiri Git for Windows v2.51.2, ternyata banyak setup baru sejak terakhir kali saya install.*</Muted>
+
+Jika sudah ter-*install*, cek lagi di Powershell pakai *command* `git --version` . Jika masih belum muncul, coba tutup dan buka lagi Powershell-nya lalu ketik *command* yang tadi.
+
+<LocalImage src="/images/screenshot-terminal-powershell-cek-versi-git.png" alt="Tangkapan layar tampilan terminal Powershell dengan cek versi Git." maxWidth="320px" />
+
+Selamat! Git sudah ter-*install* di komputer Windows-mu.
+
+Sekarang lanjut ke membuat *commit* pertama kita.
+
+Untuk membuat *commit* pertama, saya akan merekomendasikan kebiasaan saya juga ketika menggunakan Git dalam mengerjakan hampir semua proyek. Yaitu, menggunakan Git di dalam Visual Studio Code atau VSCode.
+
+# *Setup* Visual Studio Code
+
+Langsung saja buka aplikasi Visual Studio Code.
+
+<Callout icon="⚠️" color="yellow_background">
+**Perhatian!**
+
+Beberapa orang masih ada yang ketuker antara Visual Studio dan Visual Studio Code. Tutorial ini menggunakan **Visual Studio Code**, bukan Visual Studio. Beda.
+</Callout>
+
+Kalau belum *install*, ke [sini aja](https://code.visualstudio.com/download). *Download*, lalu *install* seperti biasa. Pilih *Accept*, lalu tinggal *Next*, *Next*, dan *Next*.
+
+Jika baru pertama kali *install* VSCode, maka tampilannya kurang lebih seperti ini:
+
+<LocalImage src="/images/screenshot-first-time-open-vscode.png" alt="Tangkapan layar tampilan Visual Studio Code pertama kali dibuka" />
+
+Klik **Open Folder**, lalu buat folder bebas di mana saja, misal di **Desktop** supaya gampang carinya nanti. Buat folder dengan **klik kanan** → **New** → **Folder** (atau bisa dengan *shortcut* `CTRL`+`Shift`+`N`):
+
+<LocalImage src="/images/screenshot-vscode-open-folder.png" alt="Tangkapan layar tampilan Visual Studio Code buka folder" />
+
+Beri nama *folder* apa saja, misal `belajar-git` , lalu klik sekali folder tersebut dan pilih **Select Folder**:
+
+<LocalImage src="/images/screenshot-vscode-select-folder.png" alt="Tangkapan layar tampilan Visual Studio Code pilih folder" maxWidth="480px" />
+
+Jika muncul *Pop up* *Dialog* seperti ini, pilih saja “Yes, I trust the authors”.
+
+<LocalImage src="/images/screenshot-vscode-pop-up-dialog-trust-the-authors.png" alt="Tangkapan layar tampilan Visual Studio Code pop up dialog trust the authors" maxWidth="408px" />
+
+Maka tampilan VSCode setelah Open Folder, menjadi seperti ini:
+
+<LocalImage src="/images/screenshot-vscode-after-open-folder.png" alt="Tangkapan layar tampilan Visual Studio Code setelah buka folder" />
+
+<Muted>*Bersambung…*</Muted>

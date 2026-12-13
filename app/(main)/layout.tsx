@@ -1,3 +1,7 @@
+import { Activity } from "react";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+
 import { FooterCopyrights } from "@/app/(main)/components/FooterCopyrights";
 import { Navbar } from "@/app/(main)/components/Navbar";
 
@@ -13,6 +17,10 @@ export default function MainLayout({
       <footer role="contentinfo">
         <FooterCopyrights />
       </footer>
+      <Activity>
+        <Analytics debug={false} />
+        <SpeedInsights debug={false} />
+      </Activity>
     </>
   );
 }

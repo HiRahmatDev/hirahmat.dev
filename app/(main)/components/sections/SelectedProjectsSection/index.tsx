@@ -1,11 +1,14 @@
-import { fetchSelectedProjects } from "@/app/services/notion";
-import { SelectedProjectCards } from "./SelectedProjectCards";
+import { contentRepo } from "@/app/lib/content";
 import { GreenText } from "../../GreenText";
+import { SelectedProjectCards } from "./SelectedProjectCards";
 
 export async function SelectedProjectsSection() {
-  const selectedProjects = await fetchSelectedProjects(4);
-  const hasMore = (selectedProjects?.length || 0) > 3;
-  const displayProjects = selectedProjects?.slice(0, 3) || [];
+  const selectedProjects = await contentRepo.listArticles({
+    category: "Jurnal Proyek",
+    limit: 4,
+  });
+  const hasMore = selectedProjects.length > 3;
+  const displayProjects = selectedProjects.slice(0, 3);
 
   return (
     <section className="container py-8 sm:pt-6">
