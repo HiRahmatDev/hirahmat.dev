@@ -1,0 +1,151 @@
+{
+  "name": "Rahmat Hidayatullah",
+  "handle": "HiRahmatDev",
+  "headline": {
+    "en": "AI Orchestrator · Frontend Craft",
+    "id": "AI Orchestrator · Frontend Craft"
+  },
+  "location": {
+    "en": "Singaparna, Tasikmalaya, Indonesia",
+    "id": "Singaparna, Tasikmalaya, Indonesia"
+  },
+  "summary": {
+    "en": "Frontend engineer and AI workflow orchestrator crafting fast, readable, and dependable web interfaces. Blending design sensitivity, TypeScript architecture, and multi-agent development systems to ship real products cleanly.",
+    "id": "Frontend engineer dan pengorkestrasi alur kerja AI yang merancang antarmuka web yang cepat, jernih, dan andal. Memadukan kepekaan desain, arsitektur TypeScript, dan sistem pengembangan multi-agen untuk mengirim produk nyata secara rapi."
+  },
+  "links": [
+    { "label": "Website", "url": "https://hirahmat.dev" },
+    { "label": "GitHub", "url": "https://github.com/HiRahmatDev" },
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/rahmathidayatullah/"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Kulina",
+      "role": {
+        "en": "Frontend Developer",
+        "id": "Frontend Developer"
+      },
+      "period": {
+        "en": "2019 — Present",
+        "id": "2019 — Sekarang"
+      },
+      "location": {
+        "en": "Remote / Indonesia",
+        "id": "Remote / Indonesia"
+      },
+      "highlights": {
+        "en": [
+          "Build and evolve high-craft web applications across internal operations, AI-assisted recruiting, team collaboration, and conversion surfaces.",
+          "Lead incremental refactoring of long-lived frontend codebases toward TypeScript, stronger code review habits, and maintainable UI primitives.",
+          "Bridge design intent and production engineering with attention to interaction clarity, performance, and restrained motion.",
+          "Design AI-assisted engineering workflows that accelerate delivery while keeping review quality and architecture discipline high."
+        ],
+        "id": [
+          "Membangun dan mengembangkan aplikasi web untuk operasional internal, rekrutmen berbantuan AI, kolaborasi tim, dan permukaan konversi.",
+          "Memimpin refactoring bertahap pada codebase frontend jangka panjang menuju TypeScript, kebiasaan code review yang disiplin, dan primitif UI yang mudah dirawat.",
+          "Menjembatani niat desain dan rekayasa produksi dengan perhatian pada kejelasan interaksi, performa, dan animasi yang terukur.",
+          "Merancang alur kerja rekayasa berbantuan AI yang mempercepat pengiriman sambil menjaga kualitas tinjauan dan disiplin arsitektur."
+        ]
+      }
+    }
+  ],
+  "education": [
+    {
+      "institution": "Arkademy (now Pijar Camp / Fazztrack)",
+      "program": {
+        "en": "Fullstack Web Development Bootcamp",
+        "id": "Bootcamp Fullstack Web Development"
+      },
+      "notes": {
+        "en": "Intensive transition from visual curiosity into production JavaScript, React, and fullstack web engineering.",
+        "id": "Transisi intensif dari ketertarikan visual menuju rekayasa JavaScript, React, dan pengembangan web fullstack siap produksi."
+      }
+    },
+    {
+      "institution": "Pendidikan Bahasa Arab (PBA)",
+      "program": {
+        "en": "Bachelor's Degree in Arabic Language Education",
+        "id": "Sarjana Pendidikan Bahasa Arab (PBA)"
+      },
+      "notes": {
+        "en": "Trained structured linguistic reasoning, clear communication, and visual storytelling alongside award-winning video design projects.",
+        "id": "Melatih penalaran struktur bahasa, komunikasi jernih, dan penceritaan visual termasuk memenangkan lomba iklan video."
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "group": {
+        "en": "Frontend Craft",
+        "id": "Keahlian Frontend"
+      },
+      "items": [
+        "Next.js (App Router)",
+        "React 19",
+        "TypeScript",
+        "Tailwind CSS",
+        "GSAP & Web Motion",
+        "Accessible Interaction Design",
+        "Web Performance"
+      ]
+    },
+    {
+      "group": {
+        "en": "AI Orchestration & Systems",
+        "id": "Orkestrasi AI & Sistem"
+      },
+      "items": [
+        "Multi-Agent Engineering Workflows",
+        "Git Worktree & Trunk-Based Delivery",
+        "Automated Verification & Review Gates",
+        "LLM Localization Pipelines",
+        "GitHub Actions & Vercel CI/CD"
+      ]
+    },
+    {
+      "group": {
+        "en": "Product & Design Bridge",
+        "id": "Jembatan Produk & Desain"
+      },
+      "items": [
+        "Figma to Production UI",
+        "Incremental Legacy Refactoring",
+        "Bilingual EN/ID Microcopy",
+        "Technical Writing"
+      ]
+    }
+  ],
+  "selectedSystems": [
+    {
+      "name": "Ruang Pantau & Multi-Agent Orchestration",
+      "scope": {
+        "en": "Personal orchestration console & delivery system",
+        "id": "Konsol orkestrasi & sistem pengiriman pribadi"
+      }
+    },
+    {
+      "name": "AI Game Localization Pipeline",
+      "scope": {
+        "en": "Glossary-locked narrative localization pipeline",
+        "id": "Pipeline lokalisasi narasi dengan glosarium terkunci"
+      }
+    },
+    {
+      "name": "Muraja'ah at-Taisir",
+      "scope": {
+        "en": "Interactive visual mushaf web application",
+        "id": "Aplikasi web mushaf visual interaktif"
+      }
+    },
+    {
+      "name": "Kulina Ops Dashboard, Mimo, Conflua & Relay",
+      "scope": {
+        "en": "Production web apps spanning operations, recruiting, leads, and messaging",
+        "id": "Aplikasi web produksi untuk operasional, rekrutmen, prospek, dan pesan tim"
+      }
+    }
+  ]
+}

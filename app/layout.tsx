@@ -1,7 +1,4 @@
-import { Activity } from "react";
-import { Analytics } from "@vercel/analytics/next";
 import { Amiri_Quran, Inter, Overpass_Mono } from "next/font/google";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 
 import { BASE_URL, SITE_NAME } from "@/app/config/constants";
@@ -62,10 +59,6 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: NOSCRIPT_REVEAL_STYLE }}
         />
         {children}
-        <Activity>
-          <Analytics debug={false} />
-          <SpeedInsights debug={false} />
-        </Activity>
       </body>
     </html>
   );
