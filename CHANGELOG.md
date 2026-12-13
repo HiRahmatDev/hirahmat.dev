@@ -7,7 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
--
+## [0.21.0] - 2026-12-13
+
+### Added
+
+- Local MDX and JSON content repository (`content/articles`, `content/projects.json`, `content/resume.json`) with custom Markdown renderer
+- Online content management console at `studio.hirahmat.dev` with GitHub OAuth (`read:user`), single-repo fine-grained PAT integration, media upload, and `workflow_dispatch` publishing
+- Snapshot kit for archiving the v1 site (`v1.hirahmat.dev`)
+
+### Changed
+
+- Migrated all published articles off Notion to repository-backed MDX files
+- Scoped Vercel Analytics and Speed Insights to public and `/lab` routes only
+
+### Removed
+
+- `@notionhq/client` dependency and Notion API renderer
 
 ## [0.20.1] - 2026-11-07
 
