@@ -1072,6 +1072,7 @@ async function findElementViaAXTree(cdp, { role, name, index = 0 }) {
           label: norm(node.name?.value),
           ...center,
         });
+        if (active.length > index) break;
       }
     } catch {
       // hidden / detached node
@@ -1846,6 +1847,7 @@ async function main() {
     if (flags["cookie-header"]) extra.push("--cookie-header");
     if (flags["github-id"]) extra.push("--github-id", String(flags["github-id"]));
     if (flags.login) extra.push("--login", String(flags.login));
+    if (flags.name) extra.push("--name", String(flags.name));
     if (flags["ttl-seconds"]) extra.push("--ttl-seconds", String(flags["ttl-seconds"]));
     process.stdout.write(`${mintSessionFromState(state, extra)}\n`);
   } else if (command === "http") {
