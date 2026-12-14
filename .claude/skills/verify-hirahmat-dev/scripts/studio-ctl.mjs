@@ -2,7 +2,7 @@
 /**
  * Lifecycle, HTTP, and headless Chrome CDP driver for local studio.hirahmat.dev verification.
  *
- * Zero external dependencies: uses Node 24 built-in http/net/crypto/WebSocket and
+ * Zero external dependencies: uses Node 22+ built-in http/net/crypto/WebSocket and
  * local Google Chrome / Playwright Chromium via Chrome DevTools Protocol.
  */
 
@@ -20,7 +20,19 @@ const MINT_SCRIPT = path.join(__dirname, "mint-local-session.mjs");
 const DEFAULT_PORT = 3147;
 const DEFAULT_STATE_DIR =
   process.env.STUDIO_VERIFY_STATE_DIR || "/tmp/verify-hirahmat-dev-state";
+const STATE_TOOL_MARKER = "verify-hirahmat-dev";
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SMOKE_PREFIX = "verify-smoke-";
+const BOOL_FLAGS = new Set([
+  "auth",
+  "no-origin",
+  "cookie-header",
+  "aria",
+  "full-page",
+  "gone",
+  "accept-confirm",
+  "dismiss-confirm",
+]);
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,19 +61,7 @@ function parseFlags(argv) {
     }
     const key = arg.slice(2);
     const next = argv[i + 1];
-    const isBoolFlag =
-      next === undefined ||
-      next.startsWith("--") ||
-      [
-        "auth",
-        "no-origin",
-        "cookie-header",
-        "aria",
-        "full-page",
-        "gone",
-        "accept-confirm",
-        "dismiss-confirm",
-      ].includes(key);
+    const isBoolFlag = BOOL_FLAGS.has(key) || next === undefined;
 
     if (isBoolFlag) {
       flags[key] = true;
@@ -107,7 +107,135 @@ function isProcessAlive(pid) {
   }
 }
 
-function isPortAvailable(port) {
+function canonicalizePath(targetPath) {
+  const abs = path.resolve(targetPath);
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    const parent = path.dirname(abs);
+    if (parent !== abs) {
+      try {
+        return path.join(fs.realpathSync(parent), path.basename(abs));
+      } catch {
+        return abs;
+      }
+    }
+    return abs;
+  }
+}
+
+function assertSafeStateDir(stateDir, repoRoot = process.cwd()) {
+  const resolved = canonicalizePath(stateDir);
+  const resolvedRepo = canonicalizePath(repoRoot);
+  const home = canonicalizePath(os.homedir());
+  const tmpDir = canonicalizePath(os.tmpdir());
+
+  const forbiddenExact = new Set(["/", home, tmpDir, "/tmp", "/private/tmp", "/var", "/private/var"]);
+  if (forbiddenExact.has(resolved)) {
+    fail(`Refusing unsafe --state-dir: ${resolved}`);
+  }
+  if (
+    resolved === resolvedRepo ||
+    resolvedRepo.startsWith(resolved + path.sep) ||
+    resolved.startsWith(resolvedRepo + path.sep)
+  ) {
+    fail(`Refusing --state-dir inside or containing repository root: ${resolved}`);
+  }
+  if (resolved.includes("verify-hirahmat-dev-proof")) {
+    fail(`Refusing --state-dir overlapping proof artifacts path: ${resolved}`);
+  }
+}
+
+function resolveInsideDir(baseDir, relPath, label) {
+  const base = path.resolve(baseDir);
+  const abs = path.resolve(base, relPath);
+  if (abs === base || !abs.startsWith(base + path.sep)) {
+    fail(`${label} path must stay inside ${base}: ${relPath}`);
+  }
+  return abs;
+}
+
+function isGitTracked(repoRoot, absPath) {
+  const rel = path.relative(repoRoot, absPath);
+  try {
+    execFileSync("git", ["ls-files", "--error-unmatch", "--", rel], {
+      cwd: repoRoot,
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getProcessIdentity(pid) {
+  if (!pid || typeof pid !== "number") return null;
+  try {
+    const lstart = execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    const command = execFileSync("ps", ["-o", "command=", "-p", String(pid)], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    const pgidRaw = execFileSync("ps", ["-o", "pgid=", "-p", String(pid)], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    const pgid = Number(pgidRaw);
+    if (!lstart || !command) return null;
+    return { lstart, command, pgid: Number.isInteger(pgid) ? pgid : null };
+  } catch {
+    return null;
+  }
+}
+
+function getPortListeningPids(port) {
+  try {
+    const out = execFileSync(
+      "lsof",
+      ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trim();
+    if (!out) return [];
+    return Array.from(
+      new Set(
+        out
+          .split(/\s+/)
+          .map((s) => Number(s))
+          .filter((n) => Number.isInteger(n) && n > 0),
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function canTcpConnect(host, port, timeoutMs = 400) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(val);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+async function isPortAvailable(port) {
+  if (getPortListeningPids(port).length > 0) return false;
+  const [v4Busy, v6Busy] = await Promise.all([
+    canTcpConnect("127.0.0.1", port),
+    canTcpConnect("::1", port),
+  ]);
+  if (v4Busy || v6Busy) return false;
   return new Promise((resolve) => {
     const server = net.createServer();
     server.once("error", () => resolve(false));
@@ -190,6 +318,8 @@ function rawHttpRequest({
 
 async function cmdLaunch(flags) {
   const stateDir = getStateDir(flags);
+  const repoRoot = process.cwd();
+  assertSafeStateDir(stateDir, repoRoot);
   const port = Number(flags.port || DEFAULT_PORT);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) {
     fail(`Invalid port: ${flags.port}`);
@@ -208,11 +338,10 @@ async function cmdLaunch(flags) {
   const portFree = await isPortAvailable(port);
   if (!portFree) {
     fail(
-      `Port 127.0.0.1:${port} is already in use. Refusing to double-drive an existing process. Pick another --port or stop the conflicting process.`,
+      `Port ${port} is already in use (127.0.0.1, ::1, or wildcard listener). Refusing to double-drive an existing process. Pick another --port or stop the conflicting process.`,
     );
   }
 
-  const repoRoot = process.cwd();
   const nextBin = path.join(repoRoot, "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(nextBin)) {
     fail(
@@ -252,12 +381,17 @@ async function cmdLaunch(flags) {
   child.unref();
   fs.closeSync(logFd);
 
+  const procIdentity = getProcessIdentity(child.pid);
   const state = {
+    tool: STATE_TOOL_MARKER,
     runId,
     port,
     baseUrl: `http://127.0.0.1:${port}`,
     pid: child.pid,
-    pgid: child.pid,
+    pgid: procIdentity?.pgid || child.pid,
+    pidStart: procIdentity?.lstart || null,
+    pidCommand: procIdentity?.command || nextBin,
+    nextBin,
     repoRoot,
     gitHead: getGitHead(repoRoot),
     secret,
@@ -274,6 +408,11 @@ async function cmdLaunch(flags) {
 
   while (Date.now() < deadline) {
     if (!isProcessAlive(child.pid)) {
+      try {
+        process.kill(-state.pgid, "SIGTERM");
+      } catch {
+        // ignore
+      }
       const logTail = fs.existsSync(logFile)
         ? fs.readFileSync(logFile, "utf8").slice(-1500)
         : "";
@@ -362,10 +501,25 @@ async function cmdDoctor(flags) {
   checks.push({ name: "repo_root_match", ok: repoMatch, expected: state.repoRoot, actual: cwd });
 
   const currentHead = getGitHead(cwd);
-  const headMatch = !state.gitHead || currentHead === state.gitHead;
+  const headMatch = Boolean(state.gitHead) && currentHead === state.gitHead;
   checks.push({ name: "git_head_match", ok: headMatch, expected: state.gitHead, actual: currentHead });
 
-  if (!pidAlive) {
+  const listeningPids = getPortListeningPids(state.port);
+  const ownedPids = listeningPids.filter((p) => {
+    const id = getProcessIdentity(p);
+    return p === state.pid || id?.pgid === state.pgid;
+  });
+  const portOwned =
+    listeningPids.length > 0 && ownedPids.length === listeningPids.length;
+  checks.push({
+    name: "port_owned",
+    ok: portOwned,
+    port: state.port,
+    expectedPgid: state.pgid,
+    listeningPids,
+  });
+
+  if (!pidAlive || !portOwned) {
     printJson({ ok: false, stateDir, baseUrl: state.baseUrl, checks });
     process.exit(1);
   }
@@ -686,7 +840,12 @@ async function ensureChromePage(stateDir, state) {
     fail("Chrome launched but no page target was available.");
   }
 
+  const chromeIdentity = getProcessIdentity(proc.pid);
   state.chromePid = proc.pid;
+  state.chromePgid = chromeIdentity?.pgid || proc.pid;
+  state.chromeStart = chromeIdentity?.lstart || null;
+  state.chromeCommand = chromeIdentity?.command || `--user-data-dir=${profileDir}`;
+  state.chromeProfileDir = profileDir;
   state.chromePort = chromePort;
   state.chromePageId = page.id;
   writeState(stateDir, state);
@@ -727,10 +886,25 @@ class CdpClient {
     this.listeners.get(method).push(fn);
   }
 
-  send(method, params = {}) {
+  send(method, params = {}, timeoutMs = 15_000) {
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`CDP ${method} timed out after ${timeoutMs}ms`));
+        }
+      }, timeoutMs);
+      this.pending.set(id, {
+        resolve: (val) => {
+          clearTimeout(timer);
+          resolve(val);
+        },
+        reject: (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      });
       this.ws.send(JSON.stringify({ id, method, params }));
     });
   }
@@ -819,11 +993,98 @@ async function waitForText(cdp, text, { gone = false, timeoutMs = 10_000 } = {})
   return false;
 }
 
+async function dispatchRealClick(cdp, x, y) {
+  await cdp.send("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x,
+    y,
+    button: "none",
+    clickCount: 0,
+  });
+  await cdp.send("Input.dispatchMouseEvent", {
+    type: "mousePressed",
+    x,
+    y,
+    button: "left",
+    clickCount: 1,
+  });
+  await cdp.send("Input.dispatchMouseEvent", {
+    type: "mouseReleased",
+    x,
+    y,
+    button: "left",
+    clickCount: 1,
+  });
+}
+
+async function getBackendNodeCenter(cdp, backendNodeId) {
+  try {
+    await cdp.send("DOM.scrollIntoViewIfNeeded", { backendNodeId });
+  } catch {
+    // ignore if already in view or unsupported
+  }
+  const box = await cdp.send("DOM.getBoxModel", { backendNodeId });
+  const quad = box?.model?.content || box?.model?.border;
+  if (!quad || quad.length < 8) return null;
+  const x = (quad[0] + quad[2] + quad[4] + quad[6]) / 4;
+  const y = (quad[1] + quad[3] + quad[5] + quad[7]) / 4;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (x === 0 && y === 0)) return null;
+  return { x, y };
+}
+
+async function findElementViaAXTree(cdp, { role, name, index = 0 }) {
+  await cdp.send("Accessibility.enable");
+  const { nodes = [] } = await cdp.send("Accessibility.getFullAXTree");
+  const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const targetRole = role.toLowerCase();
+  const targetName = norm(name);
+
+  // Match button/tab interchangeably when clicking named tab controls migrated to role="tab"
+  const roleMatches = (nodeRole) => {
+    const r = String(nodeRole || "").toLowerCase();
+    if (!targetRole) return true;
+    if (r === targetRole) return true;
+    if (targetRole === "button" && r === "tab") return true;
+    return false;
+  };
+
+  const visibleWithBackend = nodes.filter(
+    (n) => !n.ignored && n.backendDOMNodeId && roleMatches(n.role?.value),
+  );
+
+  let matched = visibleWithBackend;
+  if (targetName) {
+    const exact = visibleWithBackend.filter((n) => norm(n.name?.value) === targetName);
+    matched =
+      exact.length > 0
+        ? exact
+        : visibleWithBackend.filter((n) => norm(n.name?.value).includes(targetName));
+  }
+
+  const active = [];
+  for (const node of matched) {
+    try {
+      const center = await getBackendNodeCenter(cdp, node.backendDOMNodeId);
+      if (center) {
+        active.push({
+          backendNodeId: node.backendDOMNodeId,
+          role: node.role?.value || "",
+          label: norm(node.name?.value),
+          ...center,
+        });
+      }
+    } catch {
+      // hidden / detached node
+    }
+  }
+  return active[index] || null;
+}
+
 async function cmdBrowser(positional, flags) {
   const [action, arg1] = positional;
   if (!action) {
     fail(
-      "Usage: studio-ctl.mjs browser <auth|clear-cookies|goto|click|fill|select|upload|wait|snapshot|screenshot|url> [args...]",
+      "Usage: studio-ctl.mjs browser <auth|clear-cookies|goto|click|fill|select|upload|wait|snapshot|screenshot|url|eval> [args...]",
     );
   }
 
@@ -839,6 +1100,12 @@ async function cmdBrowser(positional, flags) {
 
   try {
     await cdp.send("Page.enable");
+    // Dismiss any stale JS dialog left open from a previous interrupted command
+    try {
+      await cdp.send("Page.handleJavaScriptDialog", { accept: false }, 1500);
+    } catch {
+      // no dialog open
+    }
     await cdp.send("Runtime.enable");
     await cdp.send("Network.enable");
     await cdp.send("DOM.enable");
@@ -947,7 +1214,16 @@ async function cmdBrowser(positional, flags) {
       const deadline = Date.now() + timeoutMs;
       let clicked = null;
       while (Date.now() < deadline) {
-        clicked = await cdp.evalValue(`(() => {
+        if (role && !selector) {
+          const axHit = await findElementViaAXTree(cdp, { role, name, index });
+          if (axHit) {
+            await dispatchRealClick(cdp, axHit.x, axHit.y);
+            clicked = { role: axHit.role, label: axHit.label, via: "ax-mouse" };
+            break;
+          }
+        }
+
+        const domHit = await cdp.evalValue(`(() => {
           const isVisible = (el) => {
             const style = window.getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
@@ -972,9 +1248,11 @@ async function cmdBrowser(positional, flags) {
             candidates = Array.from(document.querySelectorAll(selector)).filter(isVisible);
           } else if (role) {
             const roleSelectors = {
-              button: 'button, [role="button"], input[type="button"], input[type="submit"]',
+              button: 'button, [role="button"], [role="tab"], input[type="button"], input[type="submit"]',
               link: 'a[href], [role="link"]',
-              checkbox: 'input[type="checkbox"], [role="checkbox"]',
+              checkbox: 'input[type="checkbox"], [role="checkbox"], [role="switch"]',
+              combobox: 'select, [role="combobox"], button[aria-haspopup="listbox"]',
+              option: 'option, [role="option"]',
               tab: '[role="tab"]',
             };
             const q = roleSelectors[role] || '[role="' + role + '"]';
@@ -986,7 +1264,7 @@ async function cmdBrowser(positional, flags) {
                 : candidates.filter((el) => accName(el).includes(name));
             }
           } else if (text) {
-            candidates = Array.from(document.querySelectorAll('button, a, label, [role="button"], [role="link"]'))
+            candidates = Array.from(document.querySelectorAll('button, a, label, [role="button"], [role="link"], [role="tab"], [role="option"]'))
               .filter(isVisible)
               .filter((el) => accName(el) === text || accName(el).includes(text));
           }
@@ -994,10 +1272,19 @@ async function cmdBrowser(positional, flags) {
           const target = candidates[index];
           if (!target) return null;
           target.scrollIntoView({ block: 'center', inline: 'center' });
-          target.click();
-          return { tag: target.tagName.toLowerCase(), label: accName(target) };
+          const rect = target.getBoundingClientRect();
+          return {
+            tag: target.tagName.toLowerCase(),
+            label: accName(target),
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          };
         })()`);
-        if (clicked) break;
+        if (domHit) {
+          await dispatchRealClick(cdp, domHit.x, domHit.y);
+          clicked = { tag: domHit.tag, label: domHit.label, via: "dom-mouse" };
+          break;
+        }
         await sleep(150);
       }
 
@@ -1106,7 +1393,7 @@ async function cmdBrowser(positional, flags) {
       const deadline = Date.now() + timeoutMs;
       let selected = null;
       while (Date.now() < deadline) {
-        selected = await cdp.evalValue(`(() => {
+        const probe = await cdp.evalValue(`(() => {
           const isVisible = (el) => {
             const style = window.getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden') return false;
@@ -1125,22 +1412,85 @@ async function cmdBrowser(positional, flags) {
             const l = Array.from(document.querySelectorAll('label')).find(
               (el) => isVisible(el) && (norm(el.textContent) === label || norm(el.textContent).includes(label))
             );
-            if (l?.parentElement) {
-              target = l.parentElement.querySelector('select');
+            if (l?.htmlFor) {
+              const byId = document.getElementById(l.htmlFor);
+              if (byId && isVisible(byId)) target = byId;
+            }
+            if (!target && l?.parentElement) {
+              target =
+                l.parentElement.querySelector('select, [role="combobox"], button[aria-haspopup="listbox"]') ||
+                null;
+            }
+            if (!target) {
+              target = Array.from(document.querySelectorAll('select, [role="combobox"], button[aria-haspopup="listbox"]')).find(
+                (el) => isVisible(el) && norm(el.getAttribute('aria-label')).includes(label)
+              ) || null;
             }
           }
           if (!target) return null;
-          const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
-          if (setter) setter.call(target, value);
-          else target.value = value;
-          target.dispatchEvent(new Event('change', { bubbles: true }));
-          return { value: target.value };
+
+          if (target.tagName === 'SELECT') {
+            const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
+            if (setter) setter.call(target, value);
+            else target.value = value;
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+            return { kind: 'native', value: target.value };
+          }
+
+          target.scrollIntoView({ block: 'center', inline: 'center' });
+          const rect = target.getBoundingClientRect();
+          return {
+            kind: 'combobox',
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          };
         })()`);
-        if (selected) break;
+
+        if (probe?.kind === "native") {
+          selected = { value: probe.value, kind: "native" };
+          break;
+        }
+
+        if (probe?.kind === "combobox") {
+          await dispatchRealClick(cdp, probe.x, probe.y);
+          const optDeadline = Date.now() + 3000;
+          let optionHit = null;
+          while (Date.now() < optDeadline) {
+            optionHit = await cdp.evalValue(`(() => {
+              const isVisible = (el) => {
+                const style = window.getComputedStyle(el);
+                if (style.display === 'none' || style.visibility === 'hidden') return false;
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+              };
+              const norm = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+              const value = ${JSON.stringify(value)};
+              const opts = Array.from(document.querySelectorAll('[role="option"]')).filter(isVisible);
+              const hit =
+                opts.find((el) => norm(el.textContent) === value || el.getAttribute('data-value') === value) ||
+                opts.find((el) => norm(el.textContent).includes(value));
+              if (!hit) return null;
+              hit.scrollIntoView({ block: 'center', inline: 'center' });
+              const rect = hit.getBoundingClientRect();
+              return {
+                label: norm(hit.textContent),
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2,
+              };
+            })()`);
+            if (optionHit) break;
+            await sleep(100);
+          }
+          if (optionHit) {
+            await dispatchRealClick(cdp, optionHit.x, optionHit.y);
+            selected = { value: optionHit.label, kind: "combobox" };
+            break;
+          }
+        }
         await sleep(150);
       }
 
-      if (!selected) fail("Select element not found", { label, selector });
+      if (!selected) fail("Select element or option not found", { label, selector, value });
       printJson({ ok: true, selected });
       return;
     }
@@ -1232,11 +1582,9 @@ function cmdBackup(positional, flags) {
   if (!relPath) fail("Usage: studio-ctl.mjs backup <repo-relative-path>");
   const stateDir = getStateDir(flags);
   const state = readState(stateDir);
-  const absSrc = path.resolve(state.repoRoot, relPath);
-  if (!absSrc.startsWith(path.resolve(state.repoRoot) + path.sep)) {
-    fail("Backup path must stay inside repository root.");
-  }
-  const dest = path.join(stateDir, "backups", relPath);
+  const absSrc = resolveInsideDir(state.repoRoot, relPath, "Backup");
+  const backupsRoot = path.join(stateDir, "backups");
+  const dest = resolveInsideDir(backupsRoot, relPath, "Backup destination");
   fs.mkdirSync(path.dirname(dest), { recursive: true, mode: 0o700 });
   if (!fs.existsSync(dest)) {
     fs.copyFileSync(absSrc, dest);
@@ -1249,8 +1597,9 @@ function cmdRestore(positional, flags) {
   if (!relPath) fail("Usage: studio-ctl.mjs restore <repo-relative-path>");
   const stateDir = getStateDir(flags);
   const state = readState(stateDir);
-  const absDest = path.resolve(state.repoRoot, relPath);
-  const backupPath = path.join(stateDir, "backups", relPath);
+  const absDest = resolveInsideDir(state.repoRoot, relPath, "Restore");
+  const backupsRoot = path.join(stateDir, "backups");
+  const backupPath = resolveInsideDir(backupsRoot, relPath, "Backup source");
   if (!fs.existsSync(backupPath)) {
     fail(`No backup recorded for ${relPath} at ${backupPath}`);
   }
@@ -1258,16 +1607,22 @@ function cmdRestore(positional, flags) {
   printJson({ ok: true, restored: relPath });
 }
 
-async function terminateProcessGroup(pid, pgid) {
-  if (!isProcessAlive(pid)) return;
+async function terminateProcessGroup(pid, pgid, expected = {}) {
+  if (!isProcessAlive(pid)) return { stopped: false, reason: "not_alive" };
+  const live = getProcessIdentity(pid);
+  if (!live) return { stopped: false, reason: "no_identity" };
+  if (expected.lstart && live.lstart !== expected.lstart) {
+    return { stopped: false, reason: "pid_reused_lstart_mismatch" };
+  }
+  if (expected.commandSubstr && !live.command.includes(expected.commandSubstr)) {
+    return { stopped: false, reason: "pid_reused_command_mismatch" };
+  }
+
+  const targetGroup = pgid && live.pgid === pgid ? -pgid : pid;
   try {
-    process.kill(pgid ? -pgid : pid, "SIGTERM");
+    process.kill(targetGroup, "SIGTERM");
   } catch {
-    try {
-      process.kill(pid, "SIGTERM");
-    } catch {
-      return;
-    }
+    return { stopped: false, reason: "signal_failed" };
   }
 
   const deadline = Date.now() + 4000;
@@ -1275,22 +1630,115 @@ async function terminateProcessGroup(pid, pgid) {
     await sleep(100);
   }
   if (isProcessAlive(pid)) {
-    try {
-      process.kill(pgid ? -pgid : pid, "SIGKILL");
-    } catch {
+    const stillSame = getProcessIdentity(pid);
+    if (
+      stillSame &&
+      (!expected.lstart || stillSame.lstart === expected.lstart) &&
+      (!expected.commandSubstr || stillSame.command.includes(expected.commandSubstr))
+    ) {
       try {
-        process.kill(pid, "SIGKILL");
+        process.kill(targetGroup, "SIGKILL");
       } catch {
         // ignore
       }
+      await sleep(200);
     }
-    await sleep(200);
   }
+  return { stopped: !isProcessAlive(pid) };
+}
+
+function removeKnownStateDirContents(stateDir) {
+  const knownFiles = ["state.json", "next-dev.log", "chrome.log"];
+  for (const name of knownFiles) {
+    const p = path.join(stateDir, name);
+    if (fs.existsSync(p) && fs.lstatSync(p).isFile()) {
+      fs.unlinkSync(p);
+    }
+  }
+  const knownDirs = ["backups", "chrome-profile"];
+  for (const name of knownDirs) {
+    const p = path.join(stateDir, name);
+    if (fs.existsSync(p) && fs.lstatSync(p).isDirectory()) {
+      fs.rmSync(p, { recursive: true, force: true });
+    }
+  }
+  if (fs.existsSync(stateDir) && fs.readdirSync(stateDir).length === 0) {
+    fs.rmdirSync(stateDir);
+    return true;
+  }
+  return false;
 }
 
 async function cmdCleanup(flags, multi) {
   const stateDir = getStateDir(flags);
   const file = stateFilePath(stateDir);
+  assertSafeStateDir(stateDir, process.cwd());
+
+  if (!fs.existsSync(file)) {
+    fail(
+      `Refusing cleanup: no ${file} found. Pass the exact --state-dir created by launch.`,
+    );
+  }
+  let state;
+  try {
+    state = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    fail(`Refusing cleanup: unreadable state.json at ${file}.`);
+  }
+  if (state?.tool !== STATE_TOOL_MARKER) {
+    fail(
+      `Refusing cleanup: ${file} is missing marker tool="${STATE_TOOL_MARKER}".`,
+    );
+  }
+
+  const repoRoot = state.repoRoot || process.cwd();
+  assertSafeStateDir(stateDir, repoRoot);
+
+  // Validate all delete/restore arguments upfront before stopping any processes
+  const articlesToDelete = [];
+  for (const slug of multi["delete-article"] || []) {
+    if (!SLUG_PATTERN.test(slug) || !slug.startsWith(SMOKE_PREFIX)) {
+      fail(`Refusing to delete article without "${SMOKE_PREFIX}" prefix: ${slug}`);
+    }
+    const mdxPath = resolveInsideDir(
+      path.join(repoRoot, "content", "articles"),
+      `${slug}.mdx`,
+      "Delete article",
+    );
+    if (isGitTracked(repoRoot, mdxPath)) {
+      fail(`Refusing to delete git-tracked article: ${slug}`);
+    }
+    articlesToDelete.push({ slug, mdxPath });
+  }
+
+  const mediaToDelete = [];
+  for (const filename of multi["delete-media"] || []) {
+    if (
+      !/^[A-Za-z0-9._-]+$/.test(filename) ||
+      filename.includes("..") ||
+      !filename.startsWith(SMOKE_PREFIX)
+    ) {
+      fail(`Refusing to delete media without "${SMOKE_PREFIX}" prefix: ${filename}`);
+    }
+    const mediaPath = resolveInsideDir(
+      path.join(repoRoot, "public", "content"),
+      filename,
+      "Delete media",
+    );
+    if (isGitTracked(repoRoot, mediaPath)) {
+      fail(`Refusing to delete git-tracked media file: ${filename}`);
+    }
+    mediaToDelete.push({ filename, mediaPath });
+  }
+
+  const backupsRoot = path.join(stateDir, "backups");
+  const filesToRestore = [];
+  for (const relPath of multi["restore-file"] || []) {
+    const absDest = resolveInsideDir(repoRoot, relPath, "Restore");
+    const backupPath = resolveInsideDir(backupsRoot, relPath, "Backup source");
+    filesToRestore.push({ relPath, absDest, backupPath });
+  }
+
   const summary = {
     ok: true,
     stateDir,
@@ -1302,42 +1750,36 @@ async function cmdCleanup(flags, multi) {
     removedStateDir: false,
   };
 
-  let state = null;
-  if (fs.existsSync(file)) {
-    state = JSON.parse(fs.readFileSync(file, "utf8"));
-  }
-  const repoRoot = state?.repoRoot || process.cwd();
-
-  // 1. Stop headless Chrome started by this run
-  if (state?.chromePid) {
-    await terminateProcessGroup(state.chromePid, state.chromePid);
-    summary.stoppedChromePid = state.chromePid;
-  }
-
-  // 2. Stop Next.js server process group started by this run
-  if (state?.pid) {
-    await terminateProcessGroup(state.pid, state.pgid || state.pid);
-    summary.stoppedServerPid = state.pid;
+  // 1. Stop headless Chrome started by this run (verified by start time + user-data-dir)
+  if (state.chromePid) {
+    const res = await terminateProcessGroup(state.chromePid, state.chromePgid || state.chromePid, {
+      lstart: state.chromeStart,
+      commandSubstr: state.chromeProfileDir
+        ? `--user-data-dir=${state.chromeProfileDir}`
+        : `--user-data-dir=${path.join(stateDir, "chrome-profile")}`,
+    });
+    if (res.stopped) summary.stoppedChromePid = state.chromePid;
   }
 
-  // 3. Delete explicitly listed throwaway articles
-  for (const slug of multi["delete-article"] || []) {
-    if (!SLUG_PATTERN.test(slug)) {
-      fail(`Refusing to delete invalid slug: ${slug}`);
-    }
-    const mdxPath = path.join(repoRoot, "content", "articles", `${slug}.mdx`);
+  // 2. Stop Next.js server process group started by this run (verified by start time + next binary)
+  if (state.pid) {
+    const res = await terminateProcessGroup(state.pid, state.pgid || state.pid, {
+      lstart: state.pidStart,
+      commandSubstr: state.nextBin || "next",
+    });
+    if (res.stopped) summary.stoppedServerPid = state.pid;
+  }
+
+  // 3. Delete validated throwaway articles
+  for (const { slug, mdxPath } of articlesToDelete) {
     if (fs.existsSync(mdxPath)) {
       fs.unlinkSync(mdxPath);
       summary.deletedArticles.push(slug);
     }
   }
 
-  // 4. Delete explicitly listed throwaway media files
-  for (const filename of multi["delete-media"] || []) {
-    if (!/^[A-Za-z0-9._-]+$/.test(filename) || filename.includes("..")) {
-      fail(`Refusing to delete unsafe media filename: ${filename}`);
-    }
-    const mediaPath = path.join(repoRoot, "public", "content", filename);
+  // 4. Delete validated throwaway media files
+  for (const { filename, mediaPath } of mediaToDelete) {
     if (fs.existsSync(mediaPath)) {
       fs.unlinkSync(mediaPath);
       summary.deletedMedia.push(filename);
@@ -1348,28 +1790,25 @@ async function cmdCleanup(flags, multi) {
     fs.rmdirSync(publicContentDir);
   }
 
-  // 5. Restore any explicitly backed-up files (never clobbers unrelated user edits)
-  for (const relPath of multi["restore-file"] || []) {
-    const backupPath = path.join(stateDir, "backups", relPath);
+  // 5. Restore validated backed-up files
+  for (const { relPath, absDest, backupPath } of filesToRestore) {
     if (fs.existsSync(backupPath)) {
-      fs.copyFileSync(backupPath, path.resolve(repoRoot, relPath));
+      fs.copyFileSync(backupPath, absDest);
       summary.restoredFiles.push(relPath);
     }
   }
 
-  // 6. Remove scratch state directory (never touches proof artifacts)
-  if (fs.existsSync(stateDir)) {
-    fs.rmSync(stateDir, { recursive: true, force: true });
-    summary.removedStateDir = true;
-  }
-
-  if (state?.port) {
+  // 6. Verify port is free BEFORE removing state dir so a retry never loses PID info
+  if (state.port) {
     const portFree = await isPortAvailable(state.port);
     summary.portFree = portFree;
     if (!portFree) {
-      fail(`Port ${state.port} is still bound after cleanup.`, summary);
+      fail(`Port ${state.port} is still bound after cleanup; preserving ${stateDir} for retry.`, summary);
     }
   }
+
+  // 7. Remove only known scratch entries inside stateDir, then rmdir if empty (never touches proof)
+  summary.removedStateDir = removeKnownStateDirContents(stateDir);
 
   printJson(summary);
 }

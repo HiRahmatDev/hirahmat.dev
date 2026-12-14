@@ -38,6 +38,6 @@ Preconditions:
 
 - `Projects` and `Resume` edit single shared files (`content/projects.json` and `content/resume.json`). Always run `studio-ctl.mjs backup` before mutating and `restore` (or `cleanup --restore-file`) afterward rather than running `git checkout --`, so real uncommitted user edits are never overwritten.
 - `Remove project` only removes the item from client state until `Save` (or `Save & Publish`) is clicked, and prompts with `window.confirm()` — pass `--accept-confirm` to `studio-ctl.mjs browser click`.
-- Both pages show a `Save` button and a `Save & Publish` button (`Save` matches exact accessible name `"Save"`, whereas `"Save & Publish"` triggers `publish: true`). In `STUDIO_LOCAL_FS=true`, `Save & Publish` writes the file locally and skips remote workflow dispatch (`deployed: false`).
+- Both pages show a `Save` button and a `Save & Publish` button (`Save` saves without triggering deploy; `Save & Publish` saves and requests a production deploy). In `STUDIO_LOCAL_FS=true`, `Save & Publish` writes the file locally and skips remote workflow dispatch (`deployed: false`).
 - Project `ID (slug)` values must follow the lowercase hyphenated slug format (`^[a-z0-9]+(?:-[a-z0-9]+)*$`); invalid IDs fail save with HTTP `400`.
 - Switching from `JSON` back to `Form` in the Resume editor is blocked with an inline error banner if the textarea contains invalid JSON syntax.

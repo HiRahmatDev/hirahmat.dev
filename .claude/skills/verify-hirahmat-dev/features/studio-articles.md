@@ -24,6 +24,7 @@ Preconditions:
 
 - The isolated Studio server is healthy at `http://127.0.0.1:3147` and `studio-ctl.mjs doctor --state-dir /tmp/verify-hirahmat-dev-state` exits `0`.
 - Browser session cookie is injected (`browser auth`).
+- Baseline repository has 0 draft articles under `content/articles/` (if drafts exist, expect the `Draft (<N>)` count to increment by 1 instead of seeing `"No matching articles"`).
 - No article exists with slug `verify-smoke-article`.
 - The proof directory `/tmp/verify-hirahmat-dev-proof/articles` is writable.
 

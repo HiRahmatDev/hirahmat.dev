@@ -6,7 +6,7 @@ This directory is the maintained behavior-level source for verifying `studio.hir
 
 - Launch an isolated local Studio instance at `http://127.0.0.1:3147` using `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch --port 3147 --state-dir /tmp/verify-hirahmat-dev-state`.
 - Run with `STUDIO_LOCAL_FS=true`, a fresh per-run `STUDIO_SESSION_SECRET`, `STUDIO_ALLOWED_GITHUB_ID=55150659`, `STUDIO_ALLOWED_GITHUB_LOGIN=HiRahmatDev`, and `STUDIO_GITHUB_CLIENT_ID=local-verify-client`.
-- Run `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor --state-dir /tmp/verify-hirahmat-dev-state` and require exit `0` (`process_alive`, `repo_root_match`, `git_head_match`, `public_host_isolation`, `unauth_session_401`, and `auth_session_local_fs`).
+- Run `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor --state-dir /tmp/verify-hirahmat-dev-state` and require exit `0` (`process_alive`, `repo_root_match`, `git_head_match`, `port_owned`, `public_host_isolation`, `unauth_session_401`, and `auth_session_local_fs`).
 - Baseline repository content contains the 7 published MDX articles under `content/articles/`, `content/projects.json` (9 projects), `content/resume.json`, and existing images under `public/images/`.
 - Save all proof artifacts outside the repository and outside `--state-dir`, such as `/tmp/verify-hirahmat-dev-proof/`.
 - Never drive an instance that was not started by this verification run.

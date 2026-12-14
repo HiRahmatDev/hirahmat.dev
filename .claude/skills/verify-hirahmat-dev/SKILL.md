@@ -23,12 +23,12 @@ HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mj
 ```
 
 What `launch` configures and verifies before returning exit `0`:
-- Refuses to start if `127.0.0.1:3147` is already bound or if `/tmp/verify-hirahmat-dev-state/state.json` already points to a live PID (prevents double-driving a shared instance).
-- Generates a fresh 64-character hex `STUDIO_SESSION_SECRET` for this run only (stored mode `0600` inside `/tmp/verify-hirahmat-dev-state/state.json`, never printed to stdout).
+- Refuses to start if port `3147` is already bound on `127.0.0.1`, `::1`, or any wildcard interface (`0.0.0.0` / `::`), if `--state-dir` points to an unsafe path (`/`, `$HOME`, `/tmp`, repo root/parents, or a proof directory), or if `/tmp/verify-hirahmat-dev-state/state.json` already points to a live PID.
+- Generates a fresh 64-character hex `STUDIO_SESSION_SECRET` for this run only (stored mode `0600` inside `/tmp/verify-hirahmat-dev-state/state.json` with marker `tool: "verify-hirahmat-dev"`, never printed to stdout).
 - Starts Next.js in development mode on `127.0.0.1:3147` in its own process group with:
   - `NODE_ENV=development`
   - `STUDIO_LOCAL_FS=true`
-  - `STUDIO_SESSION_SECRET=<per-run-secret>`
+  - `STUDIO_SESSION_SECRET` set to the freshly generated per-run 64-hex secret
   - `STUDIO_ALLOWED_GITHUB_ID=55150659`
   - `STUDIO_ALLOWED_GITHUB_LOGIN=HiRahmatDev`
   - `STUDIO_GITHUB_CLIENT_ID=local-verify-client`
@@ -36,7 +36,7 @@ What `launch` configures and verifies before returning exit `0`:
   1. `GET /studio/login` returns HTTP `200`, renders `HiRahmat Studio`, and includes `X-Robots-Tag: noindex, nofollow`.
   2. `GET /api/studio/session` with a freshly minted local-only session cookie returns HTTP `200` with `authenticated: true` and `storageMode: "local-fs"`.
 
-To run two verifications concurrently, pass distinct `--port` and `--state-dir` values on every command.
+To run two verifications concurrently, pass distinct `--port`, `--state-dir`, and optional `--run-id` values on every command.
 
 ## Doctor
 
@@ -47,12 +47,14 @@ HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mj
   --state-dir /tmp/verify-hirahmat-dev-state
 ```
 
-`doctor` exits `0` only when all five read-only checks pass:
-1. Recorded server PID is alive.
-2. Recorded `repoRoot` matches the current working directory and `git rev-parse HEAD` matches the launched revision.
-3. Public host isolation holds: `GET /studio` with `Host: hirahmat.dev` returns `404` and `X-Robots-Tag: noindex, nofollow`.
-4. Unauthenticated `GET /api/studio/session` fails closed with `401`.
-5. Authenticated `GET /api/studio/session` returns `200`, `authenticated: true`, `storageMode: "local-fs"`, and `user.login: "HiRahmatDev"`.
+`doctor` exits `0` only when all seven read-only checks pass:
+1. `process_alive`: recorded server PID is alive.
+2. `repo_root_match`: recorded `repoRoot` matches the current working directory.
+3. `git_head_match`: recorded `gitHead` is non-empty and matches `git rev-parse HEAD`.
+4. `port_owned`: every PID listening on the recorded port belongs to this run's process group (`pgid`).
+5. `public_host_isolation`: `GET /studio` with `Host: hirahmat.dev` returns `404` and `X-Robots-Tag: noindex, nofollow`.
+6. `unauth_session_401`: unauthenticated `GET /api/studio/session` fails closed with `401`.
+7. `auth_session_local_fs`: authenticated `GET /api/studio/session` returns `200`, `authenticated: true`, `storageMode: "local-fs"`, and `user.login: "HiRahmatDev"`.
 
 ## Drive
 
@@ -73,21 +75,29 @@ Core driving commands (all pass `--state-dir /tmp/verify-hirahmat-dev-state` whe
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser goto /studio --wait-text "Articles & Drafts" --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Click by ARIA role and accessible name (supports `--accept-confirm` / `--dismiss-confirm` for `window.confirm` dialogs):**
+- **Click by ARIA role and accessible name via CDP Accessibility tree + real mouse pointer events (also supports `--selector`, `--text`, `--index`, `--timeout`, and `--accept-confirm` / `--dismiss-confirm` for `window.confirm` dialogs):**
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser click --role link --name "New Article" --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Fill a labeled input/textarea or placeholder field:**
+- **Fill a labeled input/textarea, placeholder, or `--selector` (supports `--index`, `--timeout`):**
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser fill --label "Title" --value "Verify Smoke Article" --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Upload an image file through a `<input type="file">`:**
+- **Select an option (works on both native `<select>` and ARIA combobox/listbox controls):**
+  ```bash
+  HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser select --label "Category" --value "Jurnal Proyek" --state-dir /tmp/verify-hirahmat-dev-state
+  ```
+- **Upload an image file through a `<input type="file">` (optional `--selector`):**
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser upload --file /tmp/verify-smoke.png --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Send raw HTTP requests with explicit `Host`, `Origin`, or `--auth` (never auto-follows redirects):**
+- **Send raw HTTP requests with explicit `Host`, `Origin`, `--auth`, `--json`, `--json-file`, or `--upload-file` (never auto-follows redirects):**
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs http GET /studio --host hirahmat.dev --state-dir /tmp/verify-hirahmat-dev-state
+  ```
+- **Inspect page state or evaluate an expression (`browser url`, `browser eval --expr "..."`):**
+  ```bash
+  HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser url --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Snapshot before mutating shared JSON files (`content/projects.json` or `content/resume.json`) so user edits are never clobbered:**
   ```bash
@@ -99,7 +109,7 @@ Core driving commands (all pass `--state-dir /tmp/verify-hirahmat-dev-state` whe
 Write all proof artifacts to a durable directory **outside the repository**, such as `/tmp/verify-hirahmat-dev-proof/` (never inside `/tmp/verify-hirahmat-dev-state/` or the git working tree).
 
 Proof standards:
-- **UI journeys:** capture both an ARIA snapshot (`browser snapshot --aria --path <dir>/<name>.aria.txt`) and a PNG screenshot (`browser screenshot --path <dir>/<name>.png`) showing the Studio identity (`Studio hirahmat.dev` / `@HiRahmatDev` / `local fs` or `HiRahmat Studio` on login) and resulting state.
+- **UI journeys:** capture both an ARIA snapshot (for example, `browser snapshot --aria --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.aria.txt`) and a PNG screenshot (for example, `browser screenshot --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.png`) showing the Studio identity (`Studio hirahmat.dev` / `@HiRahmatDev` / `local fs` or `HiRahmat Studio` on login) and resulting state.
 - **HTTP/security journeys:** save response headers (`--save-headers`) and bodies (`--save-body`) showing exact status codes, `Location` redirect URLs, `Set-Cookie` attributes, and Studio security headers.
 - **Persistence proof:** after every create, edit, reorder, or upload, confirm the change through a **second read-only view** (reload the page, navigate back to the list and reopen the item, or read via a separate authenticated `GET` request). A toast or status banner alone is never sufficient proof.
 - **What `STUDIO_LOCAL_FS=true` skips (must be reported honestly):**
@@ -117,12 +127,12 @@ Stop only the server and headless Chrome PIDs started by this run, remove throwa
 HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs cleanup \
   --state-dir /tmp/verify-hirahmat-dev-state \
   --delete-article verify-smoke-article \
-  --delete-media verify-smoke-1234abcd.png \
+  --delete-media "$UPLOADED_NAME" \
   --restore-file content/projects.json \
   --restore-file content/resume.json
 ```
 
-Omit any `--delete-*` or `--restore-file` flag that was not created/touched in the run. Cleanup never calls `killall` by process name, deletes `public/content/` only if it is empty after removing the named throwaway image, and fails loudly if the disposable port is still bound.
+Omit any `--delete-*` or `--restore-file` flag that was not created/touched in the run. Cleanup refuses unsafe `--state-dir` paths or directories without `state.json` marker `tool: "verify-hirahmat-dev"`, verifies PID start time and command line before signalling (never calls `killall`), refuses to delete git-tracked files or names without the `verify-smoke-` prefix, checks that the disposable port is free **before** removing the known scratch files in `--state-dir` (preserving PID info on retry), and deletes `public/content/` only when empty.
 
 After cleanup, verify all three:
 1. Proof artifacts still exist under `/tmp/verify-hirahmat-dev-proof/`.
@@ -134,13 +144,13 @@ After cleanup, verify all three:
 Both scripts under `.claude/skills/verify-hirahmat-dev/scripts/` are executable Node.js ESM CLIs with zero external npm dependencies (requires Node 22+ and local Google Chrome or Playwright-cached Chromium):
 
 1. **`.claude/skills/verify-hirahmat-dev/scripts/mint-local-session.mjs`**
-   Mints a short-lived (default 15 min, hard-capped at 1 hour) AES-256-GCM `studio_session` token matching production framing without modifying application code. **Refuses to execute unless `STUDIO_LOCAL_FS=true` and `NODE_ENV !== "production"`.**
+   Mints a short-lived (default 15 min, hard-capped at 1 hour) AES-256-GCM `studio_session` token matching production framing without modifying application code. Refuses to execute unless `STUDIO_LOCAL_FS=true` and `NODE_ENV !== "production"` (this environment check is a local safety rail against accidental misuse, not a security boundary against someone who already holds a production secret). Prefer invoking it indirectly through `studio-ctl.mjs session-cookie` so the per-run secret stays inside `state.json`:
    ```bash
-   HOME=/Users/hirahmatdev STUDIO_LOCAL_FS=true STUDIO_SESSION_SECRET="<per-run-secret>" \
-     STUDIO_ALLOWED_GITHUB_ID=55150659 STUDIO_ALLOWED_GITHUB_LOGIN=HiRahmatDev \
-     .claude/skills/verify-hirahmat-dev/scripts/mint-local-session.mjs --cookie-header
+   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs session-cookie \
+     --cookie-header \
+     --state-dir /tmp/verify-hirahmat-dev-state
    ```
-   Supported flags: `--cookie-header`, `--ttl-seconds <n>`, `--github-id <id>`, `--login <login>`, `--name <name>`.
+   Supported flags on `session-cookie` / `mint-local-session.mjs`: `--cookie-header`, `--ttl-seconds <n>`, `--github-id <id>`, `--login <login>`, `--name <name>`.
 
 2. **`.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs`**
    Manages the isolated Next.js dev server, read-only `doctor`, raw `http` requests (with custom `Host`/`Origin`/`Cookie` and multipart uploads), persistent headless Chrome CDP `browser` automation, pre-mutation `backup`/`restore`, and scoped `cleanup`.
