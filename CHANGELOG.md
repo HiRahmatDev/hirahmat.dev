@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-14
+
+### Added
+
+- Shared `@base-ui/react` and `sonner` UI primitives (`Button`, `Input`, `Textarea`, `Label`, `Select`, `Switch`, `Tabs`, `AlertDialog`, `Dialog`, `Drawer`, `Toaster`) for `studio.hirahmat.dev`
+- Dirty-state tracking and unsaved-changes guards (`beforeunload` and in-app confirmation dialogs) across Articles, Projects, and Resume editors
+- Mobile-native Studio UX with `16px` mobile inputs, `>= 44px` touch targets, safe-area sticky action bars, and 1:1 swipe-to-dismiss bottom sheets
+
+### Changed
+
+- Simplified `studio.hirahmat.dev/login` to a minimal sign-in card with generic error copy
+- Public-host `/studio/*` requests now render the standard `hirahmat.dev` 404 page while `/api/studio/*` returns 404 JSON
+
 ## [0.21.0] - 2026-12-13
 
 ### Added
