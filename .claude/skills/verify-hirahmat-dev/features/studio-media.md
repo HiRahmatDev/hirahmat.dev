@@ -4,7 +4,7 @@ Studio Media lets the owner open the Media Picker modal from the article editor,
 
 ## Sub-features
 
-- `media-picker-open-and-list` opens the Media Picker dialog (`Select or Upload Cover Image` or `Insert Image into Article`) from `Pick / Upload` (cover) or `Insert Image` (inline), loads existing assets from `GET /api/studio/media`, and filters them by filename.
+- `media-picker-open-and-list` opens the Media Picker (`Select or Upload Cover Image` or `Insert Image into Article` — Base UI `Dialog` on desktop, 1:1 swipeable bottom `Drawer` on mobile `< 768px`) from `Pick / Upload` (cover) or `Insert Image` (inline), loads existing assets from `GET /api/studio/media`, and filters them by filename.
 - `media-upload-valid` uploads a valid PNG/JPEG/WebP/GIF (<= 4 MB) via UI or `POST /api/studio/media`, writes a sanitized unique filename under `/content/`, and returns HTTP `201` with its `/content/<filename>` URL.
 - `media-upload-validation` rejects spoofed MIME types, unsupported file formats (such as SVG disguised as PNG), empty files (`400`), and oversized uploads (> 4 MB, `400`/`413`).
 - `media-raw-proxy` serves freshly uploaded `/content/*` image bytes via authenticated `GET /api/studio/media/raw?path=/content/<filename>` with `X-Content-Type-Options: nosniff` and `Cache-Control: no-store, no-cache, must-revalidate, private`, while rejecting unauthenticated requests (`401`), traversal/non-`/content/` paths (`400`), and missing files (`404`).

@@ -6,10 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
+
+import { ConfirmAlertDialog } from "@/components/ui/alert-dialog";
 
 export interface StudioUser {
   githubId: number;
@@ -24,6 +27,11 @@ interface StudioContextValue {
   user: StudioUser | null;
   storageMode: "github" | "local-fs";
   loading: boolean;
+  isDirty: boolean;
+  setDirty: (dirty: boolean) => void;
+  clearDirtyNow: () => void;
+  confirmLeave: (onProceed: () => void) => void;
+  navigate: (target: string) => void;
   refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -36,6 +44,27 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<StudioUser | null>(null);
   const [storageMode, setStorageMode] = useState<"github" | "local-fs">("github");
   const [loading, setLoading] = useState(true);
+
+  const [isDirty, setIsDirtyState] = useState(false);
+  const dirtyRef = useRef(false);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
+
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+    setIsDirtyState(dirty);
+  }, []);
+
+  const clearDirtyNow = useCallback(() => {
+    dirtyRef.current = false;
+    setIsDirtyState(false);
+    pendingActionRef.current = null;
+    setLeaveDialogOpen(false);
+  }, []);
+
+  useEffect(() => {
+    clearDirtyNow();
+  }, [pathname, clearDirtyNow]);
 
   const basePath = useMemo(() => {
     if (pathname === "/studio" || pathname.startsWith("/studio/")) {
@@ -51,6 +80,28 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       return normalized === "/" ? basePath : `${basePath}${normalized}`;
     },
     [basePath],
+  );
+
+  const confirmLeave = useCallback((onProceed: () => void) => {
+    if (!dirtyRef.current) {
+      onProceed();
+      return;
+    }
+    pendingActionRef.current = onProceed;
+    setLeaveDialogOpen(true);
+  }, []);
+
+  const navigate = useCallback(
+    (target: string) => {
+      const resolved = target.startsWith(basePath || "/")
+        ? target
+        : href(target);
+      if (resolved === pathname) return;
+      confirmLeave(() => {
+        router.push(resolved);
+      });
+    },
+    [basePath, confirmLeave, href, pathname, router],
   );
 
   const isLoginRoute =
@@ -94,7 +145,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     void refreshSession();
   }, [refreshSession]);
 
-  const logout = useCallback(async () => {
+  const performLogout = useCallback(async () => {
+    clearDirtyNow();
     try {
       await fetch("/api/studio/auth/logout", {
         method: "POST",
@@ -104,7 +156,17 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setUser(null);
       router.replace(href("/login"));
     }
-  }, [href, router]);
+  }, [clearDirtyNow, href, router]);
+
+  const logout = useCallback(async () => {
+    if (dirtyRef.current) {
+      confirmLeave(() => {
+        void performLogout();
+      });
+      return;
+    }
+    await performLogout();
+  }, [confirmLeave, performLogout]);
 
   const value = useMemo(
     () => ({
@@ -113,14 +175,51 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       user,
       storageMode,
       loading,
+      isDirty,
+      setDirty,
+      clearDirtyNow,
+      confirmLeave,
+      navigate,
       refreshSession,
       logout,
     }),
-    [basePath, href, user, storageMode, loading, refreshSession, logout],
+    [
+      basePath,
+      href,
+      user,
+      storageMode,
+      loading,
+      isDirty,
+      setDirty,
+      clearDirtyNow,
+      confirmLeave,
+      navigate,
+      refreshSession,
+      logout,
+    ],
   );
 
   return (
-    <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
+    <StudioContext.Provider value={value}>
+      {children}
+      <ConfirmAlertDialog
+        open={leaveDialogOpen}
+        onOpenChange={(open) => {
+          setLeaveDialogOpen(open);
+          if (!open) pendingActionRef.current = null;
+        }}
+        title="Discard unsaved changes?"
+        description="You have unsaved edits on this page. Leaving now will discard them."
+        cancelLabel="Stay"
+        confirmLabel="Discard & Leave"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          const action = pendingActionRef.current;
+          clearDirtyNow();
+          action?.();
+        }}
+      />
+    </StudioContext.Provider>
   );
 }
 

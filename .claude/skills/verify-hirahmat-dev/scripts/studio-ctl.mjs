@@ -32,6 +32,7 @@ const BOOL_FLAGS = new Set([
   "gone",
   "accept-confirm",
   "dismiss-confirm",
+  "mobile",
 ]);
 
 function sleep(ms) {
@@ -430,7 +431,7 @@ async function cmdLaunch(flags) {
 
       if (
         loginRes.status === 200 &&
-        loginRes.bodyText.includes("HiRahmat Studio") &&
+        loginRes.bodyText.includes("Sign in with GitHub") &&
         String(loginRes.headers["x-robots-tag"] || "").includes("noindex")
       ) {
         const cookieHeader = mintSessionFromState(state, ["--cookie-header"]);
@@ -524,7 +525,7 @@ async function cmdDoctor(flags) {
     process.exit(1);
   }
 
-  // 1. Public host isolation
+  // 1. Public host isolation (renders app/not-found.tsx with 404 + Studio security headers)
   const pubRes = await rawHttpRequest({
     port: state.port,
     method: "GET",
@@ -533,11 +534,13 @@ async function cmdDoctor(flags) {
   });
   const pubOk =
     pubRes.status === 404 &&
+    pubRes.bodyText.includes("Halaman Tidak Ditemukan") &&
     String(pubRes.headers["x-robots-tag"] || "") === "noindex, nofollow";
   checks.push({
     name: "public_host_isolation",
     ok: pubOk,
     status: pubRes.status,
+    rendersNotFoundPage: pubRes.bodyText.includes("Halaman Tidak Ditemukan"),
     xRobotsTag: pubRes.headers["x-robots-tag"] || null,
   });
 
@@ -1019,9 +1022,20 @@ async function dispatchRealClick(cdp, x, y) {
 
 async function getBackendNodeCenter(cdp, backendNodeId) {
   try {
-    await cdp.send("DOM.scrollIntoViewIfNeeded", { backendNodeId });
+    const resolved = await cdp.send("DOM.resolveNode", { backendNodeId });
+    if (resolved?.object?.objectId) {
+      await cdp.send("Runtime.callFunctionOn", {
+        objectId: resolved.object.objectId,
+        functionDeclaration:
+          "function() { if (this && typeof this.scrollIntoView === 'function') this.scrollIntoView({ block: 'center', inline: 'center' }); }",
+      });
+    }
   } catch {
-    // ignore if already in view or unsupported
+    try {
+      await cdp.send("DOM.scrollIntoViewIfNeeded", { backendNodeId });
+    } catch {
+      // ignore if already in view or unsupported
+    }
   }
   const box = await cdp.send("DOM.getBoxModel", { backendNodeId });
   const quad = box?.model?.content || box?.model?.border;
@@ -1111,6 +1125,21 @@ async function cmdBrowser(positional, flags) {
     await cdp.send("Network.enable");
     await cdp.send("DOM.enable");
 
+    if (state.viewport && action !== "viewport") {
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: state.viewport.width,
+        height: state.viewport.height,
+        deviceScaleFactor: state.viewport.scale,
+        mobile: state.viewport.mobile,
+      });
+      await cdp.send(
+        "Emulation.setTouchEmulationEnabled",
+        state.viewport.mobile
+          ? { enabled: true, maxTouchPoints: 5 }
+          : { enabled: false },
+      );
+    }
+
     if (action === "auth") {
       const token = mintSessionFromState(state);
       const setRes = await cdp.send("Network.setCookie", {
@@ -1139,6 +1168,28 @@ async function cmdBrowser(positional, flags) {
       return;
     }
 
+    if (action === "viewport") {
+      const width = Number(flags.width || 1280);
+      const height = Number(flags.height || 900);
+      const mobile = Boolean(flags.mobile);
+      const scale = Number(flags.scale || (mobile ? 2 : 1));
+      state.viewport = { width, height, mobile, scale };
+      writeState(stateDir, state);
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: scale,
+        mobile,
+      });
+      await cdp.send(
+        "Emulation.setTouchEmulationEnabled",
+        mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false },
+      );
+      await sleep(150);
+      printJson({ ok: true, width, height, mobile, scale });
+      return;
+    }
+
     if (action === "goto") {
       if (!arg1) fail("Usage: studio-ctl.mjs browser goto <path-or-url> [--wait-text <text>]");
       const targetUrl = arg1.startsWith("http")
@@ -1146,6 +1197,11 @@ async function cmdBrowser(positional, flags) {
         : `${state.baseUrl}${arg1.startsWith("/") ? arg1 : `/${arg1}`}`;
       const timeoutMs = Number(flags.timeout || 15_000);
 
+      cdp.on("Page.javascriptDialogOpening", (params) => {
+        if (params.type === "beforeunload") {
+          void cdp.send("Page.handleJavaScriptDialog", { accept: true });
+        }
+      });
       await cdp.send("Page.navigate", { url: targetUrl });
       const loadDeadline = Date.now() + timeoutMs;
       while (Date.now() < loadDeadline) {
@@ -1826,7 +1882,7 @@ async function main() {
         "  doctor [--state-dir <dir>]",
         "  session-cookie [--cookie-header] [--state-dir <dir>]",
         "  http <METHOD> <PATH> [--auth] [--host <h>] [--origin <o>|--no-origin] [--json <str>] [--upload-file <p>]",
-        "  browser <auth|clear-cookies|goto|click|fill|select|upload|wait|snapshot|screenshot|url|eval> [...]",
+        "  browser <auth|clear-cookies|goto|viewport|click|fill|select|upload|wait|snapshot|screenshot|url|eval> [...]",
         "  backup <repo-rel-path> [--state-dir <dir>]",
         "  restore <repo-rel-path> [--state-dir <dir>]",
         "  cleanup [--state-dir <dir>] [--delete-article <slug>] [--delete-media <file>] [--restore-file <path>]",

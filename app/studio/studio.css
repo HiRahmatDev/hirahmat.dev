@@ -1,0 +1,162 @@
+/* Studio-scoped motion tokens, mobile-native foundations, and Base UI popup/drawer transitions.
+ * Strictly isolated to Studio surfaces and Studio Base UI portals — never alters public site pages. */
+
+:root {
+  --studio-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --studio-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --studio-safe-top: env(safe-area-inset-top, 0px);
+  --studio-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Keep focused / scrolled-into-view controls clear of Studio's sticky header & mobile action bar */
+html:has(.studio-root) {
+  scroll-padding-top: calc(7.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  html:has(.studio-root) {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 2rem;
+  }
+}
+
+.studio-root,
+.studio-portal {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.studio-root button,
+.studio-root a,
+.studio-root [role="button"],
+.studio-root [role="tab"],
+.studio-root [role="combobox"],
+.studio-root [role="switch"],
+.studio-portal button,
+.studio-portal a,
+.studio-portal [role="button"],
+.studio-portal [role="option"] {
+  touch-action: manipulation;
+}
+
+/* Tactile press feedback (composite-only transform, gated for reduced motion) */
+.studio-pressable {
+  transition:
+    transform 160ms var(--studio-ease-out),
+    background-color 150ms var(--studio-ease-out),
+    border-color 150ms var(--studio-ease-out),
+    color 150ms var(--studio-ease-out),
+    opacity 150ms var(--studio-ease-out);
+}
+
+.studio-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+/* Base UI Dialog / AlertDialog backdrop & popup */
+.studio-backdrop {
+  opacity: 1;
+  transition: opacity 200ms var(--studio-ease-out);
+}
+
+.studio-backdrop[data-starting-style],
+.studio-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.studio-dialog-popup {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 200ms var(--studio-ease-out),
+    opacity 180ms var(--studio-ease-out);
+}
+
+.studio-dialog-popup[data-starting-style],
+.studio-dialog-popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+}
+
+/* Base UI Select popup */
+.studio-select-popup {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 160ms var(--studio-ease-out),
+    opacity 140ms var(--studio-ease-out);
+}
+
+.studio-select-popup[data-starting-style],
+.studio-select-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+/* Base UI Drawer: 1:1 finger-tracking interruptible bottom sheet */
+.studio-drawer-backdrop {
+  --backdrop-opacity: 0.45;
+  opacity: calc(var(--backdrop-opacity) * (1 - var(--drawer-swipe-progress, 0)));
+  transition: opacity 420ms var(--studio-ease-drawer);
+}
+
+.studio-drawer-backdrop[data-swiping] {
+  transition-duration: 0ms;
+}
+
+.studio-drawer-backdrop[data-starting-style],
+.studio-drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.studio-drawer-backdrop[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 1) * 320ms);
+}
+
+.studio-drawer-popup {
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 420ms var(--studio-ease-drawer);
+  will-change: transform;
+}
+
+.studio-drawer-popup[data-swiping] {
+  user-select: none;
+  transition: none;
+}
+
+.studio-drawer-popup[data-starting-style],
+.studio-drawer-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+
+.studio-drawer-popup[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 1) * 320ms);
+}
+
+/* Hover-only image zoom (never sticks on touch devices) */
+@media (hover: hover) and (pointer: fine) {
+  .studio-media-card:hover .studio-media-thumb {
+    transform: scale(1.02);
+  }
+}
+
+/* Reduced motion: drop non-gesture movement, keep 1:1 finger tracking during swipe */
+@media (prefers-reduced-motion: reduce) {
+  .studio-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .studio-dialog-popup[data-starting-style],
+  .studio-dialog-popup[data-ending-style],
+  .studio-select-popup[data-starting-style],
+  .studio-select-popup[data-ending-style] {
+    transform: none;
+  }
+
+  .studio-drawer-popup[data-starting-style],
+  .studio-drawer-popup[data-ending-style] {
+    transform: none;
+    opacity: 0;
+  }
+}
