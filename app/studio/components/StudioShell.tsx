@@ -23,8 +23,18 @@ export function StudioShell({
   hasMobileActionBar?: boolean;
 }) {
   const pathname = usePathname();
-  const { href, user, storageMode, loading, isDirty, navigate, logout } =
-    useStudio();
+  const {
+    href,
+    user,
+    storageMode,
+    loading,
+    isDirty,
+    hasUndeployedChanges,
+    isDeploying,
+    latestDeployRunUrl,
+    navigate,
+    logout,
+  } = useStudio();
 
   function handleNavClick(event: MouseEvent<HTMLAnchorElement>, target: string) {
     if (
@@ -116,6 +126,24 @@ export function StudioShell({
               <span className="inline-flex md:hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none">
                 <span className="size-1.5 rounded-full bg-amber-500" />
                 <span>Unsaved</span>
+              </span>
+            ) : isDeploying ? (
+              <a
+                href={latestDeployRunUrl || "#"}
+                target={latestDeployRunUrl ? "_blank" : undefined}
+                rel={latestDeployRunUrl ? "noopener noreferrer" : undefined}
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200 select-none"
+              >
+                <span className="size-1.5 rounded-full bg-sky-500 animate-pulse" />
+                <span>Deploying…</span>
+              </a>
+            ) : hasUndeployedChanges ? (
+              <span
+                title="Changes saved on main have not been deployed to production yet"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 select-none"
+              >
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                <span>Pending deploy</span>
               </span>
             ) : null}
             <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-100 text-zinc-600 border border-zinc-200 select-none">

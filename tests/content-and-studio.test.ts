@@ -31,6 +31,7 @@ import {
   serializeStudioSnapshot,
 } from "../app/lib/studio/dirty";
 import {
+  computeDeployStatus,
   CONFLICT_MESSAGE,
   readRepoTextFile,
   mapGithubWriteFailure,
@@ -802,5 +803,80 @@ describe("Studio v0.21.1: dirty snapshot helpers, minimalist login & public 404 
     assert.match(proxySource, /STUDIO_PUBLIC_NOT_FOUND_PATH/);
     assert.match(proxySource, /NextResponse\.rewrite\(notFoundUrl\)/);
     assert.match(proxySource, /isStudioApiPath/);
+  });
+
+  it("computes Publish dirty state accurately from main HEAD vs deploy-production runs", () => {
+    // 1. Synced after a v* tag release matching main HEAD
+    const synced = computeDeployStatus("sha-release", [
+      {
+        head_sha: "sha-release",
+        head_branch: "v0.21.1",
+        status: "completed",
+        conclusion: "success",
+        html_url: "https://github.com/HiRahmatDev/hirahmat.dev/actions/runs/1",
+      },
+    ]);
+    assert.equal(synced.hasUndeployedChanges, false);
+    assert.equal(synced.deploying, false);
+    assert.equal(synced.lastDeployedSha, "sha-release");
+
+    // 2. Main has a newer Save Changes commit not yet deployed
+    const ahead = computeDeployStatus("sha-new-save", [
+      {
+        head_sha: "sha-release",
+        head_branch: "v0.21.1",
+        status: "completed",
+        conclusion: "success",
+        html_url: "https://github.com/HiRahmatDev/hirahmat.dev/actions/runs/1",
+      },
+    ]);
+    assert.equal(ahead.hasUndeployedChanges, true);
+    assert.equal(ahead.deploying, false);
+
+    // 3. Active deploy currently running for main HEAD
+    const active = computeDeployStatus("sha-new-save", [
+      {
+        head_sha: "sha-new-save",
+        head_branch: "main",
+        status: "in_progress",
+        conclusion: null,
+        html_url: "https://github.com/HiRahmatDev/hirahmat.dev/actions/runs/2",
+      },
+      {
+        head_sha: "sha-release",
+        head_branch: "v0.21.1",
+        status: "completed",
+        conclusion: "success",
+      },
+    ]);
+    assert.equal(active.deploying, true);
+    assert.equal(active.hasUndeployedChanges, false);
+    assert.equal(
+      active.latestRunUrl,
+      "https://github.com/HiRahmatDev/hirahmat.dev/actions/runs/2",
+    );
+
+    // 4. Failed latest deploy leaves main still undeployed
+    const failed = computeDeployStatus("sha-new-save", [
+      {
+        head_sha: "sha-new-save",
+        head_branch: "main",
+        status: "completed",
+        conclusion: "failure",
+      },
+      {
+        head_sha: "sha-release",
+        head_branch: "main",
+        status: "completed",
+        conclusion: "success",
+      },
+    ]);
+    assert.equal(failed.hasUndeployedChanges, true);
+    assert.equal(failed.lastDeployedSha, "sha-release");
+
+    // 5. Fallback when GitHub status is unavailable never blocks Publish
+    const fallback = computeDeployStatus(null, undefined);
+    assert.equal(fallback.hasUndeployedChanges, true);
+    assert.equal(fallback.source, "unknown");
   });
 });
