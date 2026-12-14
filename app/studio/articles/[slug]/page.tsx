@@ -13,7 +13,7 @@ export default function EditArticlePage({
   const { slug } = use(params);
 
   return (
-    <StudioShell>
+    <StudioShell hasMobileActionBar>
       <ArticleEditor initialSlug={slug} />
     </StudioShell>
   );

@@ -33,7 +33,7 @@ What `launch` configures and verifies before returning exit `0`:
   - `STUDIO_ALLOWED_GITHUB_LOGIN=HiRahmatDev`
   - `STUDIO_GITHUB_CLIENT_ID=local-verify-client`
 - Waits until the instance is **truly usable** (not just accepting TCP connections):
-  1. `GET /studio/login` returns HTTP `200`, renders `HiRahmat Studio`, and includes `X-Robots-Tag: noindex, nofollow`.
+  1. `GET /studio/login` returns HTTP `200`, renders `Sign in with GitHub`, and includes `X-Robots-Tag: noindex, nofollow`.
   2. `GET /api/studio/session` with a freshly minted local-only session cookie returns HTTP `200` with `authenticated: true` and `storageMode: "local-fs"`.
 
 To run two verifications concurrently, pass distinct `--port`, `--state-dir`, and optional `--run-id` values on every command.
@@ -52,7 +52,7 @@ HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mj
 2. `repo_root_match`: recorded `repoRoot` matches the current working directory.
 3. `git_head_match`: recorded `gitHead` is non-empty and matches `git rev-parse HEAD`.
 4. `port_owned`: every PID listening on the recorded port belongs to this run's process group (`pgid`).
-5. `public_host_isolation`: `GET /studio` with `Host: hirahmat.dev` returns `404` and `X-Robots-Tag: noindex, nofollow`.
+5. `public_host_isolation`: `GET /studio` with `Host: hirahmat.dev` returns `404`, renders `Halaman Tidak Ditemukan` (`app/not-found.tsx`), and includes `X-Robots-Tag: noindex, nofollow`.
 6. `unauth_session_401`: unauthenticated `GET /api/studio/session` fails closed with `401`.
 7. `auth_session_local_fs`: authenticated `GET /api/studio/session` returns `200`, `authenticated: true`, `storageMode: "local-fs"`, and `user.login: "HiRahmatDev"`.
 
@@ -75,7 +75,11 @@ Core driving commands (all pass `--state-dir /tmp/verify-hirahmat-dev-state` whe
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser goto /studio --wait-text "Articles & Drafts" --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Click by ARIA role and accessible name via CDP Accessibility tree + real mouse pointer events (also supports `--selector`, `--text`, `--index`, `--timeout`, and `--accept-confirm` / `--dismiss-confirm` for `window.confirm` dialogs):**
+- **Switch desktop / mobile viewport (CDP device metrics + touch emulation):**
+  ```bash
+  HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser viewport --width 390 --height 844 --mobile --state-dir /tmp/verify-hirahmat-dev-state
+  ```
+- **Click by ARIA role and accessible name via CDP Accessibility tree + real mouse pointer events (also supports `--selector`, `--text`, `--index`, `--timeout`):**
   ```bash
   HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser click --role link --name "New Article" --state-dir /tmp/verify-hirahmat-dev-state
   ```
@@ -109,7 +113,7 @@ Core driving commands (all pass `--state-dir /tmp/verify-hirahmat-dev-state` whe
 Write all proof artifacts to a durable directory **outside the repository**, such as `/tmp/verify-hirahmat-dev-proof/` (never inside `/tmp/verify-hirahmat-dev-state/` or the git working tree).
 
 Proof standards:
-- **UI journeys:** capture both an ARIA snapshot (for example, `browser snapshot --aria --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.aria.txt`) and a PNG screenshot (for example, `browser screenshot --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.png`) showing the Studio identity (`Studio hirahmat.dev` / `@HiRahmatDev` / `local fs` or `HiRahmat Studio` on login) and resulting state.
+- **UI journeys:** capture both an ARIA snapshot (for example, `browser snapshot --aria --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.aria.txt`) and a PNG screenshot (for example, `browser screenshot --path /tmp/verify-hirahmat-dev-proof/articles/editor-saved.png`) showing the Studio identity (`Studio hirahmat.dev` / `@HiRahmatDev` / `local fs`, or the minimalist `Studio` + `Sign in with GitHub` card on login) and resulting state.
 - **HTTP/security journeys:** save response headers (`--save-headers`) and bodies (`--save-body`) showing exact status codes, `Location` redirect URLs, `Set-Cookie` attributes, and Studio security headers.
 - **Persistence proof:** after every create, edit, reorder, or upload, confirm the change through a **second read-only view** (reload the page, navigate back to the list and reopen the item, or read via a separate authenticated `GET` request). A toast or status banner alone is never sufficient proof.
 - **What `STUDIO_LOCAL_FS=true` skips (must be reported honestly):**

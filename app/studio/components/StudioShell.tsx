@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileText, FolderKanban, LogOut, UserRound } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useStudio } from "./StudioContext";
 
 const NAV_ITEMS = [
@@ -13,13 +15,36 @@ const NAV_ITEMS = [
   { path: "/resume", label: "Resume", icon: UserRound },
 ];
 
-export function StudioShell({ children }: { children: ReactNode }) {
+export function StudioShell({
+  children,
+  hasMobileActionBar = false,
+}: {
+  children: ReactNode;
+  hasMobileActionBar?: boolean;
+}) {
   const pathname = usePathname();
-  const { href, user, storageMode, loading, logout } = useStudio();
+  const { href, user, storageMode, loading, isDirty, navigate, logout } =
+    useStudio();
+
+  function handleNavClick(event: MouseEvent<HTMLAnchorElement>, target: string) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    if (isDirty && target !== pathname) {
+      event.preventDefault();
+      navigate(target);
+    }
+  }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-zinc-500">
+      <div className="min-h-dvh flex items-center justify-center text-sm text-zinc-500">
         Verifying session…
       </div>
     );
@@ -27,20 +52,21 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-zinc-500">
+      <div className="min-h-dvh flex items-center justify-center text-sm text-zinc-500">
         Redirecting to sign in…
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
+    <div className="min-h-dvh flex flex-col">
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-zinc-200 pt-[env(safe-area-inset-top,0px)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 md:gap-6 min-w-0">
             <Link
               href={href("/")}
-              className="flex items-center gap-2 font-semibold text-sm tracking-tight text-zinc-900 shrink-0"
+              onClick={(e) => handleNavClick(e, href("/"))}
+              className="flex items-center gap-2 font-semibold text-sm tracking-tight text-zinc-900 shrink-0 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 rounded-lg"
             >
               <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent text-white text-xs font-mono font-bold">
                 H
@@ -53,7 +79,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Studio navigation"
-              className="flex items-center gap-1"
+              className="hidden md:flex items-center gap-1"
             >
               {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
                 const target = href(path);
@@ -67,13 +93,17 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   <Link
                     key={path}
                     href={target}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    onClick={(e) => handleNavClick(e, target)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "studio-pressable inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-lg text-sm font-medium select-none",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900",
                       isActive
                         ? "bg-zinc-900 text-white"
-                        : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
-                    }`}
+                        : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100",
+                    )}
                   >
-                    <Icon className="size-3.5" />
+                    <Icon className="size-3.5" aria-hidden="true" />
                     <span>{label}</span>
                   </Link>
                 );
@@ -81,26 +111,74 @@ export function StudioShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-100 text-zinc-600 border border-zinc-200">
+          <div className="flex items-center gap-2 shrink-0">
+            {isDirty ? (
+              <span className="inline-flex md:hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none">
+                <span className="size-1.5 rounded-full bg-amber-500" />
+                <span>Unsaved</span>
+              </span>
+            ) : null}
+            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-100 text-zinc-600 border border-zinc-200 select-none">
               {storageMode === "local-fs" ? "local fs" : "github:main"}
             </span>
             <span className="hidden sm:inline text-xs font-mono text-zinc-600">
               @{user.login}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Sign out"
               onClick={() => void logout()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 border border-zinc-200 cursor-pointer transition-colors"
+              className="min-w-11 min-h-11 sm:min-w-0 md:min-h-8 px-2.5 text-zinc-600 hover:text-zinc-900"
             >
-              <LogOut className="size-3.5" />
+              <LogOut className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
-            </button>
+            </Button>
           </div>
         </div>
+
+        {/* Mobile segmented navigation bar */}
+        <nav
+          aria-label="Studio navigation"
+          className="md:hidden border-t border-zinc-100 px-3 py-1.5 grid grid-cols-3 gap-1"
+        >
+          {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+            const target = href(path);
+            const isActive =
+              path === "/"
+                ? pathname === target || pathname.startsWith(href("/articles"))
+                : pathname === target || pathname.startsWith(`${target}/`);
+
+            return (
+              <Link
+                key={path}
+                href={target}
+                onClick={(e) => handleNavClick(e, target)}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "studio-pressable inline-flex items-center justify-center gap-1.5 min-h-11 px-2 py-1.5 rounded-xl text-xs font-medium select-none",
+                  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-900",
+                  isActive
+                    ? "bg-zinc-900 text-white shadow-2xs"
+                    : "text-zinc-600 active:bg-zinc-100",
+                )}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main
+        className={cn(
+          "flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8",
+          hasMobileActionBar
+            ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8"
+            : "pb-[calc(2rem+env(safe-area-inset-bottom,0px))] md:pb-8",
+        )}
+      >
         {children}
       </main>
     </div>

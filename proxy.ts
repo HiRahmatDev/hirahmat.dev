@@ -7,6 +7,7 @@ import {
 } from "@/app/lib/studio/security";
 
 const PASSTHROUGH_PREFIXES = ["/images/", "/content/", "/svgs/"];
+const STUDIO_PUBLIC_NOT_FOUND_PATH = "/__studio-not-found__";
 
 function applyHeaders(
   response: NextResponse,
@@ -56,18 +57,29 @@ export function proxy(request: NextRequest) {
   }
 
   // 2. Public hosts vs local dev for /studio* and /api/studio*
-  const isStudioPath =
-    pathname === "/studio" ||
-    pathname.startsWith("/studio/") ||
-    pathname === "/api/studio" ||
-    pathname.startsWith("/api/studio/");
+  const isStudioPagePath =
+    pathname === "/studio" || pathname.startsWith("/studio/");
+  const isStudioApiPath =
+    pathname === "/api/studio" || pathname.startsWith("/api/studio/");
 
-  if (isStudioPath) {
+  if (isStudioPagePath || isStudioApiPath) {
     if (!isLocalDevHostname(host)) {
-      return new NextResponse("Not Found", {
-        status: 404,
-        headers: securityHeaders,
-      });
+      if (isStudioApiPath) {
+        return NextResponse.json(
+          { error: "Not Found" },
+          {
+            status: 404,
+            headers: securityHeaders,
+          },
+        );
+      }
+
+      // Rewrite to a guaranteed non-existent route so Next.js renders app/not-found.tsx
+      // with HTTP 404 while preserving Studio security headers.
+      const notFoundUrl = request.nextUrl.clone();
+      notFoundUrl.pathname = STUDIO_PUBLIC_NOT_FOUND_PATH;
+      const response = NextResponse.rewrite(notFoundUrl);
+      return applyHeaders(response, securityHeaders);
     }
 
     const requestHeaders = new Headers(request.headers);

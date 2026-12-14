@@ -27,6 +27,10 @@ import {
   STUDIO_OAUTH_SCOPE,
 } from "../app/lib/studio/config";
 import {
+  isStudioSnapshotDirty,
+  serializeStudioSnapshot,
+} from "../app/lib/studio/dirty";
+import {
   CONFLICT_MESSAGE,
   readRepoTextFile,
   mapGithubWriteFailure,
@@ -746,5 +750,57 @@ describe("H3: identity-only OAuth + server-side STUDIO_GITHUB_TOKEN", () => {
       if (savedToken === undefined) delete process.env.STUDIO_GITHUB_TOKEN;
       else process.env.STUDIO_GITHUB_TOKEN = savedToken;
     }
+  });
+});
+
+describe("Studio v0.21.1: dirty snapshot helpers, minimalist login & public 404 rewrite", () => {
+  it("normalizes snapshots deterministically regardless of key order, undefined fields, or CRLF", () => {
+    const a = {
+      title: "Hello",
+      body: "line1\r\nline2",
+      optional: undefined,
+      nested: { b: 2, a: 1 },
+    };
+    const b = {
+      nested: { a: 1, b: 2 },
+      body: "line1\nline2",
+      title: "Hello",
+    };
+
+    const snapA = serializeStudioSnapshot(a);
+    const snapB = serializeStudioSnapshot(b);
+    assert.equal(snapA, snapB);
+    assert.equal(isStudioSnapshotDirty(snapA, b), false);
+    assert.equal(isStudioSnapshotDirty(null, b), false);
+    assert.equal(
+      isStudioSnapshotDirty(snapA, { ...b, title: "Changed" }),
+      true,
+    );
+    assert.equal(
+      isStudioSnapshotDirty(snapA, { ...b, nested: { a: 1, b: 3 } }),
+      true,
+    );
+  });
+
+  it("keeps the Studio login page minimalist with zero internal oversharing", () => {
+    const loginSource = fs.readFileSync(
+      path.join(process.cwd(), "app/studio/login/page.tsx"),
+      "utf8",
+    );
+    assert.match(loginSource, /Sign in with GitHub/);
+    assert.doesNotMatch(
+      loginSource,
+      /HiRahmatDev|hirahmat\.dev|environment variables|Drafts commit to|HiRahmat Studio/i,
+    );
+  });
+
+  it("rewrites public-host /studio page requests to render app/not-found.tsx while returning 404 for /api/studio/*", () => {
+    const proxySource = fs.readFileSync(
+      path.join(process.cwd(), "proxy.ts"),
+      "utf8",
+    );
+    assert.match(proxySource, /STUDIO_PUBLIC_NOT_FOUND_PATH/);
+    assert.match(proxySource, /NextResponse\.rewrite\(notFoundUrl\)/);
+    assert.match(proxySource, /isStudioApiPath/);
   });
 });

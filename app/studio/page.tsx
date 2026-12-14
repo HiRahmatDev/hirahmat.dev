@@ -6,6 +6,9 @@ import { ExternalLink, Pencil, Plus, RefreshCw, Search } from "lucide-react";
 
 import type { ArticleSummary } from "@/app/lib/content/types";
 import { formatDate } from "@/app/lib/dayjs";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudio } from "./components/StudioContext";
 import { StudioShell } from "./components/StudioShell";
 
@@ -73,7 +76,7 @@ export default function StudioDashboardPage() {
 
   return (
     <StudioShell>
-      <div className="space-y-6">
+      <div className="space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
@@ -85,62 +88,69 @@ export default function StudioDashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={() => void loadArticles()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 cursor-pointer transition-colors"
+              aria-label="Refresh articles"
             >
-              <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`size-4 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
               <span className="hidden sm:inline">Refresh</span>
-            </button>
+            </Button>
             <Link
               href={href("/articles/new")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-accent hover:bg-accent-hover text-white transition-colors"
+              className={buttonVariants({
+                variant: "accent",
+                className: "flex-1 sm:flex-initial",
+              })}
             >
-              <Plus className="size-4" />
+              <Plus className="size-4" aria-hidden="true" />
               <span>New Article</span>
             </Link>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center p-1 rounded-xl bg-zinc-200/70 w-fit">
-            {(
-              [
-                ["all", `All (${counts.all})`],
-                ["published", `Published (${counts.published})`],
-                ["draft", `Draft (${counts.draft})`],
-              ] as [StatusFilter, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                  statusFilter === key
-                    ? "bg-white text-zinc-900 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            value={statusFilter}
+            onValueChange={(value) => {
+              if (value === "all" || value === "published" || value === "draft") {
+                setStatusFilter(value);
+              }
+            }}
+          >
+            <TabsList className="w-full sm:w-fit grid grid-cols-3 sm:inline-flex">
+              <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
+              <TabsTrigger value="published">
+                Published ({counts.published})
+              </TabsTrigger>
+              <TabsTrigger value="draft">Draft ({counts.draft})</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
           <div className="relative w-full sm:w-72">
-            <Search className="size-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <Search
+              className="size-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <Input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title, slug, category…"
-              className="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-white border border-zinc-200 focus:outline-none focus:border-zinc-400"
+              aria-label="Search articles"
+              className="pl-9"
             />
           </div>
         </div>
 
         {error ? (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
+          >
             {error}
           </div>
         ) : null}
@@ -169,7 +179,7 @@ export default function StudioDashboardPage() {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border select-none ${
                           article.status === "published"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : "bg-zinc-100 text-zinc-600 border-zinc-200"
@@ -177,16 +187,16 @@ export default function StudioDashboardPage() {
                       >
                         {article.status === "published" ? "Published" : "Draft"}
                       </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-50 text-zinc-600 border border-zinc-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 select-none">
                         {article.category}
                       </span>
-                      <span className="text-xs font-mono text-zinc-400 truncate">
+                      <span className="text-xs font-mono text-zinc-400 truncate max-w-full">
                         /{article.slug}
                       </span>
                     </div>
                     <Link
                       href={href(`/articles/${article.slug}`)}
-                      className="block font-semibold text-base text-zinc-900 hover:text-text-accent truncate"
+                      className="block font-semibold text-base text-zinc-900 hover:text-text-accent truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 rounded"
                     >
                       {article.plainTitle || article.slug}
                     </Link>
@@ -209,17 +219,24 @@ export default function StudioDashboardPage() {
                         href={`https://hirahmat.dev/articles/${article.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 border border-zinc-200 bg-white transition-colors"
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                          className: "text-zinc-600 hover:text-zinc-900",
+                        })}
                       >
                         <span>Live</span>
-                        <ExternalLink className="size-3" />
+                        <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     ) : null}
                     <Link
                       href={href(`/articles/${article.slug}`)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-900 bg-zinc-100 hover:bg-zinc-200 transition-colors"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
                     >
-                      <Pencil className="size-3.5" />
+                      <Pencil className="size-3.5" aria-hidden="true" />
                       <span>Edit</span>
                     </Link>
                   </div>

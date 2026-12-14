@@ -5,7 +5,7 @@ import { StudioShell } from "../../components/StudioShell";
 
 export default function NewArticlePage() {
   return (
-    <StudioShell>
+    <StudioShell hasMobileActionBar>
       <ArticleEditor />
     </StudioShell>
   );

@@ -25,7 +25,7 @@ This directory is the maintained behavior-level source for verifying `studio.hir
 ## Proof and skip reporting
 
 - Capture both the user action and the resulting state, not only the final screen.
-- UI proof includes an ARIA snapshot (`*.aria.txt`) and a PNG screenshot (`*.png`) with Studio identity visible (`HiRahmat Studio` on login or `Studio hirahmat.dev` + `@HiRahmatDev` + `local fs` in the shell).
+- UI proof includes an ARIA snapshot (`*.aria.txt`) and a PNG screenshot (`*.png`) with Studio identity visible (minimalist `Studio` + `Sign in with GitHub` on login, or `Studio hirahmat.dev` + `@HiRahmatDev` + `local fs` in the shell).
 - HTTP proof includes the request method/path/Host, HTTP status, relevant headers (`Location`, `Set-Cookie`, security headers), and saved response body or headers file.
 - Mutation proof includes a read-only second view of the persisted change (page reload, list reopen, or separate authenticated `GET`).
 - Record the feature ID and entry point used alongside each artifact.
