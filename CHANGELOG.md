@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-14
+
+### Added
+
+- Studio deploy dirty state (`GET/POST /api/studio/deploy`) comparing `main` HEAD against the latest successful production deploy, with `Pending deploy` and `Deploying…` header indicators
+
+### Fixed
+
+- Allow publishing already-saved changes from Articles, Projects, and Resume without creating redundant commits, while disabling Publish when both editor and production are up to date
+
 ## [0.21.1] - 2026-12-14
 
 ### Added
