@@ -27,7 +27,13 @@ import { StudioShell } from "../components/StudioShell";
 import { useStudioDirtyGuard } from "../components/useStudioDirtyGuard";
 
 export default function StudioResumePage() {
-  const { user } = useStudio();
+  const {
+    user,
+    hasUndeployedChanges,
+    isDeploying,
+    markUndeployedChanges,
+    markDeployTriggered,
+  } = useStudio();
   const [resume, setResume] = useState<ResumeData | null>(null);
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
   const [rawJson, setRawJson] = useState("");
@@ -100,7 +106,8 @@ export default function StudioResumePage() {
   const { clearDirtyNow } = useStudioDirtyGuard(isDirty);
 
   const canSave = saving === null && !loading && isDirty;
-  const canPublish = saving === null && !loading;
+  const canPublish =
+    saving === null && !loading && !isDeploying && (isDirty || hasUndeployedChanges);
 
   function switchMode(nextMode: "structured" | "json") {
     if (nextMode === mode) return;
@@ -156,6 +163,34 @@ export default function StudioResumePage() {
 
     setSaving(publish ? "publish" : "save");
     try {
+      if (publish && !isDirty) {
+        const res = await fetch("/api/studio/deploy", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        const json = (await res.json()) as {
+          deployed?: boolean;
+          actionsUrl?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Failed to trigger deploy");
+        }
+        markDeployTriggered(json.actionsUrl);
+        setFeedback({
+          message: json.deployed
+            ? "Deploy produksi dipicu dari main."
+            : "Perubahan siap di-deploy.",
+          actionsUrl: json.actionsUrl,
+        });
+        toast.success(
+          json.deployed
+            ? "Production deploy triggered"
+            : "Changes are ready to deploy",
+        );
+        return;
+      }
+
       const res = await fetch("/api/studio/resume", {
         method: "PUT",
         credentials: "same-origin",
@@ -194,9 +229,14 @@ export default function StudioResumePage() {
         deployError: json.deployError,
       });
       if (json.deployError) {
+        markUndeployedChanges();
         toast.warning("Resume saved, but deploy failed to trigger.");
+      } else if (publish) {
+        markDeployTriggered(json.actionsUrl);
+        toast.success("Resume saved & published");
       } else {
-        toast.success(publish ? "Resume saved & published" : "Resume saved");
+        markUndeployedChanges();
+        toast.success("Resume saved");
       }
     } catch (err) {
       const msg =
@@ -269,7 +309,11 @@ export default function StudioResumePage() {
               >
                 <Rocket className="size-4" aria-hidden="true" />
                 <span>
-                  {saving === "publish" ? "Publishing…" : "Save & Publish"}
+                  {saving === "publish"
+                    ? "Publishing…"
+                    : isDirty
+                      ? "Save & Publish"
+                      : "Publish"}
                 </span>
               </Button>
             </div>
@@ -655,7 +699,11 @@ export default function StudioResumePage() {
           >
             <Rocket className="size-4" aria-hidden="true" />
             <span>
-              {saving === "publish" ? "Publishing…" : "Save & Publish"}
+              {saving === "publish"
+                ? "Publishing…"
+                : isDirty
+                  ? "Save & Publish"
+                  : "Publish"}
             </span>
           </Button>
         </div>

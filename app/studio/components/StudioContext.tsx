@@ -28,8 +28,14 @@ interface StudioContextValue {
   storageMode: "github" | "local-fs";
   loading: boolean;
   isDirty: boolean;
+  hasUndeployedChanges: boolean;
+  isDeploying: boolean;
+  latestDeployRunUrl: string | null;
   setDirty: (dirty: boolean) => void;
   clearDirtyNow: () => void;
+  markUndeployedChanges: () => void;
+  markDeployTriggered: (actionsUrl?: string | null) => void;
+  refreshDeployStatus: () => Promise<void>;
   confirmLeave: (onProceed: () => void) => void;
   navigate: (target: string) => void;
   refreshSession: () => Promise<void>;
@@ -49,6 +55,58 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const dirtyRef = useRef(false);
   const pendingActionRef = useRef<(() => void) | null>(null);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
+
+  const [hasUndeployedChanges, setHasUndeployedChanges] = useState(false);
+  const [isDeploying, setIsDeploying] = useState(false);
+  const [latestDeployRunUrl, setLatestDeployRunUrl] = useState<string | null>(
+    null,
+  );
+
+  const refreshDeployStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/studio/deploy", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        hasUndeployedChanges?: boolean;
+        deploying?: boolean;
+        latestRunUrl?: string | null;
+        source?: "github" | "local-fs" | "unknown";
+      };
+      if (json.source === "local-fs") {
+        // In local-fs mode there is no remote workflow; keep in-session flag intact.
+        return;
+      }
+      setHasUndeployedChanges(Boolean(json.hasUndeployedChanges));
+      setIsDeploying(Boolean(json.deploying));
+      setLatestDeployRunUrl(json.latestRunUrl || null);
+    } catch {
+      // Best-effort status check; never block Studio UI
+    }
+  }, []);
+
+  const markUndeployedChanges = useCallback(() => {
+    setIsDeploying(false);
+    setHasUndeployedChanges(true);
+    if (storageMode === "github") {
+      void refreshDeployStatus();
+    }
+  }, [refreshDeployStatus, storageMode]);
+
+  const markDeployTriggered = useCallback(
+    (actionsUrl?: string | null) => {
+      setHasUndeployedChanges(false);
+      if (storageMode === "github") {
+        setIsDeploying(true);
+        if (actionsUrl) setLatestDeployRunUrl(actionsUrl);
+      } else {
+        setIsDeploying(false);
+      }
+    },
+    [storageMode],
+  );
 
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty;
@@ -145,6 +203,19 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     void refreshSession();
   }, [refreshSession]);
 
+  useEffect(() => {
+    if (!user) return;
+    void refreshDeployStatus();
+  }, [user, refreshDeployStatus]);
+
+  useEffect(() => {
+    if (!user || storageMode !== "github" || !isDeploying) return;
+    const id = window.setInterval(() => {
+      void refreshDeployStatus();
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [user, storageMode, isDeploying, refreshDeployStatus]);
+
   const performLogout = useCallback(async () => {
     clearDirtyNow();
     try {
@@ -176,8 +247,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       storageMode,
       loading,
       isDirty,
+      hasUndeployedChanges,
+      isDeploying,
+      latestDeployRunUrl,
       setDirty,
       clearDirtyNow,
+      markUndeployedChanges,
+      markDeployTriggered,
+      refreshDeployStatus,
       confirmLeave,
       navigate,
       refreshSession,
@@ -190,8 +267,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       storageMode,
       loading,
       isDirty,
+      hasUndeployedChanges,
+      isDeploying,
+      latestDeployRunUrl,
       setDirty,
       clearDirtyNow,
+      markUndeployedChanges,
+      markDeployTriggered,
+      refreshDeployStatus,
       confirmLeave,
       navigate,
       refreshSession,

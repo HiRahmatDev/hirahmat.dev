@@ -463,3 +463,126 @@ export async function triggerProductionDeploy(
 
   return { actionsUrl, dispatched: true };
 }
+
+export interface StudioDeployStatus {
+  hasUndeployedChanges: boolean;
+  deploying: boolean;
+  mainHeadSha: string | null;
+  lastDeployedSha: string | null;
+  latestRunUrl: string | null;
+  source: "github" | "local-fs" | "unknown";
+}
+
+export interface DeployWorkflowRunSummary {
+  head_sha?: string;
+  head_branch?: string;
+  status?: string;
+  conclusion?: string | null;
+  html_url?: string;
+}
+
+const ACTIVE_RUN_STATUSES = new Set([
+  "queued",
+  "in_progress",
+  "waiting",
+  "requested",
+  "pending",
+]);
+
+/**
+ * Computes whether `mainHeadSha` has changes not yet deployed to production
+ * from recent `deploy-production.yml` workflow runs (covering both `main`
+ * `workflow_dispatch` and `v*` tag releases).
+ */
+export function computeDeployStatus(
+  mainHeadSha: string | null,
+  runs: DeployWorkflowRunSummary[] | undefined,
+  targetBranch = "main",
+): StudioDeployStatus {
+  if (!mainHeadSha) {
+    return {
+      hasUndeployedChanges: true,
+      deploying: false,
+      mainHeadSha: null,
+      lastDeployedSha: null,
+      latestRunUrl: null,
+      source: "unknown",
+    };
+  }
+
+  const eligible = (runs ?? []).filter((run) => {
+    const b = run.head_branch || "";
+    return b === targetBranch || b.startsWith("v");
+  });
+
+  const activeForHead = eligible.find(
+    (run) =>
+      run.head_sha === mainHeadSha &&
+      ACTIVE_RUN_STATUSES.has(String(run.status || "")),
+  );
+  if (activeForHead) {
+    return {
+      hasUndeployedChanges: false,
+      deploying: true,
+      mainHeadSha,
+      lastDeployedSha: null,
+      latestRunUrl: activeForHead.html_url || null,
+      source: "github",
+    };
+  }
+
+  const lastSuccess = eligible.find(
+    (run) => run.status === "completed" && run.conclusion === "success",
+  );
+  const lastDeployedSha = lastSuccess?.head_sha || null;
+
+  return {
+    hasUndeployedChanges: mainHeadSha !== lastDeployedSha,
+    deploying: false,
+    mainHeadSha,
+    lastDeployedSha,
+    latestRunUrl: lastSuccess?.html_url || eligible[0]?.html_url || null,
+    source: "github",
+  };
+}
+
+export async function getProductionDeployStatus(): Promise<StudioDeployStatus> {
+  if (isLocalFsMode()) {
+    return {
+      hasUndeployedChanges: false,
+      deploying: false,
+      mainHeadSha: "local",
+      lastDeployedSha: "local",
+      latestRunUrl: null,
+      source: "local-fs",
+    };
+  }
+
+  const { owner, repo, branch } = getRepoTarget();
+  const commitUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(branch)}`;
+  const runsUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/deploy-production.yml/runs?per_page=10`;
+
+  try {
+    const [commitRes, runsRes] = await Promise.all([
+      fetch(commitUrl, { headers: githubHeaders(), cache: "no-store" }),
+      fetch(runsUrl, { headers: githubHeaders(), cache: "no-store" }),
+    ]);
+
+    if (!commitRes.ok || !runsRes.ok) {
+      return computeDeployStatus(null, undefined, branch);
+    }
+
+    const commitJson = (await commitRes.json()) as { sha?: string };
+    const runsJson = (await runsRes.json()) as {
+      workflow_runs?: DeployWorkflowRunSummary[];
+    };
+
+    return computeDeployStatus(
+      commitJson.sha || null,
+      runsJson.workflow_runs,
+      branch,
+    );
+  } catch {
+    return computeDeployStatus(null, undefined, branch);
+  }
+}

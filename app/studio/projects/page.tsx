@@ -66,7 +66,13 @@ const STATUS_ITEMS: Record<Project["status"], string> = {
 };
 
 export default function StudioProjectsPage() {
-  const { user } = useStudio();
+  const {
+    user,
+    hasUndeployedChanges,
+    isDeploying,
+    markUndeployedChanges,
+    markDeployTriggered,
+  } = useStudio();
   const [projects, setProjects] = useState<Project[]>([]);
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
   const [sha, setSha] = useState("");
@@ -135,7 +141,8 @@ export default function StudioProjectsPage() {
 
   const activeProject = projects[selectedIndex] || null;
   const canSave = saving === null && !loading && isDirty;
-  const canPublish = saving === null && !loading;
+  const canPublish =
+    saving === null && !loading && !isDeploying && (isDirty || hasUndeployedChanges);
 
   function updateProject(patch: Partial<Project>) {
     setProjects((prev) =>
@@ -178,6 +185,34 @@ export default function StudioProjectsPage() {
     setError("");
     setFeedback(null);
     try {
+      if (publish && !isDirty) {
+        const res = await fetch("/api/studio/deploy", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        const json = (await res.json()) as {
+          deployed?: boolean;
+          actionsUrl?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Failed to trigger deploy");
+        }
+        markDeployTriggered(json.actionsUrl);
+        setFeedback({
+          message: json.deployed
+            ? "Deploy produksi dipicu dari main."
+            : "Perubahan siap di-deploy.",
+          actionsUrl: json.actionsUrl,
+        });
+        toast.success(
+          json.deployed
+            ? "Production deploy triggered"
+            : "Changes are ready to deploy",
+        );
+        return;
+      }
+
       const res = await fetch("/api/studio/projects", {
         method: "PUT",
         credentials: "same-origin",
@@ -216,9 +251,14 @@ export default function StudioProjectsPage() {
         deployError: json.deployError,
       });
       if (json.deployError) {
+        markUndeployedChanges();
         toast.warning("Projects saved, but deploy failed to trigger.");
+      } else if (publish) {
+        markDeployTriggered(json.actionsUrl);
+        toast.success("Projects saved & published");
       } else {
-        toast.success(publish ? "Projects saved & published" : "Projects saved");
+        markUndeployedChanges();
+        toast.success("Projects saved");
       }
     } catch (err) {
       const msg =
@@ -306,7 +346,11 @@ export default function StudioProjectsPage() {
             >
               <Rocket className="size-4" aria-hidden="true" />
               <span>
-                {saving === "publish" ? "Publishing…" : "Save & Publish"}
+                {saving === "publish"
+                  ? "Publishing…"
+                  : isDirty
+                    ? "Save & Publish"
+                    : "Publish"}
               </span>
             </Button>
           </div>
@@ -772,7 +816,11 @@ export default function StudioProjectsPage() {
           >
             <Rocket className="size-4" aria-hidden="true" />
             <span>
-              {saving === "publish" ? "Publishing…" : "Save & Publish"}
+              {saving === "publish"
+                ? "Publishing…"
+                : isDirty
+                  ? "Save & Publish"
+                  : "Publish"}
             </span>
           </Button>
         </div>

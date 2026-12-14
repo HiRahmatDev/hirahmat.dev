@@ -73,6 +73,7 @@ type SaveAction = "save" | "publish" | "unpublish";
 interface SaveResultState {
   type: SaveAction;
   keptPublished: boolean;
+  deployOnly?: boolean;
   commitUrl?: string;
   actionsUrl?: string;
   deployed?: boolean;
@@ -88,7 +89,15 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const isNew = !initialSlug;
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { href, user, navigate } = useStudio();
+  const {
+    href,
+    user,
+    navigate,
+    hasUndeployedChanges,
+    isDeploying,
+    markUndeployedChanges,
+    markDeployTriggered,
+  } = useStudio();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const initialDateRef = useRef(new Date().toISOString().slice(0, 10));
@@ -239,7 +248,8 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const canPublish =
     saving === null &&
     !deleting &&
-    (isNew ? isDirty : status === "draft" || isDirty);
+    !isDeploying &&
+    (isNew ? isDirty : status === "draft" || isDirty || hasUndeployedChanges);
 
   function handleTitleChange(nextTitle: string) {
     setTitle(nextTitle);
@@ -310,6 +320,36 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
 
     setSaving(action);
     try {
+      // Already saved & published on main with no local edits -> trigger deploy directly (no empty commit)
+      if (action === "publish" && !isNew && !isDirty && status === "published") {
+        const res = await fetch("/api/studio/deploy", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        const json = (await res.json()) as {
+          deployed?: boolean;
+          actionsUrl?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Gagal memicu deploy produksi");
+        }
+        markDeployTriggered(json.actionsUrl);
+        setSaveResult({
+          type: "publish",
+          keptPublished: true,
+          deployOnly: true,
+          actionsUrl: json.actionsUrl,
+          deployed: json.deployed,
+        });
+        toast.success(
+          json.deployed
+            ? "Production deploy triggered"
+            : "Changes are ready to deploy",
+        );
+        return;
+      }
+
       const res = await fetch(
         `/api/studio/articles/${encodeURIComponent(slug)}`,
         {
@@ -381,16 +421,20 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       setSaveResult(nextResult);
 
       if (json.deployError) {
+        markUndeployedChanges();
         toast.warning("Saved, but production deploy failed to trigger.");
       } else if (action === "publish") {
+        markDeployTriggered(json.actionsUrl);
         toast.success(
           json.deployed
             ? "Article published & deploy triggered"
             : "Article published",
         );
       } else if (action === "unpublish") {
+        markDeployTriggered(json.actionsUrl);
         toast.success("Article reverted to draft");
       } else {
+        markUndeployedChanges();
         toast.success(
           saved.status === "published" ? "Changes saved" : "Draft saved",
         );
@@ -565,9 +609,13 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             />
             <span>
               {saveResult.type === "publish"
-                ? saveResult.deployed
-                  ? "Artikel berhasil di-commit & deploy produksi dipicu."
-                  : "Artikel berhasil di-commit ke main."
+                ? saveResult.deployOnly
+                  ? saveResult.deployed
+                    ? "Deploy produksi dipicu dari main."
+                    : "Perubahan di main siap di-deploy."
+                  : saveResult.deployed
+                    ? "Artikel berhasil di-commit & deploy produksi dipicu."
+                    : "Artikel berhasil di-commit ke main."
                 : saveResult.type === "unpublish"
                   ? "Artikel dikembalikan ke draft."
                   : saveResult.keptPublished
