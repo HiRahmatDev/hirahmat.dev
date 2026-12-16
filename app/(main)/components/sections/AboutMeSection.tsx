@@ -47,7 +47,7 @@ export function AboutMeSection() {
             Siapa <GreenText>Saya</GreenText>?
           </h2>
           <p className="about-text-element reveal-on-scroll text-base/normal sm:text-lg/normal -tracking-[.2px] max-w-[60ch] text-gray-600 about-desc">
-            Sekilas tentang saya di dunia web.
+            Perjalanan saya di dunia web dan alur kerja AI.
           </p>
         </div>
         <div className="about-text-element reveal-on-scroll">
@@ -90,13 +90,15 @@ export function AboutMeSection() {
             dan logika digabung? Pertanyaan itu membawa saya ke bootcamp
             Fullstack Web Arkademy (sekarang menjadi <strong>Pijar Camp</strong>{" "}
             dan <strong>Fazztrack</strong>
-            ), dan sejak itu saya menekuni dunia frontend development. Sekarang
-            saya bekerja sebagai Frontend Developer di Kulina, sambil terus
-            bereksperimen dengan desain, animasi, dan hal-hal visual di waktu
-            luang.
+            ), dan sejak itu saya menekuni dunia frontend development. Sekarang,
+            saya mengembangkan produk frontend di Kulina dan merancang alur
+            kerja AI multiagen agar aplikasi bisa dirilis dengan lebih rapi. Di
+            luar pekerjaan, saya juga suka bereksperimen dengan desain
+            antarmuka, animasi, dan alat-alat kecil untuk menunjang pekerjaan.
           </p>
           <p className="about-paragraf reveal-on-scroll">
-            Bagi saya, web adalah tempat terbaik untuk terus bertumbuh.
+            Bagi saya, perpaduan alur kerja AI dan ketelitian menggarap frontend
+            membuat produk web nyaman digunakan.
           </p>
         </div>
       </div>
