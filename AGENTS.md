@@ -7,3 +7,44 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# hirahmat.dev — Agent Guide
+
+Personal portfolio, technical journal, interactive labs, and repo-backed Studio (`studio.hirahmat.dev`) for Rahmat Hidayatullah.
+
+Read `PRODUCT.md` (product truth, positioning, constraints) and `DESIGN.md` (live visual tokens, typography, motion grammar, and do's/don'ts) before modifying any UI or copy.
+
+## Architecture & Surfaces
+
+- **`app/(main)/`** — Public portfolio (`hirahmat.dev`): homepage (`HeroSection`, `SelectedProjectsSection`, `AboutMeSection`, `LatestArticlesSection`, `ContactCTASection`), `/articles`, `/articles/[slug]`, `/labs`.
+- **`app/studio/` + `app/api/studio/`** — Self-hosted CMS served on `studio.hirahmat.dev` via hostname routing in `proxy.ts` (requests to `/studio` on `hirahmat.dev` return a real 404). Uses GitHub OAuth (`read:user` allowlist for `HiRahmatDev`) + server-side Fine-Grained PAT (`STUDIO_GITHUB_TOKEN`). Uses `@base-ui/react` + `sonner`.
+- **`app/lab/`** — Standalone interactive experiments (`/lab/murajaah-at-taisir`, `/lab/project-aidah`, `/lab/stt-alquran`). Leave `/lab/murajaah-at-taisir`'s 3 `react-aria-components` files untouched unless explicitly asked.
+- **`content/` + `app/lib/content/`** — Single source of truth for content (`content/articles/*.mdx`, `content/projects.json`, `content/resume.json`) behind the `ContentRepository` adapter (`local-mdx-repository.ts`). Zero Notion dependency.
+
+## Commands & Verification
+
+```bash
+pnpm dev                    # Local dev server
+pnpm lint                   # ESLint
+pnpm exec tsc --noEmit      # TypeScript check
+pnpm test                   # Node test runner (tests/*.test.ts)
+pnpm build                  # Production build (must pass before merging/releasing)
+pnpm release                # Bump version + v* tag (triggers prod deploy)
+```
+
+- Run live behavior checks using `.claude/skills/verify-hirahmat-dev/` when touching Studio or public flows.
+
+## Non-Negotiable UI & Motion Guardrails
+
+1. **Preserve the calm, airy minimalism of `main`.** Refine incrementally; do not pile extra buttons, pill badges, filter tabs, or dense multi-badge grids onto the homepage unless explicitly requested.
+2. **Never break or remove existing micro-animations:**
+   - Keep `animate-hover`, `group-animate-hover`, and `group-back-hover` in `app/styles/utilities.css` using Tailwind's `translate` utilities (`translate-y-0 hover:-translate-y-0.5 active:translate-y-px transition-transform ease-silky`). Do **not** mix `translate` with `transform: translateY(...)` and do **not** gate them behind `@media (hover: hover) and (pointer: fine)` (which disables hover on hybrid/Windows setups).
+   - Keep `.cta-button` in `app/styles/components.css` on `@apply transition;` (not `transition-colors`) and never pair `animate-hover` with `transition-colors` (which clobbers `transition-transform`).
+   - Preserve `--ease-silky`, `--ease-glide`, staggered `.reveal-in` (`--reveal-order` 70ms slots) on article headers/TOC, and GSAP `.reveal-on-scroll` timelines.
+3. **Keep `<hirahmat.dev/>` brand mark** intact.
+
+## Git & Release Rules
+
+- **Trunk-based directly to `main`** (solo personal repo — work in a branch/worktree if needed, verify cleanly, then squash-merge to `main`).
+- **Production deploys ONLY via `v*` tag** (`pnpm release`) or Studio Publish (`workflow_dispatch`). Pushing to `main` does not deploy. Write the `CHANGELOG.md` version heading by hand.
+- **Zero AI attribution:** never add `Co-Authored-By: Claude`, `Generated with Claude Code`, or any AI attribution to commits, PRs, or code comments.

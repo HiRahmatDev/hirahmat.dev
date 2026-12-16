@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T05:48:00+07:00",
+  "title": "Design System: hirahmat.dev",
+  "extensions": {
+    "colorMeta": {
+      "canvas-white": {
+        "role": "neutral",
+        "displayName": "Canvas White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#242424", "#434343", "#636363", "#858585", "#a8a8a8", "#cccccc", "#ededed", "#ffffff"]
+      },
+      "ink-charcoal": {
+        "role": "neutral",
+        "displayName": "Ink Charcoal",
+        "canonical": "#1e1e1e",
+        "tonalRamp": ["#111111", "#1e1e1e", "#363636", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#434343",
+        "tonalRamp": ["#1a1a1a", "#2e2e2e", "#434343", "#5e5e5e", "#7d7d7d", "#a3a3a3", "#d1d1d1", "#f2f2f2"]
+      },
+      "emerald-craft": {
+        "role": "primary",
+        "displayName": "Emerald Craft",
+        "canonical": "#028141",
+        "tonalRamp": ["#012d16", "#014c26", "#026935", "#028141", "#1b9c59", "#52bc82", "#9adbb5", "#e6f7ed"]
+      },
+      "emerald-hover": {
+        "role": "primary",
+        "displayName": "Emerald Hover",
+        "canonical": "#028845",
+        "tonalRamp": ["#013018", "#015028", "#026e37", "#028845", "#1ea35f", "#57c288", "#9ee0bc", "#e8f8ef"]
+      },
+      "calm-cobalt": {
+        "role": "secondary",
+        "displayName": "Calm Cobalt",
+        "canonical": "#0e4da0",
+        "tonalRamp": ["#071f42", "#09326b", "#0c418a", "#0e4da0", "#2c6ec2", "#6297db", "#a8c7ee", "#eaf2fc"]
+      },
+      "calm-cobalt-hover": {
+        "role": "secondary",
+        "displayName": "Calm Cobalt Hover",
+        "canonical": "#1156af",
+        "tonalRamp": ["#082348", "#0b3773", "#0e4894", "#1156af", "#3176cc", "#689ee0", "#adcbf0", "#ecf3fc"]
+      },
+      "calm-cobalt-text": {
+        "role": "secondary",
+        "displayName": "Calm Cobalt Text",
+        "canonical": "#05408d",
+        "tonalRamp": ["#041938", "#052a5c", "#053678", "#05408d", "#2462b3", "#5a8fd1", "#a2c2eb", "#e8f0fb"]
+      },
+      "lab-surface": {
+        "role": "neutral",
+        "displayName": "Lab Surface",
+        "canonical": "#f6f6f6",
+        "tonalRamp": ["#262626", "#454545", "#666666", "#878787", "#ababab", "#cfcfcf", "#ebebeb", "#f6f6f6"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero primary headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings and article page titles." },
+      "title": { "displayName": "Title", "purpose": "Featured project card titles and compact banner headings." },
+      "body": { "displayName": "Body", "purpose": "Descriptions, bio paragraphs, and article prose (max 60ch)." },
+      "mono": { "displayName": "Mono", "purpose": "Brand mark, code blocks, and understated action links." }
+    },
+    "shadows": [
+      { "name": "navbar-floating", "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)", "purpose": "Scrolled translucent sticky navbar." },
+      { "name": "cta-tactile", "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)", "purpose": "Primary emerald CTA button." },
+      { "name": "card-featured", "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", "purpose": "Featured emerald project cards." }
+    ],
+    "motion": [
+      { "name": "ease-silky", "value": "cubic-bezier(0.5, 0.5, 0, 1)", "purpose": "Hover lifts (animate-hover), navbar exit, and crisp UI transitions." },
+      { "name": "ease-glide", "value": "linear(0, 0.13 3.1%, 0.428 11%, 0.69 22.5%, 0.858 37.2%, 0.95 56.7%, 1)", "purpose": "Scrolled navbar slide-down entrance." },
+      { "name": "reveal-in", "value": "cubic-bezier(0.215, 0.61, 0.355, 1)", "purpose": "Staggered page-load entrance on article headers and TOC (600ms, 70ms slot)." }
+    ],
+    "breakpoints": [
+      { "name": "mobile-lab", "value": "430px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "reading", "value": "720px" },
+      { "name": "container", "value": "960px" },
+      { "name": "container-wider", "value": "1120px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary CTA Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary emerald pill action with silky hover lift.",
+      "html": "<button class=\"ds-cta-btn\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg><span>Diskusikan Proyek</span></button>",
+      "css": ".ds-cta-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: none; border-radius: 22px; background: var(--accent, #028141); color: #ffffff; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); cursor: pointer; translate: 0 0; transition: background-color 150ms ease, translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-cta-btn:hover { background: var(--accent-hover, #028845); translate: 0 -2px; } .ds-cta-btn:active { background: var(--accent-active, #028845); translate: 0 1px; } .ds-cta-btn:focus-visible { outline: 2px solid var(--accent, #028141); outline-offset: 2px; }"
+    },
+    {
+      "name": "White Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline-light",
+      "description": "Quiet outline button used inside emerald project cards.",
+      "html": "<div class=\"ds-emerald-stage\"><a class=\"ds-white-outline-btn\" href=\"#\">Detail Proyek</a></div>",
+      "css": ".ds-emerald-stage { display: inline-flex; padding: 16px; border-radius: 16px; background: var(--accent, #028141); } .ds-white-outline-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 16px; border: 1px solid #ffffff; border-radius: 20px; background: transparent; color: #ffffff; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-white-outline-btn:hover { translate: 0 -2px; } .ds-white-outline-btn:active { translate: 0 1px; } .ds-white-outline-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Adaptive Sticky Navbar",
+      "kind": "nav",
+      "description": "Minimal brand mark, text links, and single primary CTA.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-logo\">&lt;hirahmat.dev/&gt;</span><div class=\"ds-nav-links\"><a href=\"#\">Jurnal Proyek</a><a href=\"#\">Blog</a><a href=\"#\">Labs</a><span class=\"ds-nav-cta\">Kontak</span></div></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 20px; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(4px); border-radius: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); font-family: Inter, system-ui, sans-serif; } .ds-logo { font-family: 'Overpass Mono', ui-monospace, monospace; font-weight: 700; font-size: 15px; color: #1e1e1e; } .ds-nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: #434343; } .ds-nav-links a { color: inherit; text-decoration: none; translate: 0 0; transition: color 150ms ease, translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-nav-links a:hover { color: #028141; translate: 0 -2px; } .ds-nav-cta { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 22px; background: #028141; color: #ffffff; font-weight: 600; }"
+    },
+    {
+      "name": "Featured Project Card",
+      "kind": "card",
+      "refersTo": "card-project",
+      "description": "Signature emerald horizontal card with concise copy and tilted layered preview.",
+      "html": "<article class=\"ds-project-card\"><div class=\"ds-project-copy\"><h3>Muraja'ah at-Taisir</h3><p>Aplikasi murajaah Qur'an interaktif berbasis posisi halaman mushaf.</p><a class=\"ds-project-btn\" href=\"#\">Detail Proyek</a></div><div class=\"ds-project-thumb\" aria-hidden=\"true\"></div></article>",
+      "css": ".ds-project-card { position: relative; display: flex; justify-content: space-between; gap: 12px; width: 420px; height: 210px; padding: 20px; border-radius: 24px; background: var(--accent, #028141); color: #ffffff; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); font-family: Inter, system-ui, sans-serif; } .ds-project-copy { display: flex; flex-direction: column; justify-content: space-between; max-width: 190px; } .ds-project-copy h3 { margin: 0 0 8px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.35px; } .ds-project-copy p { margin: 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, 0.92); } .ds-project-btn { width: fit-content; display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 20px; border: 1px solid #ffffff; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-project-btn:hover { translate: 0 -2px; } .ds-project-thumb { width: 170px; height: 150px; align-self: flex-end; border-radius: 6px; background: linear-gradient(135deg, #ffffff 0%, #e6f7ed 100%); transform: rotate(2deg) translate(20px, 24px); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }"
+    },
+    {
+      "name": "Compact Contact Banner",
+      "kind": "custom",
+      "description": "Calm emerald footer callout with monospace underlined email link.",
+      "html": "<div class=\"ds-contact-banner\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg><div><h4>Punya ide atau proyek menarik?</h4><p>Saya siap berkolaborasi — kirim email ke <a href=\"#\">hi@hirahmat.dev</a></p></div></div>",
+      "css": ".ds-contact-banner { display: flex; align-items: flex-start; gap: 12px; padding: 20px; border-radius: 20px; background: var(--accent, #028141); color: #ffffff; font-family: Inter, system-ui, sans-serif; } .ds-contact-banner h4 { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 600; } .ds-contact-banner p { margin: 0; font-size: 16px; line-height: 24px; letter-spacing: -0.35px; } .ds-contact-banner a { display: inline-block; color: #ffffff; font-family: 'Overpass Mono', ui-monospace, monospace; font-weight: 500; letter-spacing: -1px; text-decoration: underline; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-contact-banner a:hover { translate: 0 -2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Crisp Craftsman's Desk",
+    "overview": "hirahmat.dev is a light, uncluttered editorial portfolio built on pure white paper (#ffffff), deep charcoal ink (#1e1e1e), and a single disciplined emerald accent (#028141). Rather than chasing visual noise, badges, or dense dashboard chrome, every section relies on generous whitespace, tight display tracking, and tactile micro-motion (--ease-silky and --ease-glide) to signal engineering craft.\n\nInteractive affordances feel light and responsive: buttons and links lift subtly on hover (-2px) and settle on press (+1px), the sticky navbar glides in smoothly on scroll, and reading pages stage their entry with a calm 70ms stagger (reveal-in). Standalone labs such as Muraja'ah at-Taisir shift into a secondary calm cobalt palette (#0e4da0) to separate focused study tools from the main portfolio.",
+    "keyCharacteristics": [
+      "Pure white canvas with high-contrast charcoal typography and one emerald primary accent.",
+      "Generous breathing room with restrained component density (one primary CTA in Hero, clean horizontal green cards in Proyek Pilihan).",
+      "Signature silky micro-motion (cubic-bezier(0.5, 0.5, 0, 1)) across buttons, links, cards, and navigation.",
+      "Editorial monospace accents (Overpass Mono) for brand mark, code, and subtle action links."
+    ],
+    "rules": [
+      {
+        "name": "The One-Accent Rule",
+        "body": "Emerald (#028141) carries all primary emphasis on the public portfolio. Do not introduce competing accent hues, decorative card stripes, or multi-colored status pills on homepage sections.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do preserve animate-hover, group-animate-hover, and group-back-hover using Tailwind's translate utilities (translate-y-0 hover:-translate-y-0.5 active:translate-y-px transition-transform ease-silky).",
+      "Do keep .cta-button on @apply transition so background color and hover lift animate together smoothly.",
+      "Do keep the homepage calm and uncluttered — one primary CTA in Hero, clean emerald cards in Proyek Pilihan, and generous white space.",
+      "Do preserve per-item reveal-in stagger (70ms slots) on article metadata and TOC links, and honor prefers-reduced-motion: reduce."
+    ],
+    "donts": [
+      "Don't mix CSS translate (translate-y-0 / active:translate-y-px) with transform: translateY(...) inside hover utilities, or gate animate-hover behind @media (hover: hover) and (pointer: fine) (which disables hover animations on Windows/hybrid pointer devices).",
+      "Don't combine animate-hover with transition-colors on the same element (it overrides transition-transform and kills the silky lift).",
+      "Don't add filter tabs with counters, multi-badge card grids, tech-stack chip walls, or extra navbar pills onto the homepage without explicit approval.",
+      "Don't remove or replace the <hirahmat.dev/> brand mark or introduce competing accent colors on the public site."
+    ]
+  }
+}
