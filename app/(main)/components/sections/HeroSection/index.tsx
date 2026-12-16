@@ -26,13 +26,13 @@ export function HeroSection() {
             <br />
             <span className="inline-block text-4xl/[40px] md:text-5xl/[54px] overflow-hidden">
               <span className="inline-block">
-                Frontend <GreenText>Dev</GreenText>eloper
+                <GreenText>AI</GreenText> Orchestrator
               </span>
             </span>
           </h1>
           <p className="text-base/normal sm:text-lg/normal -tracking-[.2px] max-w-[30ch] md:max-w-[36ch] text-gray-700">
-            Saya membangun aplikasi web dengan navigasi mulus dan animasi
-            interaktif.
+            Saya mengarahkan agen AI membangun aplikasi web dengan desain rapi
+            dan interaksi mulus.
           </p>
         </div>
         <div>
