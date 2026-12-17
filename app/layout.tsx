@@ -25,11 +25,12 @@ const amiriQuran = Amiri_Quran({
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
-  title: "Hi, Saya Rahmat Hidayatullah, AI Orchestrator & Frontend Developer.",
+  title: "Hi, Saya Rahmat Hidayatullah, Frontend Developer & AI Orchestrator.",
   description:
     "Saya mengarahkan agen AI dan membangun aplikasi web yang rapi, responsif, dan nyaman digunakan.",
   openGraph: {
-    title: "Hi, Saya Rahmat Hidayatullah, AI Orchestrator & Frontend Developer.",
+    title:
+      "Hi, Saya Rahmat Hidayatullah, Frontend Developer & AI Orchestrator.",
     description:
       "Saya mengarahkan agen AI dan membangun aplikasi web yang rapi, responsif, dan nyaman digunakan.",
     siteName: SITE_NAME,
