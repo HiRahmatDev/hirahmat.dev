@@ -41,7 +41,7 @@ pnpm release                # Bump version + v* tag (triggers prod deploy)
    - Keep `animate-hover`, `group-animate-hover`, and `group-back-hover` in `app/styles/utilities.css` using Tailwind's `translate` utilities (`translate-y-0 hover:-translate-y-0.5 active:translate-y-px transition-transform ease-silky`). Do **not** mix `translate` with `transform: translateY(...)` and do **not** gate them behind `@media (hover: hover) and (pointer: fine)` (which disables hover on hybrid/Windows setups).
    - Keep `.cta-button` in `app/styles/components.css` on `@apply transition;` (not `transition-colors`) and never pair `animate-hover` with `transition-colors` (which clobbers `transition-transform`).
    - Preserve `--ease-silky`, `--ease-glide`, staggered `.reveal-in` (`--reveal-order` 70ms slots) on article headers/TOC, and GSAP `.reveal-on-scroll` timelines.
-3. **Keep `<hirahmat.dev/>` brand mark** intact.
+3. **Keep `<hirahmat.dev/>` brand mark and Hero subliminal callback intact:** always keep `<GreenText>Hi</GreenText>, saya <GreenText>Rahmat</GreenText>` paired with `Frontend <GreenText>Dev</GreenText>eloper` so the three emerald highlights echo **`Hi · Rahmat · Dev`** from `<HiRahmat.Dev/>` (carry `AI Orchestrator` positioning in the Hero subtitle instead).
 
 ## Git & Release Rules
 

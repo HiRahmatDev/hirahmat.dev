@@ -178,6 +178,7 @@ Calm entry choreography for article pages: elements slide in horizontally (`20px
 - **Do** keep `.cta-button` on `@apply transition` so background color and hover lift animate together smoothly.
 - **Do** keep the homepage calm and uncluttered — one primary CTA in Hero, clean emerald cards in *Proyek Pilihan*, and generous white space.
 - **Do** preserve per-item `reveal-in` stagger (`70ms` slots) on article metadata and TOC links, and honor `prefers-reduced-motion: reduce`.
+- **Do** preserve the Hero's three emerald highlights (`<GreenText>Hi</GreenText>`, `<GreenText>Rahmat</GreenText>`, `Frontend <GreenText>Dev</GreenText>eloper`) as the subliminal **`Hi · Rahmat · Dev`** callback to `<HiRahmat.Dev/>`.
 
 ### Don't:
 - **Don't** mix CSS `translate` (`translate-y-0` / `active:translate-y-px`) with `transform: translateY(...)` inside hover utilities, or gate `animate-hover` behind `@media (hover: hover) and (pointer: fine)` (which disables hover animations on Windows/hybrid pointer devices).
