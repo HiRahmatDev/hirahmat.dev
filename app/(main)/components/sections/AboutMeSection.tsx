@@ -6,6 +6,75 @@ import { GreenText } from "../GreenText";
 import { gsap, useGSAP } from "@/app/lib/gsap";
 import { takeOverReveal } from "@/app/lib/reveal";
 
+const CV_DOWNLOAD_URL =
+  "https://drive.usercontent.google.com/u/0/uc?id=1MvSPb6mB1oKSev2R-l9FDJ4F61M3Ijw0&export=download";
+
+const VIDEO_CONTEST_URL = "https://youtu.be/LhPnxK-lPE8?si=2w-MaGbgcO6sfg7L";
+
+function VideoContestLink() {
+  return (
+    <a
+      href={VIDEO_CONTEST_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
+    >
+      lomba iklan video
+    </a>
+  );
+}
+
+const JOURNEY_NODES = [
+  {
+    num: "01",
+    title: "Rasa Penasaran",
+    body: (
+      <>
+        Saya mulai dari luar pendidikan formal di bidang teknologi. Saat SMA,
+        waktu luang saya habiskan untuk <strong>install ulang Windows</strong>{" "}
+        dan ngoprek komputer teman-teman agar tahu cara kerjanya.
+      </>
+    ),
+  },
+  {
+    num: "02",
+    title: "Bahasa & Visual",
+    body: (
+      <>
+        Saat kuliah, saya mengambil jurusan{" "}
+        <strong>Pendidikan Bahasa Arab (PBA)</strong>. Belajar tata bahasa
+        membuat saya melihat bahwa bahasa punya aturan terstruktur, mirip
+        seperti pemrograman. Di masa itu, minat saya pada desain visual
+        berkembang hingga membawa saya menang <VideoContestLink />.
+      </>
+    ),
+  },
+  {
+    num: "03",
+    title: "Produk Web",
+    body: (
+      <>
+        Saya ingin memadukan keterampilan visual dengan logika, lalu bergabung
+        dengan bootcamp Fullstack Web di Arkademy (sekarang{" "}
+        <strong>Pijar Camp</strong> dan <strong>Fazztrack</strong>). Sejak
+        2019, saya membangun aplikasi frontend untuk digunakan langsung di NERA.
+      </>
+    ),
+  },
+  {
+    num: "04",
+    title: "Era Orkestrasi AI",
+    body: (
+      <>
+        Kini, saya memadukan ketelitian dalam membangun frontend dengan alur
+        kerja AI multiagen agar tim bisa merilis software yang andal dengan
+        rapi. Di luar pekerjaan sehari-hari, saya bereksperimen dengan desain
+        antarmuka, animasi kecil, dan alat sederhana untuk kebutuhan pribadi.
+      </>
+    ),
+  },
+] as const;
+
 export function AboutMeSection() {
   const containerRef = React.useRef<HTMLElement>(null);
 
@@ -17,19 +86,27 @@ export function AboutMeSection() {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([".about-text-element", ".about-paragraf"], { autoAlpha: 1 });
+        gsap.set([".about-reveal-lead", ".about-reveal-item"], {
+          autoAlpha: 1,
+          y: 0,
+        });
       });
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const tl = gsap.timeline({
-          defaults: { autoAlpha: 0, duration: 0.6, ease: "power3.out" },
-          scrollTrigger: { trigger: containerRef.current, start: "top 70%" },
+          defaults: { duration: 0.56, ease: "power3.out" },
+          scrollTrigger: { trigger: containerRef.current, start: "top 75%" },
         });
 
-        tl.from(".about-text-element", { x: 20, stagger: 0.07 }).from(
-          ".about-paragraf",
-          { x: 20, stagger: 0.07 },
-          "-=0.6",
+        tl.fromTo(
+          ".about-reveal-lead",
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, stagger: 0.06 },
+        ).fromTo(
+          ".about-reveal-item",
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, stagger: 0.065 },
+          "-=0.38",
         );
       });
     },
@@ -38,68 +115,75 @@ export function AboutMeSection() {
 
   return (
     <section
+      id="about"
       ref={containerRef}
-      className="container flex flex-col md:flex-row gap-10 sm:gap-12 md:gap-14 py-10"
+      className="container py-10 md:py-14"
     >
-      <div className="shrink-0 md:max-w-73.75 space-y-4 md:space-y-8">
-        <div className="space-y-1 md:space-y-2">
-          <h2 className="about-text-element reveal-on-scroll text-2xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold about-header">
-            Siapa <GreenText>Saya</GreenText>?
-          </h2>
-          <p className="about-text-element reveal-on-scroll text-base/normal sm:text-lg/normal -tracking-[.2px] max-w-[60ch] text-gray-600 about-desc">
-            Perjalanan saya di dunia web dan alur kerja AI.
-          </p>
-        </div>
-        <div className="about-text-element reveal-on-scroll">
-          <a
-            href="https://drive.usercontent.google.com/u/0/uc?id=1MvSPb6mB1oKSev2R-l9FDJ4F61M3Ijw0&export=download"
-            rel="noopener noreferrer"
-            className="text-lg/[24px] tracking-[-0.7px] font-mono font-bold text-text-accent hover:text-accent-hover animate-hover inline-block about-cv"
-          >
-            <u>Unduh CV</u> ↗
-          </a>
-        </div>
-      </div>
-      <div className="w-full">
-        <div className="space-y-7 text-base/relaxed sm:text-lg/relaxed -tracking-[.2px] max-w-[60ch] about-content">
-          <p className="about-paragraf reveal-on-scroll">
-            Saya tidak datang dari dunia teknologi, tapi rasa penasaran saya
-            sudah tumbuh sejak lama. Waktu SMA, saya senang{" "}
-            <strong>install ulang Windows</strong> dan ngoprek komputer teman —
-            sekadar penasaran bagaimana semuanya bisa bekerja.
-          </p>
-          <p className="about-paragraf reveal-on-scroll">
-            Langkah saya kemudian berbelok ke jalur yang tidak biasa: kuliah di{" "}
-            <strong>Pendidikan Bahasa Arab (PBA)</strong>. Di sana, saya justru
-            menyadari bahwa struktur bahasa punya logika yang mirip dengan
-            pemrograman. Keduanya adalah cara kita menyusun aturan agar pesan
-            bisa tersampaikan. Di masa ini juga, ketertarikan saya pada desain
-            visual makin kuat hingga sempat memenangkan{" "}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 items-start">
+        <div className="md:col-span-5 md:sticky md:top-24 md:self-start space-y-6">
+          <div className="space-y-3">
+            <h2 className="about-reveal-lead reveal-on-scroll text-2xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold text-foreground">
+              Siapa <GreenText>Saya</GreenText>?
+            </h2>
+            <p className="about-reveal-lead reveal-on-scroll text-base/relaxed sm:text-lg/relaxed -tracking-[0.2px] text-text-gray max-w-[36ch]">
+              Saya membangun antarmuka web di NERA dan merancang alur kerja AI
+              multiagen agar produk siap dirilis dengan rapi.
+            </p>
+          </div>
+
+          <dl className="about-reveal-lead reveal-on-scroll border-t border-black/10 pt-5 space-y-2 font-mono text-xs sm:text-sm tracking-[-0.3px] text-text-gray">
+            <div>
+              <dt className="sr-only">Peran saat ini</dt>
+              <dd>NERA · 2019–Sekarang</dd>
+            </div>
+            <div>
+              <dt className="sr-only">Fokus</dt>
+              <dd>Fokus · Frontend &amp; Orkestrasi AI</dd>
+            </div>
+            <div>
+              <dt className="sr-only">Lokasi</dt>
+              <dd>Tasikmalaya, ID</dd>
+            </div>
+          </dl>
+
+          <div className="about-reveal-lead reveal-on-scroll pt-1">
             <a
-              href="https://youtu.be/LhPnxK-lPE8?si=2w-MaGbgcO6sfg7L"
-              target="_blank"
+              href={CV_DOWNLOAD_URL}
               rel="noopener noreferrer"
-              className="font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
+              className="text-lg/[24px] tracking-[-0.7px] font-mono font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
             >
-              lomba iklan video
+              <u>Unduh CV</u> ↗
             </a>
-            .
+          </div>
+        </div>
+
+        <div className="md:col-span-7 space-y-8">
+          <p className="about-reveal-item reveal-on-scroll text-lg/relaxed sm:text-xl/relaxed font-medium tracking-[-0.3px] text-foreground">
+            Saya mulai tertarik pada software karena ingin tahu cara kerja
+            komputer dan bahasa. Rasa penasaran itu membawa saya menekuni bidang
+            frontend selama enam tahun dan merancang alur kerja AI multiagen.
           </p>
-          <p className="about-paragraf reveal-on-scroll">
-            Dari situ, rasa ingin tahu saya berubah arah: bagaimana kalau visual
-            dan logika digabung? Pertanyaan itu membawa saya ke bootcamp
-            Fullstack Web Arkademy (sekarang menjadi <strong>Pijar Camp</strong>{" "}
-            dan <strong>Fazztrack</strong>
-            ), dan sejak itu saya menekuni dunia frontend development. Sekarang,
-            saya mengembangkan produk frontend di Kulina dan merancang alur
-            kerja AI multiagen agar aplikasi bisa dirilis dengan lebih rapi. Di
-            luar pekerjaan, saya juga suka bereksperimen dengan desain
-            antarmuka, animasi, dan alat-alat kecil untuk menunjang pekerjaan.
-          </p>
-          <p className="about-paragraf reveal-on-scroll">
-            Bagi saya, perpaduan alur kerja AI dan ketelitian menggarap frontend
-            membuat produk web nyaman digunakan.
-          </p>
+
+          <ol className="border-t border-black/10 divide-y divide-black/10">
+            {JOURNEY_NODES.map((node) => (
+              <li
+                key={node.num}
+                className="about-reveal-item reveal-on-scroll py-6 last:pb-0 grid grid-cols-1 sm:grid-cols-[44px_1fr] gap-2 sm:gap-5 items-baseline"
+              >
+                <span className="font-mono text-sm font-medium tracking-[-0.3px] text-text-accent">
+                  {node.num}
+                </span>
+                <div className="space-y-2">
+                  <h3 className="text-lg/snug font-semibold tracking-[-0.3px] text-foreground">
+                    {node.title}
+                  </h3>
+                  <p className="text-base/relaxed -tracking-[0.2px] text-text-gray max-w-[56ch]">
+                    {node.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
