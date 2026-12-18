@@ -18,7 +18,7 @@ export const CTA_COPY = {
   },
   popover: {
     whatsappTitle: "WhatsApp",
-    whatsappSub: "Ngobrol langsung di WhatsApp",
+    whatsappSub: "Respons tercepat",
     copyTitle: "Salin email",
     copyDone: "Tersalin",
     emailTitle: "Kirim email",
