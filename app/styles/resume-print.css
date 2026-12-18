@@ -1,0 +1,89 @@
+@page {
+  size: A4;
+  margin: 13mm 15mm;
+}
+
+@keyframes resumeStageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.resume-stage-enter {
+  animation: resumeStageIn 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.resume-pressable {
+  transition-property: transform, background-color, color, border-color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.resume-pressable:active {
+  transform: scale(0.98);
+}
+
+.resume-avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.resume-heading {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-stage-enter {
+    animation: none;
+  }
+
+  .resume-pressable:active {
+    transform: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #1e1e1e !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  nav[role="navigation"],
+  .navbar-fixed,
+  .navbar-fixed-active,
+  .navbar-static-active,
+  footer[role="contentinfo"],
+  [data-print-hidden="true"] {
+    display: none !important;
+  }
+
+  .resume-stage-enter {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  .resume-print-root {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    background: #ffffff !important;
+  }
+
+  .resume-sheet {
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+}
