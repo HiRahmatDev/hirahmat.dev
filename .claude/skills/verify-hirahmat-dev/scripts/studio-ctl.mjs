@@ -350,33 +350,52 @@ async function cmdLaunch(flags) {
     );
   }
 
+  const mode = flags.mode === "start" ? "start" : "dev";
+  if (mode === "start") {
+    const buildIdPath = path.join(repoRoot, ".next", "BUILD_ID");
+    if (!fs.existsSync(buildIdPath)) {
+      fail(
+        `Missing production build (${buildIdPath}). Run HOME=/Users/hirahmatdev pnpm build before launching with --mode start.`,
+      );
+    }
+  }
+
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const runId = flags["run-id"] || `run-${Date.now().toString(36)}`;
   const secret = crypto.randomBytes(32).toString("hex");
-  const logFile = path.join(stateDir, "next-dev.log");
+  const logFile = path.join(stateDir, `next-${mode}.log`);
   const logFd = fs.openSync(logFile, "a", 0o600);
 
   const allowedGithubId = "55150659";
   const allowedGithubLogin = "HiRahmatDev";
   const clientId = "local-verify-client";
 
+  const childEnv =
+    mode === "start"
+      ? {
+          ...process.env,
+          NODE_ENV: "production",
+          NEXT_TELEMETRY_DISABLED: "1",
+        }
+      : {
+          ...process.env,
+          NODE_ENV: "development",
+          STUDIO_LOCAL_FS: "true",
+          STUDIO_SESSION_SECRET: secret,
+          STUDIO_ALLOWED_GITHUB_ID: allowedGithubId,
+          STUDIO_ALLOWED_GITHUB_LOGIN: allowedGithubLogin,
+          STUDIO_GITHUB_CLIENT_ID: clientId,
+          NEXT_TELEMETRY_DISABLED: "1",
+        };
+
   const child = spawn(
     process.execPath,
-    [nextBin, "dev", "--hostname", "127.0.0.1", "--port", String(port)],
+    [nextBin, mode, "--hostname", "127.0.0.1", "--port", String(port)],
     {
       cwd: repoRoot,
       detached: true,
       stdio: ["ignore", logFd, logFd],
-      env: {
-        ...process.env,
-        NODE_ENV: "development",
-        STUDIO_LOCAL_FS: "true",
-        STUDIO_SESSION_SECRET: secret,
-        STUDIO_ALLOWED_GITHUB_ID: allowedGithubId,
-        STUDIO_ALLOWED_GITHUB_LOGIN: allowedGithubLogin,
-        STUDIO_GITHUB_CLIENT_ID: clientId,
-        NEXT_TELEMETRY_DISABLED: "1",
-      },
+      env: childEnv,
     },
   );
   child.unref();
@@ -386,6 +405,7 @@ async function cmdLaunch(flags) {
   const state = {
     tool: STATE_TOOL_MARKER,
     runId,
+    mode,
     port,
     baseUrl: `http://127.0.0.1:${port}`,
     pid: child.pid,
@@ -417,56 +437,94 @@ async function cmdLaunch(flags) {
       const logTail = fs.existsSync(logFile)
         ? fs.readFileSync(logFile, "utf8").slice(-1500)
         : "";
-      fail("Next.js dev server exited prematurely during launch.", { logTail });
+      fail(`Next.js ${mode} server exited prematurely during launch.`, { logTail });
     }
 
     try {
-      const loginRes = await rawHttpRequest({
-        port,
-        method: "GET",
-        reqPath: "/studio/login",
-        headers: { Host: `127.0.0.1:${port}` },
-        timeoutMs: 5000,
-      });
-
-      if (
-        loginRes.status === 200 &&
-        loginRes.bodyText.includes("Sign in with GitHub") &&
-        String(loginRes.headers["x-robots-tag"] || "").includes("noindex")
-      ) {
-        const cookieHeader = mintSessionFromState(state, ["--cookie-header"]);
-        const sessionRes = await rawHttpRequest({
+      if (mode === "start") {
+        const homeEn = await rawHttpRequest({
           port,
           method: "GET",
-          reqPath: "/api/studio/session",
-          headers: {
-            Host: `127.0.0.1:${port}`,
-            Cookie: cookieHeader,
-          },
+          reqPath: "/",
+          headers: { Host: `127.0.0.1:${port}` },
+          timeoutMs: 5000,
+        });
+        const homeId = await rawHttpRequest({
+          port,
+          method: "GET",
+          reqPath: "/id",
+          headers: { Host: `127.0.0.1:${port}` },
+          timeoutMs: 5000,
+        });
+        if (
+          homeEn.status === 200 &&
+          homeEn.bodyText.includes('<html lang="en">') &&
+          homeId.status === 200 &&
+          homeId.bodyText.includes('<html lang="id">')
+        ) {
+          printJson({
+            ok: true,
+            runId: state.runId,
+            mode: state.mode,
+            port: state.port,
+            baseUrl: state.baseUrl,
+            pid: state.pid,
+            stateDir,
+            logFile: state.logFile,
+            gitHead: state.gitHead,
+          });
+          return;
+        }
+        lastReason = `public routes returned /=${homeEn.status}, /id=${homeId.status}`;
+      } else {
+        const loginRes = await rawHttpRequest({
+          port,
+          method: "GET",
+          reqPath: "/studio/login",
+          headers: { Host: `127.0.0.1:${port}` },
           timeoutMs: 5000,
         });
 
-        if (sessionRes.status === 200) {
-          const parsed = JSON.parse(sessionRes.bodyText);
-          if (parsed.authenticated === true && parsed.storageMode === "local-fs") {
-            printJson({
-              ok: true,
-              runId: state.runId,
-              port: state.port,
-              baseUrl: state.baseUrl,
-              pid: state.pid,
-              stateDir,
-              logFile: state.logFile,
-              gitHead: state.gitHead,
-              storageMode: parsed.storageMode,
-              authenticatedUser: parsed.user?.login,
-            });
-            return;
+        if (
+          loginRes.status === 200 &&
+          loginRes.bodyText.includes("Sign in with GitHub") &&
+          String(loginRes.headers["x-robots-tag"] || "").includes("noindex")
+        ) {
+          const cookieHeader = mintSessionFromState(state, ["--cookie-header"]);
+          const sessionRes = await rawHttpRequest({
+            port,
+            method: "GET",
+            reqPath: "/api/studio/session",
+            headers: {
+              Host: `127.0.0.1:${port}`,
+              Cookie: cookieHeader,
+            },
+            timeoutMs: 5000,
+          });
+
+          if (sessionRes.status === 200) {
+            const parsed = JSON.parse(sessionRes.bodyText);
+            if (parsed.authenticated === true && parsed.storageMode === "local-fs") {
+              printJson({
+                ok: true,
+                runId: state.runId,
+                mode: state.mode,
+                port: state.port,
+                baseUrl: state.baseUrl,
+                pid: state.pid,
+                stateDir,
+                logFile: state.logFile,
+                gitHead: state.gitHead,
+                storageMode: parsed.storageMode,
+                authenticatedUser: parsed.user?.login,
+              });
+              return;
+            }
           }
+          lastReason = `session check returned HTTP ${sessionRes.status}`;
+        } else {
+          lastReason = `/studio/login returned HTTP ${loginRes.status}`;
         }
-        lastReason = `session check returned HTTP ${sessionRes.status}`;
-      } else {
-        lastReason = `/studio/login returned HTTP ${loginRes.status}`;
       }
     } catch (err) {
       lastReason = err instanceof Error ? err.message : String(err);
@@ -525,67 +583,103 @@ async function cmdDoctor(flags) {
     process.exit(1);
   }
 
-  // 1. Public host isolation (renders app/not-found.tsx with 404 + Studio security headers)
+  // 1. Public host isolation (renders 404 page with Studio security headers)
   const pubRes = await rawHttpRequest({
     port: state.port,
     method: "GET",
     reqPath: "/studio",
     headers: { Host: "hirahmat.dev" },
   });
+  const rendersNotFoundPage =
+    pubRes.bodyText.includes("Page Not Found") ||
+    pubRes.bodyText.includes("Halaman Tidak Ditemukan");
   const pubOk =
     pubRes.status === 404 &&
-    pubRes.bodyText.includes("Halaman Tidak Ditemukan") &&
+    rendersNotFoundPage &&
     String(pubRes.headers["x-robots-tag"] || "") === "noindex, nofollow";
   checks.push({
     name: "public_host_isolation",
     ok: pubOk,
     status: pubRes.status,
-    rendersNotFoundPage: pubRes.bodyText.includes("Halaman Tidak Ditemukan"),
+    rendersNotFoundPage,
     xRobotsTag: pubRes.headers["x-robots-tag"] || null,
   });
 
-  // 2. Unauthenticated session fails closed
-  const unauthRes = await rawHttpRequest({
+  // 2. Public EN-primary & ID-prefixed home routes render with matching <html lang>
+  const homeEnRes = await rawHttpRequest({
     port: state.port,
     method: "GET",
-    reqPath: "/api/studio/session",
+    reqPath: "/",
     headers: { Host: `127.0.0.1:${state.port}` },
   });
   checks.push({
-    name: "unauth_session_401",
-    ok: unauthRes.status === 401,
-    status: unauthRes.status,
+    name: "public_home_en",
+    ok:
+      homeEnRes.status === 200 &&
+      homeEnRes.bodyText.includes('<html lang="en">'),
+    status: homeEnRes.status,
+    hasLangEn: homeEnRes.bodyText.includes('<html lang="en">'),
   });
 
-  // 3. Authenticated local-fs session works
-  const cookieHeader = mintSessionFromState(state, ["--cookie-header"]);
-  const authRes = await rawHttpRequest({
+  const homeIdRes = await rawHttpRequest({
     port: state.port,
     method: "GET",
-    reqPath: "/api/studio/session",
-    headers: {
-      Host: `127.0.0.1:${state.port}`,
-      Cookie: cookieHeader,
-    },
+    reqPath: "/id",
+    headers: { Host: `127.0.0.1:${state.port}` },
   });
-  let authBody = {};
-  try {
-    authBody = JSON.parse(authRes.bodyText);
-  } catch {
-    // ignore
-  }
-  const authOk =
-    authRes.status === 200 &&
-    authBody.authenticated === true &&
-    authBody.storageMode === "local-fs" &&
-    authBody.user?.login === state.allowedGithubLogin;
   checks.push({
-    name: "auth_session_local_fs",
-    ok: authOk,
-    status: authRes.status,
-    storageMode: authBody.storageMode || null,
-    login: authBody.user?.login || null,
+    name: "public_home_id",
+    ok:
+      homeIdRes.status === 200 &&
+      homeIdRes.bodyText.includes('<html lang="id">'),
+    status: homeIdRes.status,
+    hasLangId: homeIdRes.bodyText.includes('<html lang="id">'),
   });
+
+  if (state.mode !== "start") {
+    // 3. Unauthenticated session fails closed (dev local-fs mode)
+    const unauthRes = await rawHttpRequest({
+      port: state.port,
+      method: "GET",
+      reqPath: "/api/studio/session",
+      headers: { Host: `127.0.0.1:${state.port}` },
+    });
+    checks.push({
+      name: "unauth_session_401",
+      ok: unauthRes.status === 401,
+      status: unauthRes.status,
+    });
+
+    // 4. Authenticated local-fs session works
+    const cookieHeader = mintSessionFromState(state, ["--cookie-header"]);
+    const authRes = await rawHttpRequest({
+      port: state.port,
+      method: "GET",
+      reqPath: "/api/studio/session",
+      headers: {
+        Host: `127.0.0.1:${state.port}`,
+        Cookie: cookieHeader,
+      },
+    });
+    let authBody = {};
+    try {
+      authBody = JSON.parse(authRes.bodyText);
+    } catch {
+      // ignore
+    }
+    const authOk =
+      authRes.status === 200 &&
+      authBody.authenticated === true &&
+      authBody.storageMode === "local-fs" &&
+      authBody.user?.login === state.allowedGithubLogin;
+    checks.push({
+      name: "auth_session_local_fs",
+      ok: authOk,
+      status: authRes.status,
+      storageMode: authBody.storageMode || null,
+      login: authBody.user?.login || null,
+    });
+  }
 
   const allOk = checks.every((c) => c.ok);
   printJson({
@@ -1818,11 +1912,11 @@ async function cmdCleanup(flags, multi) {
     if (res.stopped) summary.stoppedChromePid = state.chromePid;
   }
 
-  // 2. Stop Next.js server process group started by this run (verified by start time + next binary)
+  // 2. Stop Next.js server process group started by this run (verified by start time + next binary/process title)
   if (state.pid) {
     const res = await terminateProcessGroup(state.pid, state.pgid || state.pid, {
       lstart: state.pidStart,
-      commandSubstr: state.nextBin || "next",
+      commandSubstr: state.mode === "start" ? "next-server" : state.nextBin || "next",
     });
     if (res.stopped) summary.stoppedServerPid = state.pid;
   }

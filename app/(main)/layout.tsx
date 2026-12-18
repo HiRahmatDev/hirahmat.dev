@@ -1,10 +1,10 @@
-import { Activity } from "react";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import type { Metadata } from "next";
 
-import { FooterCopyrights } from "@/app/(main)/components/FooterCopyrights";
-import { Navbar } from "@/app/(main)/components/Navbar";
-import { ContactPopoverProvider } from "@/app/(main)/components/cta/ContactPopoverContext";
+import { MainSiteShell } from "@/app/(main)/components/MainSiteShell";
+import { DocumentShell } from "@/app/components/DocumentShell";
+import { getRootMetadata } from "@/app/lib/i18n/metadata";
+
+export const metadata: Metadata = getRootMetadata("en");
 
 export default function MainLayout({
   children,
@@ -12,16 +12,8 @@ export default function MainLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ContactPopoverProvider>
-      <Navbar />
-      <main role="main">{children}</main>
-      <footer role="contentinfo" className="print:hidden">
-        <FooterCopyrights />
-      </footer>
-      <Activity>
-        <Analytics debug={false} />
-        <SpeedInsights debug={false} />
-      </Activity>
-    </ContactPopoverProvider>
+    <DocumentShell lang="en">
+      <MainSiteShell locale="en">{children}</MainSiteShell>
+    </DocumentShell>
   );
 }

@@ -1,26 +1,34 @@
 ---
 name: verify-hirahmat-dev
-description: "Verify studio.hirahmat.dev end-to-end in an isolated local Next.js instance (host isolation, auth/CSRF/security headers, articles CRUD & live preview, media upload & raw proxy, projects and resume editors) with durable UI and HTTP proof. Scoped strictly to Studio."
+description: "Verify hirahmat.dev (public EN/ID site) and studio.hirahmat.dev end-to-end in an isolated local Next.js instance (EN-primary `/` & `/id/...` routes, EN/ID toggle persistence, bilingual Resume, Articles language label, Labs, SmartContactPopover, Studio host isolation, auth/CSRF/security headers, articles CRUD, media upload, projects and resume editors) with durable UI and HTTP proof."
 disable-model-invocation: true
 ---
 
-# Verify `studio.hirahmat.dev`
+# Verify `hirahmat.dev` & `studio.hirahmat.dev`
 
-This skill drives the real `hirahmat.dev` Studio application on a disposable local server with local filesystem storage (`STUDIO_LOCAL_FS=true`), proves user-facing behavior through headless Chrome (CDP) and raw HTTP requests, and saves durable proof artifacts outside the repository.
+This skill drives both the public `hirahmat.dev` site (EN primary at `/`, ID at `/id/...`) and the `studio.hirahmat.dev` CMS on a disposable local server, proves user-facing behavior through headless Chrome (CDP) and raw HTTP requests, and saves durable proof artifacts outside the repository.
 
-**Scope:** Strictly `studio.hirahmat.dev` (Studio auth, host isolation, articles, media, projects, and resume). Public-site routes (Home, `/articles`, `/labs`) are intentionally excluded until the main-site revamp begins.
+**Scope:** Public site (`/` & `/id`, `/articles`, `/articles/[slug]`, `/labs`, `/resume`, `/id/...`, EN/ID toggle persistence, legacy link compatibility, and `SmartContactPopover`) AND `studio.hirahmat.dev` (Studio auth, host isolation, articles, media, projects, and resume).
 
 **Environment note:** On machines where Volta and `pnpm` live under `/Users/hirahmatdev` while the shell `$HOME` points elsewhere, prefix `node` / `pnpm` commands with `HOME=/Users/hirahmatdev`. If `node_modules` is absent in a fresh worktree, install first with `HOME=/Users/hirahmatdev pnpm install --frozen-lockfile`.
 
 ## Launch
 
-Start an isolated local Studio server on disposable port `3147` with per-run state in `/tmp/verify-hirahmat-dev-state`:
+Start an isolated local server on disposable port `3147` with per-run state in `/tmp/verify-hirahmat-dev-state`:
 
-```bash
-HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
-  --port 3147 \
-  --state-dir /tmp/verify-hirahmat-dev-state
-```
+- **Studio + public dev mode (`--mode dev`, default, `STUDIO_LOCAL_FS=true`):**
+  ```bash
+  HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
+    --port 3147 \
+    --state-dir /tmp/verify-hirahmat-dev-state
+  ```
+- **Public-site production build mode (`--mode start`, requires `HOME=/Users/hirahmatdev pnpm build` first):**
+  ```bash
+  HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
+    --mode start \
+    --port 3155 \
+    --state-dir /tmp/verify-hirahmat-dev-prod-state
+  ```
 
 What `launch` configures and verifies before returning exit `0`:
 - Refuses to start if port `3147` is already bound on `127.0.0.1`, `::1`, or any wildcard interface (`0.0.0.0` / `::`), if `--state-dir` points to an unsafe path (`/`, `$HOME`, `/tmp`, repo root/parents, or a proof directory), or if `/tmp/verify-hirahmat-dev-state/state.json` already points to a live PID.
@@ -47,19 +55,22 @@ HOME=/Users/hirahmatdev .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mj
   --state-dir /tmp/verify-hirahmat-dev-state
 ```
 
-`doctor` exits `0` only when all seven read-only checks pass:
+`doctor` exits `0` only when all read-only checks pass:
 1. `process_alive`: recorded server PID is alive.
 2. `repo_root_match`: recorded `repoRoot` matches the current working directory.
 3. `git_head_match`: recorded `gitHead` is non-empty and matches `git rev-parse HEAD`.
 4. `port_owned`: every PID listening on the recorded port belongs to this run's process group (`pgid`).
-5. `public_host_isolation`: `GET /studio` with `Host: hirahmat.dev` returns `404`, renders `Halaman Tidak Ditemukan` (`app/not-found.tsx`), and includes `X-Robots-Tag: noindex, nofollow`.
-6. `unauth_session_401`: unauthenticated `GET /api/studio/session` fails closed with `401`.
-7. `auth_session_local_fs`: authenticated `GET /api/studio/session` returns `200`, `authenticated: true`, `storageMode: "local-fs"`, and `user.login: "HiRahmatDev"`.
+5. `public_host_isolation`: `GET /studio` with `Host: hirahmat.dev` returns `404`, renders the 404 page (`Page Not Found` via `app/global-not-found.tsx`), and includes `X-Robots-Tag: noindex, nofollow`.
+6. `public_home_en`: `GET /` returns `200` with `<html lang="en">`.
+7. `public_home_id`: `GET /id` returns `200` with `<html lang="id">`.
+8. `unauth_session_401` (`dev` mode): unauthenticated `GET /api/studio/session` fails closed with `401`.
+9. `auth_session_local_fs` (`dev` mode): authenticated `GET /api/studio/session` returns `200`, `authenticated: true`, `storageMode: "local-fs"`, and `user.login: "HiRahmatDev"`.
 
 ## Drive
 
 Read [features/README.md](./features/README.md) first, then follow the recipe for the feature you are proving:
 
+- [Public Site & EN/ID Localization](./features/public-site-i18n.md)
 - [Studio Auth and Host Isolation](./features/studio-auth-and-host-isolation.md)
 - [Studio Articles](./features/studio-articles.md)
 - [Studio Media](./features/studio-media.md)

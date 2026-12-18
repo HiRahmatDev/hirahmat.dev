@@ -3,8 +3,9 @@
 import React from "react";
 import { Toaster as SonnerToaster, toast } from "sonner";
 
-import { EMAIL_HREF } from "../constants";
-import { CONTACT_EMAIL, CTA_COPY } from "./copy";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { getEmailHref } from "../constants";
+import { CONTACT_EMAIL, getCtaCopy } from "./copy";
 import "./cta-popover.css";
 
 interface ContactPopoverContextValue {
@@ -25,6 +26,9 @@ export function ContactPopoverProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const locale = useLocale();
+  const ctaCopy = getCtaCopy(locale);
+
   const [openPopoverId, setOpenPopoverId] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState<boolean>(false);
   const [copyFallbackOpen, setCopyFallbackOpen] =
@@ -44,8 +48,8 @@ export function ContactPopoverProvider({
     const fail = () => {
       setCopied(false);
       setCopyFallbackOpen(true);
-      toast.error(CTA_COPY.toasts.copyFailedTitle, {
-        description: CTA_COPY.toasts.copyFailedDesc,
+      toast.error(ctaCopy.toasts.copyFailedTitle, {
+        description: ctaCopy.toasts.copyFailedDesc,
       });
       return false;
     };
@@ -63,21 +67,21 @@ export function ContactPopoverProvider({
       copiedTimerRef.current = window.setTimeout(() => {
         setCopied(false);
       }, 2200);
-      toast.success(CTA_COPY.toasts.copiedTitle, {
+      toast.success(ctaCopy.toasts.copiedTitle, {
         description: CONTACT_EMAIL,
       });
       return true;
     } catch {
       return fail();
     }
-  }, []);
+  }, [ctaCopy.toasts]);
 
   const openEmailCompose = React.useCallback(() => {
-    toast.success(CTA_COPY.toasts.emailOpened, {
+    toast.success(ctaCopy.toasts.emailOpened, {
       description: CONTACT_EMAIL,
     });
-    window.location.href = EMAIL_HREF;
-  }, []);
+    window.location.href = getEmailHref(locale);
+  }, [ctaCopy.toasts.emailOpened, locale]);
 
   const value = React.useMemo<ContactPopoverContextValue>(
     () => ({

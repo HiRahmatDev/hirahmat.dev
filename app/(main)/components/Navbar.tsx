@@ -5,7 +5,11 @@ import { FlaskConical, LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { localizePath } from "@/app/lib/i18n/config";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 import { CTAButton } from "./CTAButton";
+import { LocaleToggle } from "./LocaleToggle";
 import { Logo } from "./Logo";
 
 type NavState =
@@ -21,6 +25,8 @@ const EXIT_DURATION_MS = 200;
 export function Navbar() {
   const [navState, setNavState] = useState<NavState>("navbar-static");
   const pathname = usePathname();
+  const locale = useLocale();
+  const navDict = getDictionary(locale).nav;
 
   const navbarRef = useRef<HTMLElement>(null);
 
@@ -120,12 +126,20 @@ export function Navbar() {
 
   return (
     <>
-      <nav role="navigation" ref={navbarRef} className="relative z-10 print:hidden">
+      <nav
+        role="navigation"
+        ref={navbarRef}
+        className="relative z-10 print:hidden"
+      >
         <div className="container-wider py-2 flex gap-3 justify-between items-center align-center">
           <Logo />
-          <div className="hidden md:flex gap-8 items-center h-fit">
+          <div className="hidden md:flex gap-6 lg:gap-8 items-center h-fit">
             <Links />
-            <CTAButton align="end">Kontak</CTAButton>
+            <LocaleToggle />
+            <CTAButton align="end">{navDict.contact}</CTAButton>
+          </div>
+          <div className="flex md:hidden items-center">
+            <LocaleToggle />
           </div>
         </div>
       </nav>
@@ -133,12 +147,14 @@ export function Navbar() {
         <div className={navState + " z-20 print:hidden"}>
           <div className="container-wider py-2 flex gap-3 justify-between items-center">
             <Logo />
-            <div className="hidden md:flex gap-8 items-center h-fit">
+            <div className="hidden md:flex gap-6 lg:gap-8 items-center h-fit">
               <Links />
+              <LocaleToggle />
               <CTAButton align="end" />
             </div>
-            <div className="block md:hidden">
-              <CTAButton align="end" />
+            <div className="flex md:hidden items-center gap-2">
+              <LocaleToggle />
+              <CTAButton align="end">{navDict.contact}</CTAButton>
             </div>
           </div>
         </div>
@@ -147,7 +163,7 @@ export function Navbar() {
   );
 }
 
-type Link = {
+type NavLinkItem = {
   key: string;
   href: string;
   icon: LucideIcon | null;
@@ -155,30 +171,33 @@ type Link = {
 };
 
 function Links() {
-  const links: Link[] = [
+  const locale = useLocale();
+  const navDict = getDictionary(locale).nav;
+
+  const links: NavLinkItem[] = [
     {
       key: "jurnal-proyek",
-      href: "/articles?category=Jurnal+Proyek",
+      href: localizePath("/articles?category=Jurnal+Proyek", locale),
       icon: null,
-      label: "Jurnal Proyek",
+      label: navDict.projectJournal,
     },
     {
       key: "blog",
-      href: "/articles?category=Blog",
+      href: localizePath("/articles?category=Blog", locale),
       icon: null,
-      label: "Blog",
+      label: navDict.blog,
     },
     {
       key: "labs",
-      href: "/labs",
+      href: localizePath("/labs", locale),
       icon: FlaskConical,
-      label: "Labs",
+      label: navDict.labs,
     },
     {
       key: "resume",
-      href: "/resume",
+      href: localizePath("/resume", locale),
       icon: null,
-      label: "Resume",
+      label: navDict.resume,
     },
   ];
 

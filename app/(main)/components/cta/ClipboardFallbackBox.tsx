@@ -3,7 +3,8 @@
 import React from "react";
 import { AlertCircle, X } from "lucide-react";
 
-import { CONTACT_EMAIL, CTA_COPY } from "./copy";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { CONTACT_EMAIL, getCtaCopy } from "./copy";
 
 export function ClipboardFallbackBox({
   onDismiss,
@@ -12,6 +13,8 @@ export function ClipboardFallbackBox({
   onDismiss?: () => void;
   tone?: "light" | "emerald";
 }) {
+  const locale = useLocale();
+  const ctaCopy = getCtaCopy(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   const handleSelect = () => {
@@ -41,9 +44,9 @@ export function ClipboardFallbackBox({
             aria-hidden="true"
           />
           <div className="space-y-0.5 text-xs leading-relaxed">
-            <p className="font-semibold">{CTA_COPY.popover.fallbackTitle}</p>
+            <p className="font-semibold">{ctaCopy.popover.fallbackTitle}</p>
             <p className={isEmerald ? "text-white/85" : "text-text-gray"}>
-              {CTA_COPY.popover.fallbackHint}
+              {ctaCopy.popover.fallbackHint}
             </p>
           </div>
         </div>
@@ -51,7 +54,7 @@ export function ClipboardFallbackBox({
           <button
             type="button"
             onClick={onDismiss}
-            aria-label={CTA_COPY.popover.closeLabel}
+            aria-label={ctaCopy.popover.closeLabel}
             className={
               isEmerald
                 ? "p-1 rounded-md text-white/80 hover:text-white focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
@@ -86,7 +89,7 @@ export function ClipboardFallbackBox({
               : "cta-pressable shrink-0 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
           }
         >
-          {CTA_COPY.popover.selectEmail}
+          {ctaCopy.popover.selectEmail}
         </button>
       </div>
     </div>

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
+  LOCALE_COOKIE_NAME,
+  resolveLocaleRedirect,
+} from "@/app/lib/i18n/config";
+import {
   getStudioSecurityHeaders,
   isLocalDevHostname,
   isStudioHostname,
@@ -88,6 +92,28 @@ export function proxy(request: NextRequest) {
       request: { headers: requestHeaders },
     });
     return applyHeaders(response, securityHeaders);
+  }
+
+  // 3. Public locale routing (EN default at /, ID at /id/...)
+  const redirectDecision = resolveLocaleRedirect({
+    pathname,
+    search: request.nextUrl.search,
+    cookieLocale: request.cookies.get(LOCALE_COOKIE_NAME)?.value,
+  });
+
+  if (redirectDecision) {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = redirectDecision.pathname;
+    targetUrl.search = redirectDecision.search;
+
+    const response = NextResponse.redirect(targetUrl, {
+      status: redirectDecision.status,
+    });
+    if (redirectDecision.varyCookie) {
+      response.headers.set("Vary", "Cookie");
+      response.headers.set("Cache-Control", "private, no-store");
+    }
+    return response;
   }
 
   return NextResponse.next();
