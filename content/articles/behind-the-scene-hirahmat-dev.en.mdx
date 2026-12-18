@@ -1,0 +1,77 @@
+---
+slug: "behind-the-scene-hirahmat-dev"
+title: "Behind The Scene of HiRahmat.Dev"
+desc: "How I planned, designed, and built the HiRahmat.Dev personal website."
+cover: "/images/behind-the-scene-hirahmat-dev.jpg"
+coverAlt: "3D illustration of three people and two robotic arms assembling a green website interface."
+category: "Blog"
+status: "published"
+publishedOn: "2025-10-24T21:00:00.000+07:00"
+updatedOn: "2026-01-17T11:11:00.000Z"
+---
+Hello everyone. I wanted to kick off my very first blog post by sharing how I built this personal website.
+
+Plenty of people around me want to build websites so they can break into web development, yet they often don't know where to start. ==A personal portfolio + blog== is a great first project to show who you are to the public — especially recruiters — while you're sending your CV out to companies. I hope this post motivates you to start building something of your own, or to finally finish the one you started a while ago.
+
+The idea for this site has been sitting in my head for a long time — ever since I attended a coding bootcamp six years ago. Somehow, I just never got around to starting. I'm a bit of a perfectionist, which I'd honestly call one of my weaknesses.
+
+*Why is being a perfectionist a weakness?*
+
+Because it stops you from ever starting, haha. After roughly five years working as a Frontend Developer alongside other teams, I realized there's real value in "getting it done." You can always iterate and refine things gradually — and shipping something imperfect helps your team far more than never starting at all.
+
+That taught me to dial down my perfectionism without throwing it away completely. Just like this website — and this article in particular — it's far from perfect (then again, "perfect" is subjective, isn't it?). And that's fine. What matters is starting.
+
+# The Planning Stage
+
+I started this website in Figma. Yep, I didn't jump straight into coding — I designed it first.
+
+<LocalImage src="/images/screenshot-figma.png" alt="Screenshot of Figma showing the HiRahmat.Dev website layout with several green and white artboards." />
+
+My design drew a lot of inspiration from these two sites:
+
+- [**https://gojek.com**](https://gojek.com/)
+- [**https://bijakmemantau.id**](https://bijakmemantau.id/)
+
+I really like soft, rounded shapes.
+
+Wait — AI exists now, right? Why not just let AI handle the design and coding too?
+
+Well, I suppose that's my perfectionist side talking. In my view, AI still doesn't quite meet my bar for crafting a website — especially the design — at least for now. Don't get me wrong, I'm not closed off to AI at all. I use it plenty as a tool for planning and brainstorming. Even the outline for this post was drafted with a little help from AI, hehe.
+
+<LocalImage src="/images/screenshot-chat-gpt.gif" alt="Screenshot of ChatGPT" />
+
+Once the design was wrapped up, I moved on to coding.
+
+# What Tech Stack Did I Use?
+
+I built it with ==Next.js ~~15~~ 16 (App Router) + Notion as the CMS==. All of these posts were written in my personal Notion workspace. The setup is a little involved, sure, but I genuinely enjoyed building it. If it's too easy, it gets boring fast, right? (I'll share a separate write-up on how to use Notion as a database soon — stay tuned!)
+
+You can check out the website's repository [**here**](https://github.com/hirahmatdev/hirahmat.dev).
+
+Here's a look at my Notion setup acting as my articles database (Notion now has a feature called *data sources*, allowing multiple data sources inside a single database — kind of like SQL, where one database holds multiple tables. That wasn't possible back then!).
+
+<LocalImage src="/images/screenshot-notion-hirahmatdev-articles.png" alt="Screenshot of the HiRahmat.Dev Notion database showing the hirahmatdev-articles data source" />
+
+I even manage the site's development tasks on a Notion board to keep track of work in progress and new ideas I want to add.
+
+<LocalImage src="/images/screenshot-notion-todos.png" alt="Screenshot of the HiRahmat.Dev Notion database showing the TODOs data source" />
+
+Everything related to content and task management lives in Notion.
+
+When people visit this site, I want the experience to feel calm and enjoyable to explore. Clean design, tidy structure, and a clear visual hierarchy that guides the reader's eye naturally through the content — paired with writing that is reflective, honest, and down-to-earth.
+
+To me, making visitors feel comfortable is just as important as writing quality content.
+
+# Challenges
+
+The **first** challenge was finding the right visual direction for the site. Professionally, I'm not a UI/UX designer — I just appreciate good visual design. With very little hands-on design mileage (mostly the occasional campus poster or banner back in college), putting the layout together naturally took more time.
+
+For copywriting, thankfully generative AI is now good enough to cover a lot of the first draft (with my own edits to match my voice, of course), so filling in the copy didn't slow me down.
+
+The **second** challenge was integrating Notion as a database — specifically rendering Notion *blocks* (the building blocks of a Notion page) from the Notion API response into a clean web page like this one. There are already a few libraries that do this, but unfortunately none of them used the [**Official Notion JavaScript SDK**](https://github.com/makenotion/notion-sdk-js). That felt clunky, gave me less control, and made custom styling harder than it needed to be.
+
+So I decided to build the integration manually. The upside is that I now understand the Official Notion API response structure inside out, and I have full control over which blocks to support and how to style them. Whenever I hit a snag rendering a block, I just ask AI for a hand, hehe. The trade-off is that not every Notion block type is supported yet, though what's here is already more than enough for this blog — and I can always add more blocks as needed.
+
+You can check out (and freely reuse) [**my code**](https://github.com/HiRahmatDev/hirahmat.dev/blob/main/app/(main)/components/NotionRenderer/index.tsx) for rendering Notion blocks.
+
+<Muted>*That's all for now. More to come…*</Muted>

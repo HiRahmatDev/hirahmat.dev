@@ -15,7 +15,7 @@ export async function ArticlesList({
   "use cache";
   cacheLife("hours");
 
-  const articles = await contentRepo.listArticles({ category });
+  const articles = await contentRepo.listArticles({ category, locale });
   const dict = getDictionary(locale).articles;
 
   return (

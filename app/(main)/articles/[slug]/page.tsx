@@ -15,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await contentRepo.getArticleBySlug(slug);
+  const article = await contentRepo.getArticleBySlug(slug, { locale: "en" });
   return getArticleDetailMetadata(article, "en", slug);
 }
 

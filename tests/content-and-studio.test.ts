@@ -4,6 +4,8 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  getArticleRepoPath,
+  parseArticleFilename,
   parseArticleMdx,
   serializeArticleMdx,
 } from "../app/lib/content/frontmatter";
@@ -58,6 +60,7 @@ import {
   validateArticleSaveInput,
   validateArticleSlug,
   validateImageUpload,
+  validateLocalizedArticleSaveInput,
   validateProjectsPayload,
   validateResumePayload,
   validateSafeRepoPath,
@@ -77,66 +80,76 @@ const EXPECTED_SLUGS = [
 describe("ContentRepository & 7 exported MDX articles", () => {
   const repo = new LocalMdxContentRepository();
 
-  it("lists all 7 real published articles with valid metadata and existing covers", async () => {
-    const articles = await repo.listArticles();
-    assert.equal(articles.length, 7);
+  it("lists all 7 real published articles in both EN and ID with valid metadata and existing covers", async () => {
+    for (const locale of ["en", "id"] as const) {
+      const articles = await repo.listArticles({ locale });
+      assert.equal(articles.length, 7, `Expected 7 articles for ${locale}`);
 
-    const slugs = articles.map((a) => a.slug).sort();
-    assert.deepEqual(slugs, [...EXPECTED_SLUGS].sort());
+      const slugs = articles.map((a) => a.slug).sort();
+      assert.deepEqual(slugs, [...EXPECTED_SLUGS].sort());
 
-    for (const art of articles) {
-      assert.ok(art.title.length > 0, `Missing title for ${art.slug}`);
-      assert.ok(art.desc.length > 0, `Missing desc for ${art.slug}`);
-      assert.ok(art.cover.startsWith("/images/"), `Unexpected cover for ${art.slug}`);
-      assert.ok(
-        fs.existsSync(path.join(process.cwd(), "public", art.cover)),
-        `Cover file missing on disk: ${art.cover}`,
-      );
-      assert.equal(art.status, "published");
-      assert.ok(
-        art.category === "Blog" || art.category === "Jurnal Proyek",
-        `Invalid category for ${art.slug}`,
-      );
+      for (const art of articles) {
+        assert.ok(art.title.length > 0, `Missing title for ${art.slug} (${locale})`);
+        assert.ok(art.desc.length > 0, `Missing desc for ${art.slug} (${locale})`);
+        assert.ok(art.cover.startsWith("/images/"), `Unexpected cover for ${art.slug}`);
+        assert.ok(
+          fs.existsSync(path.join(process.cwd(), "public", art.cover)),
+          `Cover file missing on disk: ${art.cover}`,
+        );
+        assert.equal(art.status, "published");
+        assert.equal(art.contentLocale, locale);
+        assert.deepEqual(art.availableLocales, ["en", "id"]);
+        assert.ok(
+          art.category === "Blog" || art.category === "Jurnal Proyek",
+          `Invalid category for ${art.slug}`,
+        );
+      }
     }
   });
 
-  it("parses all 7 articles with TOC, rich blocks, and verified local images", async () => {
-    for (const slug of EXPECTED_SLUGS) {
-      const article = await repo.getArticleBySlug(slug);
-      assert.ok(article, `Failed to load ${slug}`);
-      assert.ok(article.body.length > 100, `Body too short for ${slug}`);
-      assert.ok(article.toc.length > 0, `Expected non-empty TOC for ${slug}`);
+  it("parses all 7 articles in both EN and ID with TOC, rich blocks, and verified local images", async () => {
+    for (const locale of ["en", "id"] as const) {
+      for (const slug of EXPECTED_SLUGS) {
+        const article = await repo.getArticleBySlug(slug, { locale });
+        assert.ok(article, `Failed to load ${slug} (${locale})`);
+        assert.equal(article.contentLocale, locale);
+        assert.ok(article.body.length > 100, `Body too short for ${slug} (${locale})`);
+        assert.ok(article.toc.length > 0, `Expected non-empty TOC for ${slug} (${locale})`);
 
-      const blocks = parseMarkdownBlocks(article.body);
-      assert.ok(blocks.length > 0);
+        const blocks = parseMarkdownBlocks(article.body);
+        assert.ok(blocks.length > 0);
 
-      for (const block of blocks) {
-        if (block.type === "local_image" && block.src.startsWith("/")) {
-          assert.ok(
-            fs.existsSync(path.join(process.cwd(), "public", block.src)),
-            `Referenced image missing: ${block.src} in ${slug}`,
-          );
+        for (const block of blocks) {
+          if (block.type === "local_image" && block.src.startsWith("/")) {
+            assert.ok(
+              fs.existsSync(path.join(process.cwd(), "public", block.src)),
+              `Referenced image missing: ${block.src} in ${slug} (${locale})`,
+            );
+          }
         }
       }
     }
 
-    // Spot check specific rich features from real Notion articles
-    const gitArticle = await repo.getArticleBySlug("mengenal-git-dan-github");
-    assert.ok(gitArticle);
-    const gitBlocks = parseMarkdownBlocks(gitArticle.body);
-    assert.equal(
-      gitBlocks.filter((b) => b.type === "callout").length,
-      2,
-      "Expected 2 callouts in mengenal-git-dan-github",
-    );
-    assert.equal(
-      gitBlocks.filter((b) => b.type === "code").length,
-      2,
-      "Expected 2 code blocks in mengenal-git-dan-github",
-    );
+    // Spot check specific rich features from real articles in both locales
+    for (const locale of ["en", "id"] as const) {
+      const gitArticle = await repo.getArticleBySlug("mengenal-git-dan-github", { locale });
+      assert.ok(gitArticle);
+      const gitBlocks = parseMarkdownBlocks(gitArticle.body);
+      assert.equal(
+        gitBlocks.filter((b) => b.type === "callout").length,
+        2,
+        `Expected 2 callouts in mengenal-git-dan-github (${locale})`,
+      );
+      assert.equal(
+        gitBlocks.filter((b) => b.type === "code").length,
+        2,
+        `Expected 2 code blocks in mengenal-git-dan-github (${locale})`,
+      );
+    }
 
     const btsArticle = await repo.getArticleBySlug(
       "behind-the-scene-hirahmat-dev",
+      { locale: "id" },
     );
     assert.ok(btsArticle);
     const inlineWithParens = parseInlineMarkdown(
@@ -149,10 +162,15 @@ describe("ContentRepository & 7 exported MDX articles", () => {
       "https://github.com/HiRahmatDev/hirahmat.dev/blob/main/app/(main)/components/NotionRenderer/index.tsx",
     );
 
-    const next16 = await repo.getArticleBySlug("nextjs-v16-sudah-rilis-gan");
-    assert.ok(next16);
-    assert.equal(next16.toc[0]?.title, "Ringkasan Pembaruan Next.js v16");
-    assert.equal(next16.toc[0]?.children.length, 2);
+    const next16Id = await repo.getArticleBySlug("nextjs-v16-sudah-rilis-gan", { locale: "id" });
+    assert.ok(next16Id);
+    assert.equal(next16Id.toc[0]?.title, "Ringkasan Pembaruan Next.js v16");
+    assert.equal(next16Id.toc[0]?.children.length, 2);
+
+    const next16En = await repo.getArticleBySlug("nextjs-v16-sudah-rilis-gan", { locale: "en" });
+    assert.ok(next16En);
+    assert.equal(next16En.toc[0]?.title, "Next.js v16 Release Summary");
+    assert.equal(next16En.toc[0]?.children.length, 2);
   });
 
   it("round-trips frontmatter serialization cleanly and blocks unsafe links", () => {
@@ -517,6 +535,86 @@ describe("H1: save never unpublishes; unpublish is explicit", () => {
   it("publish sets published with a date", () => {
     const res = resolveArticleStatus("publish", undefined, "", "2026-12-05");
     assert.deepEqual(res, { status: "published", publishedOn: "2026-12-05" });
+  });
+
+  it("validates bilingual EN/ID article saves and parses localized filenames", () => {
+    assert.deepEqual(parseArticleFilename("hello-world.mdx"), {
+      slug: "hello-world",
+      locale: "id",
+    });
+    assert.deepEqual(parseArticleFilename("hello-world.en.mdx"), {
+      slug: "hello-world",
+      locale: "en",
+    });
+    assert.equal(parseArticleFilename("hello-world.fr.mdx"), null);
+    assert.equal(getArticleRepoPath("hello-world", "en"), "content/articles/hello-world.en.mdx");
+    assert.equal(getArticleRepoPath("hello-world", "id"), "content/articles/hello-world.mdx");
+
+    // Creating with EN only skips empty ID cleanly
+    const enOnly = validateLocalizedArticleSaveInput(
+      "bilingual-smoke",
+      {
+        category: "Blog",
+        cover: "",
+        publishedOn: "2026-12-19",
+        action: "save",
+        create: true,
+        locales: {
+          en: { title: "English Title", desc: "EN desc", coverAlt: "", body: "EN body" },
+          id: { title: "", desc: "", coverAlt: "", body: "" },
+        },
+      },
+      {},
+    );
+    assert.equal(enOnly.ok, true);
+    if (enOnly.ok) {
+      assert.equal(enOnly.data.locales.length, 1);
+      assert.equal(enOnly.data.locales[0]?.locale, "en");
+      assert.equal(enOnly.data.locales[0]?.create, true);
+    }
+
+    // Creating with both EN and ID writes both with shared status/category
+    const both = validateLocalizedArticleSaveInput(
+      "bilingual-smoke",
+      {
+        category: "Jurnal Proyek",
+        cover: "/images/mimo.jpg",
+        publishedOn: "2026-12-19",
+        action: "publish",
+        create: true,
+        locales: {
+          en: { title: "English Title", desc: "EN desc", coverAlt: "EN alt", body: "EN body" },
+          id: { title: "Judul Indonesia", desc: "ID desc", coverAlt: "ID alt", body: "ID body" },
+        },
+      },
+      {},
+    );
+    assert.equal(both.ok, true);
+    if (both.ok) {
+      assert.equal(both.data.locales.length, 2);
+      assert.equal(both.data.locales[0]?.frontmatter.status, "published");
+      assert.equal(both.data.locales[1]?.frontmatter.status, "published");
+      assert.equal(both.data.locales[0]?.frontmatter.category, "Jurnal Proyek");
+      assert.equal(both.data.locales[1]?.frontmatter.category, "Jurnal Proyek");
+    }
+
+    // Body without title in a locale is rejected
+    const missingTitle = validateLocalizedArticleSaveInput(
+      "bilingual-smoke",
+      {
+        category: "Blog",
+        cover: "",
+        publishedOn: "",
+        action: "save",
+        create: true,
+        locales: {
+          en: { title: "English Title", desc: "", coverAlt: "", body: "EN body" },
+          id: { title: "", desc: "", coverAlt: "", body: "Isi tanpa judul" },
+        },
+      },
+      {},
+    );
+    assert.equal(missingTitle.ok, false);
   });
 });
 

@@ -1,5 +1,6 @@
 import type {
   Article,
+  ArticleLocale,
   ArticleSummary,
   ListArticlesOptions,
   Project,
@@ -17,7 +18,7 @@ export interface ContentRepository {
   listArticles(options?: ListArticlesOptions): Promise<ArticleSummary[]>;
   getArticleBySlug(
     slug: string,
-    options?: { includeDrafts?: boolean },
+    options?: { includeDrafts?: boolean; locale?: ArticleLocale },
   ): Promise<Article | null>;
   listProjects(): Promise<Project[]>;
   getResume(): Promise<ResumeData>;

@@ -1,0 +1,101 @@
+---
+slug: "trunk-based-development-solo-dev"
+title: "Solo Developers Don't Need Gitflow"
+desc: "Why **`develop`** and **`release`** branches actually slow solo developers down — the story of my switch to a simpler, automated workflow."
+cover: "/images/screenshot-git-graph-with-annotation.png"
+coverAlt: "Annotated screenshot of a clean linear Git graph"
+category: "Blog"
+status: "published"
+publishedOn: "2025-11-22"
+updatedOn: "2026-02-17T04:47:00.000Z"
+---
+Sometimes I catch myself thinking, "Am I actually building a feature right now, or just doing file administration?"
+
+Ever felt the same way? You only wanted to add one tiny button to the About page, yet the process stretches on forever. Anyone who's used Gitflow will probably relate.
+
+First you spin up a new branch with a proper name (`feature/add-button-about-me`), write a tiny bit of code, commit, switch back to `develop`, merge, resolve a merge conflict if one pops up (even though you're literally the only developer on the repo 🤕), and then merge *again* into `main` just to release.
+
+Exhausting, right?
+
+<LocalImage src="/images/meme-git-conflict.png" alt="Spider-Man pointing meme representing a Git merge conflict with yourself" maxWidth="408px" />
+
+As developers, it's easy to get trapped by "Best Practice" dogma. Especially when you've just learned a new best practice, you naturally want to apply it everywhere — which makes sense when you're trying to internalize it. Gitflow was like that for me. When I first learned it, I thought it was the one true path to shipping software 😅. That colorful, weaving Git graph looked like train tracks and felt super impressive — like having a shiny new toy, haha.
+
+"If you don't use Gitflow, your codebase is going to turn into a mess," a little voice in my head kept insisting.
+
+Recently, though, I stopped to rethink it. Does a structure that heavy really make sense for [**hirahmat.dev**](http://hirahmat.dev/), a project I work on completely alone? Do I genuinely need the bureaucracy of a `release/0.1.0` branch when I'm the only person deciding when to ship?
+
+In the end, I overhauled how I manage code on this site. Goodbye Gitflow, hello **Trunk-Based Development**.
+
+## The "Best Practice" Trap That Isn't Always *Best*
+
+Before this, I was a faithful Gitflow follower. I first picked it up at [**Kulina**](https://kulina.id/), where I still work today. My workflow was textbook Gitflow — both for team projects and personal side projects. It looked professional and neat on paper. On a solo project, though, it mostly just created friction.
+
+It happened all the time: I'd be coding away on a feature branch when another idea popped into my head. Before I knew it, I had written code for feature B inside `feature/A`. Then came commit time — stash, switch branches, pop stash… tedious.
+
+And then there's deployment — keep in mind, this pain is specifically about small, solo projects using Gitflow.
+
+In Gitflow, merging `develop` into `main` feels like a ceremony, which made me reluctant to ship small updates. I'd let changes pile up so I could release them all at once instead of going through that long ritual.
+
+The downside? When a release finally went out and something broke, tracking down the bug was painful because too many changes shipped together.
+
+For large teams with dozens of engineers, Gitflow can be a lifesaver. It keeps Developer A from stepping on Developer B's toes. For a solo developer, though? It's like driving a semi-truck just to pick up a jug of water from the corner store. Sure, it works — but why? 😌
+
+## Back to Simplicity: Trunk-Based Development
+
+After reading around, I came across Trunk-Based Development (TBD). Its philosophy is refreshingly zen.
+
+There is only one source of truth: the `main` branch.
+
+<LocalImage src="/images/gitflow-vs-trunk-based.png" alt="Comparison diagram between Gitflow and Trunk-Based Development" maxWidth="360px" />
+
+That's it. No `develop` branch holding half-finished code, and no `release` branch just to add extra merge steps.
+
+My development workflow for this website is now dead simple:
+
+1. Have an idea? Start coding right away — directly on `main`, or on a short-lived branch that only lives for a few hours before being squash-merged into `main`.
+2. Done coding? Commit and push.
+3. Finished.
+
+You might be thinking, *"Wait, isn't that dangerous? If you push straight to `main` with a bug, won't the live site break?"*
+
+That's the interesting part. Because it feels "dangerous," it pushes you to be more disciplined. And the solution isn't adding branch bureaucracy — it's **Automation**.
+
+## Enter GitHub Actions
+
+Since this is a personal project that I maintain solo, there's no point opening pull requests just to ask *myself* for a code review 😅 before deploying.
+
+Instead, I lean on CI/CD (*Continuous Integration / Continuous Deployment*) via GitHub Actions.
+
+I adjusted my Vercel settings (where this site is hosted):
+
+First, pushing to `main` must **not** trigger a production deploy. That matters because it lets me push work-in-progress commits to `main` freely as a cloud backup — if I'm mid-feature and my kid calls for me, I can just push and step away without worrying.
+
+Second, releases are intentional. I use Git tags. When I'm confident a set of changes is ready to go live, I simply run:
+
+```powershell
+git tag v0.12.0
+git push origin v0.12.0
+```
+
+Third, GitHub Actions handles the rest. It checks out the code, installs dependencies with `pnpm`, and builds the app. If even a tiny build error slips through, the workflow fails and stops immediately — keeping the live site safe.
+
+<LocalImage src="/images/screenshot-github-actions.png" alt="Screenshot of GitHub commit history and GitHub Actions workflow status" />
+
+If everything passes cleanly, it deploys the production build straight to Vercel.
+
+All I have to do is sit back and watch.
+
+## Tools Should Help You, Not Slow You Down
+
+This switch completely changed my rhythm. The time I used to spend juggling branches and untangling self-inflicted merge conflicts now goes back into actually building features and refining the design.
+
+My Git history is clean and linear too — genuinely satisfying to look at. No more tangled spaghetti of branches.
+
+<LocalImage src="/images/screenshot-git-graph-with-annotation.png" alt="Annotated screenshot of a clean linear Git graph" />
+
+The biggest lesson wasn't really about Git mechanics. It was having the courage to **question defaults**. Not every "best practice" fits every context.
+
+If you're a solo developer who feels weighed down by your own workflow, take a step back and re-evaluate it. You might just be copying an industry standard without asking whether it actually serves you.
+
+Sometimes the simplest approach really is the most effective one — and for me right now, simplicity is the key to staying productive.

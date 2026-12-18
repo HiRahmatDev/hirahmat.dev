@@ -1,3 +1,5 @@
+export type ArticleLocale = "en" | "id";
+
 export type ArticleCategory = "Blog" | "Jurnal Proyek";
 
 export type ArticleFilterCategory = "All" | ArticleCategory;
@@ -19,6 +21,8 @@ export interface ArticleFrontmatter {
 export interface ArticleSummary extends ArticleFrontmatter {
   plainTitle: string;
   plainDesc: string;
+  contentLocale: ArticleLocale;
+  availableLocales: ArticleLocale[];
 }
 
 export interface TOCItem {
@@ -97,4 +101,5 @@ export interface ListArticlesOptions {
   category?: ArticleFilterCategory;
   includeDrafts?: boolean;
   limit?: number;
+  locale?: ArticleLocale;
 }

@@ -27,11 +27,6 @@ export function ArticlesPageView({
             <p className="text-base sm:text-lg text-gray-600 max-w-[60ch]">
               {dict.desc}
             </p>
-            {dict.languageNote ? (
-              <p className="pt-1 font-mono text-xs text-text-gray">
-                {dict.languageNote}
-              </p>
-            ) : null}
           </div>
 
           <div className="space-y-8">

@@ -45,7 +45,9 @@ export function ArticleCard({ article }: ArticleCardProps) {
             <span className="text-xs font-medium px-2 py-1 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
               {getCategoryLabel(article.category, locale)}
             </span>
-            {dict.languageTag ? (
+            {dict.languageTag &&
+            locale === "en" &&
+            article.contentLocale === "id" ? (
               <span className="text-xs font-mono px-2 py-1 rounded-full bg-zinc-50 text-zinc-500 border border-zinc-200/80">
                 {dict.languageTag}
               </span>

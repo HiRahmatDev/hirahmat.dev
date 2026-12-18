@@ -1851,15 +1851,17 @@ async function cmdCleanup(flags, multi) {
     if (!SLUG_PATTERN.test(slug) || !slug.startsWith(SMOKE_PREFIX)) {
       fail(`Refusing to delete article without "${SMOKE_PREFIX}" prefix: ${slug}`);
     }
-    const mdxPath = resolveInsideDir(
-      path.join(repoRoot, "content", "articles"),
-      `${slug}.mdx`,
-      "Delete article",
-    );
-    if (isGitTracked(repoRoot, mdxPath)) {
-      fail(`Refusing to delete git-tracked article: ${slug}`);
+    for (const filename of [`${slug}.mdx`, `${slug}.en.mdx`]) {
+      const mdxPath = resolveInsideDir(
+        path.join(repoRoot, "content", "articles"),
+        filename,
+        "Delete article",
+      );
+      if (isGitTracked(repoRoot, mdxPath)) {
+        fail(`Refusing to delete git-tracked article: ${filename}`);
+      }
+      articlesToDelete.push({ slug, mdxPath });
     }
-    articlesToDelete.push({ slug, mdxPath });
   }
 
   const mediaToDelete = [];
