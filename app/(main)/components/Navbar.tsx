@@ -120,7 +120,7 @@ export function Navbar() {
 
   return (
     <>
-      <nav role="navigation" ref={navbarRef} className="relative z-10">
+      <nav role="navigation" ref={navbarRef} className="relative z-10 print:hidden">
         <div className="container-wider py-2 flex gap-3 justify-between items-center align-center">
           <Logo />
           <div className="hidden md:flex gap-8 items-center h-fit">
@@ -130,7 +130,7 @@ export function Navbar() {
         </div>
       </nav>
       {navState !== "navbar-static" && (
-        <div className={navState + " z-20"}>
+        <div className={navState + " z-20 print:hidden"}>
           <div className="container-wider py-2 flex gap-3 justify-between items-center">
             <Logo />
             <div className="hidden md:flex gap-8 items-center h-fit">
@@ -173,6 +173,12 @@ function Links() {
       href: "/labs",
       icon: FlaskConical,
       label: "Labs",
+    },
+    {
+      key: "resume",
+      href: "/resume",
+      icon: null,
+      label: "Resume",
     },
   ];
 

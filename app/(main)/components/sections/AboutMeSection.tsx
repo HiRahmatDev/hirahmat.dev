@@ -1,13 +1,11 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 
 import { GreenText } from "../GreenText";
 import { gsap, useGSAP } from "@/app/lib/gsap";
 import { takeOverReveal } from "@/app/lib/reveal";
-
-const CV_DOWNLOAD_URL =
-  "https://drive.usercontent.google.com/u/0/uc?id=1MvSPb6mB1oKSev2R-l9FDJ4F61M3Ijw0&export=download";
 
 const VIDEO_CONTEST_URL = "https://youtu.be/LhPnxK-lPE8?si=2w-MaGbgcO6sfg7L";
 
@@ -147,13 +145,12 @@ export function AboutMeSection() {
           </dl>
 
           <div className="about-reveal-lead reveal-on-scroll pt-1">
-            <a
-              href={CV_DOWNLOAD_URL}
-              rel="noopener noreferrer"
+            <Link
+              href="/resume"
               className="text-lg/[24px] tracking-[-0.7px] font-mono font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
             >
               <u>Unduh CV</u> ↗
-            </a>
+            </Link>
           </div>
         </div>
 

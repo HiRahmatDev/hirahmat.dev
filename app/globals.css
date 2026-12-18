@@ -86,6 +86,7 @@
 
 @import "./styles/utilities.css";
 @import "./styles/components.css";
+@import "./styles/resume-print.css";
 
 body {
   background: var(--background);

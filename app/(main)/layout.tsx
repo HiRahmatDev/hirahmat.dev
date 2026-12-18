@@ -14,7 +14,7 @@ export default function MainLayout({
     <>
       <Navbar />
       <main role="main">{children}</main>
-      <footer role="contentinfo">
+      <footer role="contentinfo" className="print:hidden">
         <FooterCopyrights />
       </footer>
       <Activity>
