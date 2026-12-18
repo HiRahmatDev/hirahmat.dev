@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Site-wide English-primary (`/`) and Indonesian-prefixed (`/id/...`) localization with dedicated `<html lang>`, `hreflang` alternates, localized sitemap, canonical `/en/*` redirects, and `hirahmat_locale` preference cookie routing
+- Compact EN/ID toggle in the desktop and mobile Navbar preserving the active route and query string
+- Calm language labels (`Indonesian` / `Written in Indonesian`) for Indonesian articles viewed on English routes
+- Expanded `verify-hirahmat-dev` verification skill and feature map to cover the public site and i18n flows
+
 ## [0.22.1] - 2026-12-18
 
 ### Fixed
