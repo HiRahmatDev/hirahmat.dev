@@ -26,6 +26,13 @@ html:has(.studio-root) {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Reserve stable scrollbar gutter on dynamic vertical scroll panes inside Studio */
+.studio-root .overflow-y-auto,
+.studio-dialog-popup .overflow-y-auto,
+.studio-drawer-popup .overflow-y-auto {
+  scrollbar-gutter: stable;
+}
+
 .studio-root button,
 .studio-root a,
 .studio-root [role="button"],
