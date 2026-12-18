@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import { CTAButton } from "../../CTAButton";
 import { DynamicHeroImage } from "./DynamicHeroImage";
@@ -35,8 +37,19 @@ export function HeroSection() {
             Orchestrator.
           </p>
         </div>
-        <div>
+        <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-3">
           <CTAButton />
+          <Link
+            href="/resume"
+            className="group inline-flex items-center font-mono text-sm font-medium tracking-[-0.4px] text-text-gray hover:text-text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          >
+            <span className="inline-flex items-center gap-1 group-animate-hover">
+              <span className="underline underline-offset-4 decoration-black/25 group-hover:decoration-accent">
+                Lihat Resume
+              </span>
+              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+            </span>
+          </Link>
         </div>
       </div>
       <div className="shrink-0">
