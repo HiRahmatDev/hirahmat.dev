@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Public bilingual `/resume` page (ID/EN) backed by `content/resume.json` with a clean single-column ATS layout and A4 `@media print` PDF export
+- `SmartContactPopover` (`@base-ui/react` + `sonner`) unified across Hero, Navbar, and `ContactCTASection` with WhatsApp (`Respons tercepat`), 1-click Copy Email, Email, and LinkedIn actions
+- Thin server redirect route `GET /api/contact/whatsapp` (`307`, `no-store`) so the WhatsApp number stays out of static HTML and client bundles
+- Quiet `Lihat Resume ↗` link in Hero and `Resume` link in Navbar
+
+### Changed
+
+- Updated Hero subtitle and site metadata to highlight AI Orchestrator positioning while keeping the `Hi · Rahmat · Dev` green highlight callback
+- Refreshed `AboutMeSection` to an editorial sticky 2-column layout with 4 journey nodes and updated `NERA` copy, pointing `Unduh CV ↗` to `/resume`
+- Updated `<CTAButton />` icon to `MessageSquare` and mobile label to `Hubungi Saya`
+
 ## [0.21.2] - 2026-12-14
 
 ### Added
