@@ -98,7 +98,9 @@ export function SelectedBlogsList({
                   <p className="text-sm/normal text-gray-500 line-clamp-2">
                     <InlineMarkdown text={blog.desc} />
                   </p>
-                  {languageTag ? (
+                  {languageTag &&
+                  locale === "en" &&
+                  blog.contentLocale === "id" ? (
                     <p className="pt-1 font-mono text-xs text-zinc-500">
                       {languageTag}
                     </p>

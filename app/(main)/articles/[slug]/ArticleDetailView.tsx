@@ -32,13 +32,16 @@ export async function ArticleDetailView({
   "use cache";
   cacheLife("hours");
 
-  const article = await contentRepo.getArticleBySlug(slug);
+  const article = await contentRepo.getArticleBySlug(slug, { locale });
 
   if (!article) {
     notFound();
   }
 
   const dict = getDictionary(locale).articles;
+  const showLanguageNote = Boolean(
+    dict.languageNote && locale === "en" && article.contentLocale === "id",
+  );
   const toc = article.toc;
   const isTocEmpty = toc.length === 0;
   // Content starts together with the last header element, like the old GSAP "-=0.6".
@@ -50,7 +53,7 @@ export async function ArticleDetailView({
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] container-wider px-0 overflow-x-clip">
-        <article lang="id">
+        <article lang={article.contentLocale}>
           <header className="pt-2 space-y-6 mb-8 md:mb-10">
             <div className={"container" + (isTocEmpty ? "" : " mx-0")}>
               <Link
@@ -90,7 +93,7 @@ export async function ArticleDetailView({
                   >
                     {getCategoryLabel(article.category, locale)}
                   </span>
-                  {dict.languageNote ? (
+                  {showLanguageNote ? (
                     <>
                       <span
                         style={revealOrder(4)}

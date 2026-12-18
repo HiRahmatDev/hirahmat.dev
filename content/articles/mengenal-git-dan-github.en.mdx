@@ -1,0 +1,124 @@
+---
+slug: "mengenal-git-dan-github"
+title: "Getting Started with Git and GitHub: *Version Control*, *Commit*, and *Push* Basics"
+desc: "A beginner's guide to Git. Learn the basics of *version control*, how to write a *commit message*, install Git, and *push* your project to GitHub."
+cover: "/images/mengenal-git.png"
+coverAlt: "3D illustration of a laptop with a Windows icon and Git interface elements like branch diagrams, checklists, and a progress bar, depicting installing and using Git on Windows."
+category: "Blog"
+status: "published"
+publishedOn: "2025-10-29"
+updatedOn: "2026-12-14T03:48:55.146Z"
+---
+I wrote this post especially for a friend who wants to learn how to build websites from scratch — though anyone getting started is welcome to read along. After reading my first blog post, he asked, "Any plans to start a class or something, Mat?"
+
+I've actually thought about adding courses to this site, but to test the waters first, I figured I'd start with blog posts. Much more relaxed that way, right?
+
+Let's start with Git.
+
+Quick heads-up: everything here comes straight from what I remember and actually use day to day, without copying textbook definitions. The goal is to keep it flowing naturally and also test how well I really understand the tools I've been using as a Frontend Developer.
+
+Some explanations might be simplified or incomplete, so I still recommend cross-checking with other resources — like the [official Git website](https://git-scm.com/), or if you prefer Indonesian, [Tutorial Belajar Git untuk Pemula | www.petanikode.com.](https://www.petanikode.com/tutorial/git/)
+
+Alright, let's dive in.
+
+# What is Git?
+
+Git is a tool for saving multiple versions of one or more files, each tagged with a **short note**. That note acts as a marker: "this file changed, here's where, and here's why." In Git, that note is called a ==*commit message*== ✍️.
+
+<Callout icon="💡" color="yellow_background">
+**Important Note**
+
+A ***commit message*** is a brief description explaining the changes you made in a *commit*.
+
+You're free to write whatever describes your change best. That said, there's a widely used convention called [**Conventional Commits ↗**](https://www.conventionalcommits.org/id/v1.0.0/#spesifikasi) that helps keep commit history clean and consistent.
+
+It's not mandatory, but it's strongly recommended — especially when working on a team or a larger project.
+</Callout>
+
+# How to Install Git on Windows
+
+Let's jump straight into installing it so you can practice right away.
+
+If you already have Git installed, feel free to skip this step.
+
+To check whether Git is installed on your Windows machine, open a terminal (Command Prompt, or PowerShell which I recommend) and run:
+
+```powershell
+git --version
+```
+
+If you see output like this:
+
+```powershell
+git version 2.51.0.windows.1
+```
+
+Then Git is already installed on your computer.
+
+If not, head over to the official [Download Git](https://git-scm.com/install/windows) page and click **“Click here to download”**.
+
+<LocalImage src="/images/screenshot-download-git-page.png" alt="Screenshot of the official Git for Windows download page." />
+
+Once downloaded, double-click the installer to run it. You can install it like any regular Windows app — just click *Next*, *Next*, *Next* until it finishes.
+
+Or if you'd like to follow my recommended setup, click *Next* until you reach this wizard screen and match the options below:
+
+<LocalImage src="/images/screenshot-git-setup-select-components.png" alt="Screenshot of the Select Components step in Git Setup." maxWidth="408px" />
+
+Click *Next* until you see this screen:
+
+<LocalImage src="/images/screenshot-git-setup-config-line-ending.png" alt="Screenshot of the Configure Line Ending Conversions step in Git Setup." maxWidth="408px" />
+
+Click *Next* again until the installation starts and wait for it to finish:
+
+<LocalImage src="/images/screenshot-git-setup-installing.png" alt="Screenshot of the Installing progress step in Git Setup." maxWidth="408px" />
+
+Finally, uncheck all boxes and click **“Finish”**:
+
+<LocalImage src="/images/screenshot-git-setup-completing.png" alt="Screenshot of the Completing step in Git Setup." maxWidth="408px" />
+
+<Muted>*Honestly, I was a bit surprised — I tried installing Git for Windows v2.51.2 myself and there are quite a few new options since the last time I ran the installer.*</Muted>
+
+Once installed, check again in PowerShell with `git --version`. If it still doesn't show up, close and reopen PowerShell and run the command again.
+
+<LocalImage src="/images/screenshot-terminal-powershell-cek-versi-git.png" alt="Screenshot of PowerShell terminal checking the installed Git version." maxWidth="320px" />
+
+Congrats! Git is now installed on your Windows machine.
+
+Now let's make our first commit.
+
+For this, I'll share the workflow I personally use across almost every project: using Git right inside Visual Studio Code (VS Code).
+
+# Setting Up Visual Studio Code
+
+Go ahead and open Visual Studio Code.
+
+<Callout icon="⚠️" color="yellow_background">
+**Heads up!**
+
+People often mix up Visual Studio and Visual Studio Code. This tutorial uses **Visual Studio Code**, not Visual Studio. They're completely different tools.
+</Callout>
+
+If you haven't installed it yet, grab it [right here](https://code.visualstudio.com/download). Download and install it as usual — click *Accept*, then *Next*, *Next*, *Next*.
+
+When you open VS Code for the first time, it looks roughly like this:
+
+<LocalImage src="/images/screenshot-first-time-open-vscode.png" alt="Screenshot of Visual Studio Code opened for the first time" />
+
+Click **Open Folder**, then create a new folder anywhere easy to find — for example on your **Desktop**. Right-click → **New** → **Folder** (or press `CTRL`+`Shift`+`N`):
+
+<LocalImage src="/images/screenshot-vscode-open-folder.png" alt="Screenshot of opening a folder in Visual Studio Code" />
+
+Name the folder anything you like, such as `belajar-git`, click it once, and choose **Select Folder**:
+
+<LocalImage src="/images/screenshot-vscode-select-folder.png" alt="Screenshot of selecting the new folder in Visual Studio Code" maxWidth="480px" />
+
+If a dialog pops up asking whether you trust the folder, select **“Yes, I trust the authors”**.
+
+<LocalImage src="/images/screenshot-vscode-pop-up-dialog-trust-the-authors.png" alt="Screenshot of the Visual Studio Code trust authors dialog" maxWidth="408px" />
+
+After opening the folder, VS Code should look like this:
+
+<LocalImage src="/images/screenshot-vscode-after-open-folder.png" alt="Screenshot of Visual Studio Code after opening the folder" />
+
+<Muted>*To be continued…*</Muted>

@@ -1,0 +1,64 @@
+---
+slug: "murajaah-at-taisir-ketika-nextjs-bertemu-mushaf"
+title: "Murajaah At-Taisir — When Next.js Meets the Mushaf"
+desc: "An experiment with Next.js 16, SWR, and Tailwind CSS to create a lightweight, randomized Qur'an revision experience inspired by Ustadz Adi Hidayat's At-Taisir method."
+cover: "/images/murajaah-at-taisir.png"
+coverAlt: "Screenshot of the Murajaah at-Taisir web app on HiRahmat.Dev"
+category: "Blog"
+status: "published"
+publishedOn: "2025-11-05"
+updatedOn: "2026-12-18T06:01:07.287Z"
+---
+# Why Build This App?
+
+I built this project after realizing that memorizing the Qur'an isn't just about learning new verses — it's equally about **keeping what you've memorized alive**. Often, the hardest part isn't adding new passages, it's holding on to the ones you already know. That's always been the toughest part for me.
+
+I was inspired by the **At-Taisir method** introduced by Ustadz Adi Hidayat. What makes this approach interesting is that it trains memory not only through recitation and verse order, but also through **visual placement on the mushaf** — whether a verse sits on the left or right, top or bottom, and which page it belongs to. Anchoring memorization in visual space rather than sound alone felt genuinely unique to me.
+
+I had bought Ustadz Adi Hidayat's *Murajaah At-Taisir* book. It's a great book, though I felt one thing was missing: the verses that were supposed to be hidden were still slightly visible on the page, which took away some of the challenge.
+
+<LocalImage src="/images/cover-buku-at-taisir.png" alt="Photo of the cover of the Murajaah At-Taisir 30 Hari Hafal Alquran book." />
+
+<LocalImage src="/images/isi-buku-at-taisir.png" alt="Photo of the inside pages of the Murajaah At-Taisir 30 Hari Hafal Alquran book." />
+
+That got me thinking — I'm a Frontend Developer and I build web apps, so why not build an interactive murajaah app myself?
+
+# The Murajaah At-Taisir App
+
+From that idea, I put together a small web app called **Murajaah At-Taisir**.
+
+<LocalImage src="/images/screenshot-murajaah-at-taisir-app-page.png" alt="Screenshot of the Murajaah at-Taisir app page on HiRahmat.Dev" />
+
+The concept is simple: the app picks a **random verse from the Qur'an** and displays it in a layout that mirrors **its actual position on the mushaf**, following the At-Taisir method. Just like the book, it isn't meant for memorizing new passages — it's built specifically for **murajaah** (revision).
+
+## How to Use It
+
+You only need to fill in three fields — pick a surah, set the starting verse, and choose the ending verse for the range you want to review.
+
+Then hit **“Mulai Murajaah”**, and the app will display a **random verse** within that range.
+
+<LocalImage src="/images/screenshot-input-di-halaman-aplikasi-murjaah-at-taisir.png" alt="Screenshot of the input form on the Murajaah at-Taisir app page." maxWidth="408px" />
+
+The panel on the right is styled to resemble a **mushaf page**, with every other verse hidden except the prompt verse.
+
+The idea is to keep each verse's position familiar, as if you were opening the same physical mushaf — just on a screen.
+
+# Closing Thoughts
+
+I wanted the app to feel **informal and welcoming**, so anyone trying to maintain their memorization — even if they sometimes feel hesitant or self-conscious — can revise at ease. I kept the interface as minimal as possible, with very few buttons, ready to use anytime without needing to feel "fully prepared to study."
+
+Verse data is fetched from the [**AlQuran.cloud API**](https://alquran.cloud/api) — a clean, open-source REST API providing the full Qur'an text.
+
+Everything is intentionally lightweight, with no heavy backend, because the focus isn't on feature count — it's on a calm, accessible experience.
+
+The project is still far from finished, yet for me personally, it already does what I need.
+
+Out of all my coding experiments and side projects, **this one feels closest to home**.
+
+Sometimes I open it not to test a bug or tweak the UI, but to actually do my own murajaah.
+
+And honestly, that alone is reason enough for why I built it.
+
+I'll keep refining it over time to make the experience even smoother.
+
+🔗 Try the app here: [**hirahmat.dev/lab/murajaah-at-taisir**](https://hirahmat.dev/lab/murajaah-at-taisir)

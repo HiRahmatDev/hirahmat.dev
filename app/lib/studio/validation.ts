@@ -6,6 +6,7 @@ import { isSafeArticleCover } from "@/app/lib/studio/preview";
 import type {
   ArticleCategory,
   ArticleFrontmatter,
+  ArticleLocale,
   ArticleStatus,
   Project,
   ResumeData,
@@ -344,6 +345,153 @@ export function validateArticleSaveInput(
       action,
       create,
       sha,
+    },
+  };
+}
+
+export interface ValidatedLocaleArticleSave {
+  locale: ArticleLocale;
+  frontmatter: ArticleFrontmatter;
+  body: string;
+  create: boolean;
+  sha?: string;
+}
+
+export interface ValidatedLocalizedArticleSaveInput {
+  locales: ValidatedLocaleArticleSave[];
+  action: ArticleSaveAction;
+}
+
+export function validateLocalizedArticleSaveInput(
+  slug: string,
+  raw: unknown,
+  existingByLocale: Partial<Record<ArticleLocale, ExistingArticleState & { sha?: string }>>,
+):
+  | { ok: true; data: ValidatedLocalizedArticleSaveInput }
+  | { ok: false; error: string } {
+  const slugCheck = validateArticleSlug(slug);
+  if (!slugCheck.ok) {
+    return { ok: false, error: slugCheck.error || "Invalid slug" };
+  }
+
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Invalid request body" };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const localesRaw = obj.locales;
+  if (!localesRaw || typeof localesRaw !== "object" || Array.isArray(localesRaw)) {
+    return { ok: false, error: "Missing locales payload" };
+  }
+
+  const cover = typeof obj.cover === "string" ? obj.cover.trim() : "";
+  const categoryRaw = typeof obj.category === "string" ? obj.category.trim() : "Blog";
+  const publishedOnRaw =
+    typeof obj.publishedOn === "string" ? obj.publishedOn.trim() : "";
+  const action: ArticleSaveAction =
+    obj.action === "publish"
+      ? "publish"
+      : obj.action === "unpublish"
+        ? "unpublish"
+        : "save";
+  const create = obj.create === true;
+
+  if (!isSafeArticleCover(cover)) {
+    return {
+      ok: false,
+      error: "Cover must be a local path under /images/ or /content/",
+    };
+  }
+  if (action === "unpublish" && create) {
+    return { ok: false, error: "A new article cannot be unpublished" };
+  }
+  if (categoryRaw !== "Blog" && categoryRaw !== "Jurnal Proyek") {
+    return { ok: false, error: 'Category must be "Blog" or "Jurnal Proyek"' };
+  }
+
+  const existingShared = existingByLocale.en ?? existingByLocale.id;
+  const nowIso = new Date().toISOString();
+  const todayDate = nowIso.slice(0, 10);
+  const { status, publishedOn } = resolveArticleStatus(
+    action,
+    existingShared,
+    publishedOnRaw,
+    todayDate,
+  );
+
+  const localesObj = localesRaw as Record<string, unknown>;
+  const validatedLocales: ValidatedLocaleArticleSave[] = [];
+
+  for (const locale of ["en", "id"] as const) {
+    const entry = localesObj[locale];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+
+    const locObj = entry as Record<string, unknown>;
+    const title = typeof locObj.title === "string" ? locObj.title.trim() : "";
+    const desc = typeof locObj.desc === "string" ? locObj.desc.trim() : "";
+    const coverAlt = typeof locObj.coverAlt === "string" ? locObj.coverAlt.trim() : "";
+    const body = typeof locObj.body === "string" ? locObj.body : "";
+    const sha =
+      typeof locObj.sha === "string" && locObj.sha.trim()
+        ? locObj.sha.trim()
+        : undefined;
+    const existsOnDisk = Boolean(existingByLocale[locale]);
+
+    const hasAnyContent = Boolean(title || desc || coverAlt || body.trim());
+    if (!existsOnDisk && !hasAnyContent) {
+      continue;
+    }
+
+    if (!title || title.length > 240) {
+      return {
+        ok: false,
+        error: `Title (${locale.toUpperCase()}) is required (max 240 characters)`,
+      };
+    }
+    if (desc.length > 600) {
+      return {
+        ok: false,
+        error: `Description (${locale.toUpperCase()}) exceeds 600 characters`,
+      };
+    }
+    if (body.length > MAX_ARTICLE_BODY_CHARS) {
+      return {
+        ok: false,
+        error: `Article body (${locale.toUpperCase()}) exceeds size limit`,
+      };
+    }
+
+    validatedLocales.push({
+      locale,
+      frontmatter: {
+        slug,
+        title,
+        desc,
+        cover,
+        coverAlt,
+        category: categoryRaw as ArticleCategory,
+        status,
+        publishedOn,
+        updatedOn: nowIso,
+      },
+      body,
+      create: !existsOnDisk,
+      sha: existsOnDisk ? sha : undefined,
+    });
+  }
+
+  if (validatedLocales.length === 0) {
+    return {
+      ok: false,
+      error: "Title is required in at least one language (EN or ID)",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      locales: validatedLocales,
+      action,
     },
   };
 }

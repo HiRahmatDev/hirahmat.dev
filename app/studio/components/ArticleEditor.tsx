@@ -28,9 +28,11 @@ import { extractTocFromMarkdown } from "@/app/lib/content/markdown";
 import type {
   Article,
   ArticleCategory,
+  ArticleLocale,
   ArticleStatus,
 } from "@/app/lib/content/types";
 import { formatDate } from "@/app/lib/dayjs";
+import { getCategoryLabel } from "@/app/lib/i18n/dictionary";
 import {
   isStudioSnapshotDirty,
   serializeStudioSnapshot,
@@ -80,10 +82,36 @@ interface SaveResultState {
   deployError?: string;
 }
 
+interface LocaleDraft {
+  title: string;
+  desc: string;
+  coverAlt: string;
+  body: string;
+}
+
+interface LocalizedApiEntry {
+  article: Article;
+  sha: string;
+}
+
+const EMPTY_LOCALE_DRAFT: LocaleDraft = {
+  title: "",
+  desc: "",
+  coverAlt: "",
+  body: "",
+};
+
 const CATEGORY_ITEMS: Record<ArticleCategory, string> = {
   Blog: "Blog",
   "Jurnal Proyek": "Jurnal Proyek",
 };
+
+function createEmptyDrafts(): Record<ArticleLocale, LocaleDraft> {
+  return {
+    en: { ...EMPTY_LOCALE_DRAFT },
+    id: { ...EMPTY_LOCALE_DRAFT },
+  };
+}
 
 export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const isNew = !initialSlug;
@@ -109,30 +137,27 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const [conflict, setConflict] = useState(false);
   const [saveResult, setSaveResult] = useState<SaveResultState | null>(null);
 
-  const [sha, setSha] = useState<string | undefined>(undefined);
+  const [activeLocale, setActiveLocale] = useState<ArticleLocale>("en");
+  const [shas, setShas] = useState<Partial<Record<ArticleLocale, string>>>({});
   const [slug, setSlug] = useState(initialSlug || "");
   const [slugEditedManually, setSlugEditedManually] = useState(!isNew);
-  const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
   const [category, setCategory] = useState<ArticleCategory>("Blog");
   const [status, setStatus] = useState<ArticleStatus>("draft");
   const [cover, setCover] = useState("");
-  const [coverAlt, setCoverAlt] = useState("");
   const [publishedOn, setPublishedOn] = useState(initialDateRef.current);
   const [updatedOn, setUpdatedOn] = useState("");
-  const [body, setBody] = useState("");
+  const [drafts, setDrafts] = useState<Record<ArticleLocale, LocaleDraft>>(
+    createEmptyDrafts,
+  );
 
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(() =>
     isNew
       ? serializeStudioSnapshot({
           slug: "",
-          title: "",
-          desc: "",
           category: "Blog",
           cover: "",
-          coverAlt: "",
           publishedOn: initialDateRef.current,
-          body: "",
+          drafts: createEmptyDrafts(),
         })
       : null,
   );
@@ -145,6 +170,19 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   );
   const [confirmUnpublishOpen, setConfirmUnpublishOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const activeDraft = drafts[activeLocale];
+  const title = activeDraft.title;
+  const desc = activeDraft.desc;
+  const coverAlt = activeDraft.coverAlt;
+  const body = activeDraft.body;
+
+  function updateActiveDraft(patch: Partial<LocaleDraft>) {
+    setDrafts((prev) => ({
+      ...prev,
+      [activeLocale]: { ...prev[activeLocale], ...patch },
+    }));
+  }
 
   // On phones, start with Metadata collapsed when editing an existing article so the canvas gets full height.
   useEffect(() => {
@@ -173,34 +211,68 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         const json = (await res.json()) as {
           article?: Article;
           sha?: string;
+          locales?: {
+            en: LocalizedApiEntry | null;
+            id: LocalizedApiEntry | null;
+          };
           error?: string;
         };
         if (!res.ok || !json.article) {
           throw new Error(json.error || "Article not found");
         }
         if (!active) return;
-        const a = json.article;
-        setSlug(a.slug);
-        setTitle(a.title);
-        setDesc(a.desc);
-        setCategory(a.category);
-        setStatus(a.status);
-        setCover(a.cover);
-        setCoverAlt(a.coverAlt);
-        setPublishedOn(a.publishedOn || "");
-        setUpdatedOn(a.updatedOn || "");
-        setBody(a.body);
-        setSha(json.sha);
+
+        const enEntry = json.locales?.en ?? null;
+        const idEntry = json.locales?.id ?? null;
+        const primary = enEntry?.article ?? idEntry?.article ?? json.article;
+
+        const loadedDrafts: Record<ArticleLocale, LocaleDraft> = {
+          en: enEntry
+            ? {
+                title: enEntry.article.title,
+                desc: enEntry.article.desc,
+                coverAlt: enEntry.article.coverAlt,
+                body: enEntry.article.body,
+              }
+            : { ...EMPTY_LOCALE_DRAFT },
+          id: idEntry
+            ? {
+                title: idEntry.article.title,
+                desc: idEntry.article.desc,
+                coverAlt: idEntry.article.coverAlt,
+                body: idEntry.article.body,
+              }
+            : !enEntry
+              ? {
+                  title: json.article.title,
+                  desc: json.article.desc,
+                  coverAlt: json.article.coverAlt,
+                  body: json.article.body,
+                }
+              : { ...EMPTY_LOCALE_DRAFT },
+        };
+
+        const loadedShas: Partial<Record<ArticleLocale, string>> = {};
+        if (enEntry?.sha) loadedShas.en = enEntry.sha;
+        if (idEntry?.sha) loadedShas.id = idEntry.sha;
+        if (!enEntry && !idEntry && json.sha) loadedShas.id = json.sha;
+
+        setActiveLocale(enEntry ? "en" : "id");
+        setSlug(primary.slug);
+        setCategory(primary.category);
+        setStatus(primary.status);
+        setCover(primary.cover);
+        setPublishedOn(primary.publishedOn || "");
+        setUpdatedOn(primary.updatedOn || "");
+        setDrafts(loadedDrafts);
+        setShas(loadedShas);
         setBaselineSnapshot(
           serializeStudioSnapshot({
-            slug: a.slug,
-            title: a.title,
-            desc: a.desc,
-            category: a.category,
-            cover: a.cover,
-            coverAlt: a.coverAlt,
-            publishedOn: a.publishedOn || "",
-            body: a.body,
+            slug: primary.slug,
+            category: primary.category,
+            cover: primary.cover,
+            publishedOn: primary.publishedOn || "",
+            drafts: loadedDrafts,
           }),
         );
       } catch (err) {
@@ -223,15 +295,12 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const currentSnapshotInput = useMemo(
     () => ({
       slug,
-      title,
-      desc,
       category,
       cover,
-      coverAlt,
       publishedOn,
-      body,
+      drafts,
     }),
-    [slug, title, desc, category, cover, coverAlt, publishedOn, body],
+    [slug, category, cover, publishedOn, drafts],
   );
 
   const isDirty = useMemo(
@@ -252,8 +321,12 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     (isNew ? isDirty : status === "draft" || isDirty || hasUndeployedChanges);
 
   function handleTitleChange(nextTitle: string) {
-    setTitle(nextTitle);
-    if (isNew && !slugEditedManually) {
+    updateActiveDraft({ title: nextTitle });
+    if (
+      isNew &&
+      !slugEditedManually &&
+      (activeLocale === "en" || !drafts.en.title.trim())
+    ) {
       setSlug(slugifyTitle(nextTitle));
     }
   }
@@ -277,13 +350,13 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   function insertSnippet(snippet: string) {
     const el = textareaRef.current;
     if (!el) {
-      setBody((prev) => (prev ? `${prev}\n\n${snippet}` : snippet));
+      updateActiveDraft({ body: body ? `${body}\n\n${snippet}` : snippet });
       return;
     }
     const start = el.selectionStart;
     const end = el.selectionEnd;
     const next = body.slice(0, start) + snippet + body.slice(end);
-    setBody(next);
+    updateActiveDraft({ body: next });
     requestAnimationFrame(() => {
       el.focus();
       const cursor = start + snippet.length;
@@ -296,12 +369,29 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     setConflict(false);
     setSaveResult(null);
 
-    if (!title.trim()) {
-      const msg = "Judul artikel wajib diisi.";
+    const hasEnTitle = drafts.en.title.trim().length > 0;
+    const hasIdTitle = drafts.id.title.trim().length > 0;
+
+    if (!hasEnTitle && !hasIdTitle) {
+      const msg = "Judul artikel wajib diisi (minimal di versi EN atau ID).";
       setError(msg);
       toast.error(msg);
       return;
     }
+
+    for (const loc of ["en", "id"] as const) {
+      const d = drafts[loc];
+      const hasOther = Boolean(
+        d.desc.trim() || d.coverAlt.trim() || d.body.trim(),
+      );
+      if ((hasOther || Boolean(shas[loc])) && !d.title.trim()) {
+        const msg = `Judul artikel (${loc.toUpperCase()}) wajib diisi.`;
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
     if (!slugValid) {
       const msg =
         "Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (contoh: catatan-rilis-baru).";
@@ -357,16 +447,21 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title,
-            desc,
             category,
             cover,
-            coverAlt,
             publishedOn,
-            body,
             action,
             create: isNew,
-            sha: isNew ? undefined : sha,
+            locales: {
+              en: {
+                ...drafts.en,
+                sha: isNew ? undefined : shas.en,
+              },
+              id: {
+                ...drafts.id,
+                sha: isNew ? undefined : shas.id,
+              },
+            },
           }),
         },
       );
@@ -374,6 +469,10 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       const json = (await res.json()) as {
         article?: Article;
         sha?: string;
+        locales?: {
+          en: LocalizedApiEntry | null;
+          id: LocalizedApiEntry | null;
+        };
         commitUrl?: string;
         actionsUrl?: string;
         deployed?: boolean;
@@ -387,25 +486,46 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       }
 
       const saved = json.article;
-      setSha(json.sha);
-      setTitle(saved.title);
-      setDesc(saved.desc);
+      const enSaved = json.locales?.en ?? null;
+      const idSaved = json.locales?.id ?? null;
+
+      const nextDrafts: Record<ArticleLocale, LocaleDraft> = {
+        en: enSaved
+          ? {
+              title: enSaved.article.title,
+              desc: enSaved.article.desc,
+              coverAlt: enSaved.article.coverAlt,
+              body: enSaved.article.body,
+            }
+          : drafts.en,
+        id: idSaved
+          ? {
+              title: idSaved.article.title,
+              desc: idSaved.article.desc,
+              coverAlt: idSaved.article.coverAlt,
+              body: idSaved.article.body,
+            }
+          : drafts.id,
+      };
+
+      const nextShas: Partial<Record<ArticleLocale, string>> = {};
+      if (enSaved?.sha) nextShas.en = enSaved.sha;
+      if (idSaved?.sha) nextShas.id = idSaved.sha;
+
+      setShas(nextShas);
+      setDrafts(nextDrafts);
       setCategory(saved.category);
       setCover(saved.cover);
-      setCoverAlt(saved.coverAlt);
       setStatus(saved.status);
       setPublishedOn(saved.publishedOn || "");
       setUpdatedOn(saved.updatedOn);
       setBaselineSnapshot(
         serializeStudioSnapshot({
           slug: saved.slug,
-          title: saved.title,
-          desc: saved.desc,
           category: saved.category,
           cover: saved.cover,
-          coverAlt: saved.coverAlt,
           publishedOn: saved.publishedOn || "",
-          body,
+          drafts: nextDrafts,
         }),
       );
       clearDirtyNow();
@@ -465,7 +585,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           method: "DELETE",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sha, deploy: false }),
+          body: JSON.stringify({ shas, deploy: false }),
         },
       );
       const json = (await res.json()) as { error?: string };
@@ -500,6 +620,9 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         ? "Save Changes"
         : "Save Draft";
 
+  const deleteDisplayTitle =
+    drafts.en.title || drafts.id.title || slug;
+
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
@@ -525,6 +648,23 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           >
             {status === "published" ? "Published" : "Draft"}
           </span>
+          <Tabs
+            value={activeLocale}
+            onValueChange={(value) => {
+              if (value === "en" || value === "id") {
+                setActiveLocale(value);
+              }
+            }}
+          >
+            <TabsList aria-label="Article language" className="h-8">
+              <TabsTrigger value="en" className="px-2.5 text-xs">
+                EN
+              </TabsTrigger>
+              <TabsTrigger value="id" className="px-2.5 text-xs">
+                ID
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           {isDirty ? (
             <span
               data-testid="unsaved-badge"
@@ -659,8 +799,10 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           className="w-full min-h-11 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:bg-zinc-50 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-zinc-900"
         >
           <span className="truncate">
-            <span className="sm:hidden">Metadata</span>
-            <span className="hidden sm:inline">Article Metadata (Frontmatter)</span>
+            <span className="sm:hidden">Metadata ({activeLocale.toUpperCase()})</span>
+            <span className="hidden sm:inline">
+              Article Metadata (Frontmatter · {activeLocale.toUpperCase()})
+            </span>
           </span>
           <span className="inline-flex items-center gap-2 shrink-0 normal-case tracking-normal font-normal text-zinc-400">
             {!metaOpen && title ? (
@@ -685,7 +827,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                 type="text"
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="Judul artikel…"
+                placeholder={
+                  activeLocale === "en"
+                    ? "Article title…"
+                    : "Judul artikel…"
+                }
               />
             </div>
 
@@ -719,8 +865,12 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                 id="article-desc"
                 rows={2}
                 value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                placeholder="Ringkasan singkat artikel…"
+                onChange={(e) => updateActiveDraft({ desc: e.target.value })}
+                placeholder={
+                  activeLocale === "en"
+                    ? "Short article summary…"
+                    : "Ringkasan singkat artikel…"
+                }
               />
             </div>
 
@@ -786,8 +936,14 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                 id="article-cover-alt"
                 type="text"
                 value={coverAlt}
-                onChange={(e) => setCoverAlt(e.target.value)}
-                placeholder="Deskripsi singkat gambar sampul…"
+                onChange={(e) =>
+                  updateActiveDraft({ coverAlt: e.target.value })
+                }
+                placeholder={
+                  activeLocale === "en"
+                    ? "Short description of cover image…"
+                    : "Deskripsi singkat gambar sampul…"
+                }
               />
             </div>
           </div>
@@ -863,7 +1019,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             id="article-body"
             ref={textareaRef}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => updateActiveDraft({ body: e.target.value })}
             placeholder="Tulis artikel dalam Markdown / MDX di sini…"
             aria-label="Article Markdown Body"
             spellCheck
@@ -878,7 +1034,9 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           }`}
         >
           <div className="px-5 py-2.5 border-b border-zinc-200 bg-zinc-50/70 flex items-center justify-between text-xs text-zinc-500">
-            <span className="font-medium text-zinc-700">Live Preview</span>
+            <span className="font-medium text-zinc-700">
+              Live Preview ({activeLocale.toUpperCase()})
+            </span>
             <span className="font-mono">
               {toc.length} heading{toc.length === 1 ? "" : "s"}
             </span>
@@ -903,11 +1061,13 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
 
               <p className="text-xs text-zinc-500 flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 font-medium">
-                  {category}
+                  {getCategoryLabel(category, activeLocale)}
                 </span>
-                <span>{formatDate(publishedOn) || "Unscheduled"}</span>
+                <span>
+                  {formatDate(publishedOn, activeLocale) || "Unscheduled"}
+                </span>
                 {updatedOn ? (
-                  <span>· Updated {formatDate(updatedOn)}</span>
+                  <span>· Updated {formatDate(updatedOn, activeLocale)}</span>
                 ) : null}
               </p>
 
@@ -972,7 +1132,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         onSelect={(url, altSuggestion) => {
           if (mediaTarget === "cover") {
             setCover(url);
-            if (!coverAlt) setCoverAlt(altSuggestion);
+            if (!coverAlt) updateActiveDraft({ coverAlt: altSuggestion });
           } else {
             insertSnippet(
               `\n<LocalImage src="${url}" alt="${altSuggestion}" />\n`,
@@ -997,7 +1157,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         open={confirmDeleteOpen}
         onOpenChange={setConfirmDeleteOpen}
         title="Delete article?"
-        description={`Delete "${title || slug}" from the repository? This action commits a deletion and cannot be undone.`}
+        description={`Delete "${deleteDisplayTitle}" from the repository? This action commits a deletion and cannot be undone.`}
         cancelLabel="Cancel"
         confirmLabel={deleting ? "Deleting…" : "Delete Article"}
         confirmVariant="destructive"

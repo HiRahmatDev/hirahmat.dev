@@ -21,6 +21,7 @@ import {
 import { DICTIONARIES, getCategoryLabel } from "../app/lib/i18n/dictionary";
 import {
   buildPageAlternates,
+  getArticleDetailMetadata,
   getArticlesMetadata,
   getLabsMetadata,
   getResumeMetadata,
@@ -323,5 +324,47 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
       buildWhatsAppRedirectUrl(null, "id"),
       `https://wa.me/6281316123639?text=${encodeURIComponent(DEFAULT_WHATSAPP_GREETING)}`,
     );
+  });
+
+  it("serves localized EN and ID articles with paired hreflang metadata and hides 'Written in Indonesian' when EN exists", async () => {
+    const enArticle = await repo.getArticleBySlug("trunk-based-development-solo-dev", {
+      locale: "en",
+    });
+    const idArticle = await repo.getArticleBySlug("trunk-based-development-solo-dev", {
+      locale: "id",
+    });
+    assert.ok(enArticle && idArticle);
+    assert.equal(enArticle.contentLocale, "en");
+    assert.equal(idArticle.contentLocale, "id");
+    assert.equal(enArticle.title, "Solo Developers Don't Need Gitflow");
+    assert.equal(idArticle.title, "Solo Developer Nggak Butuh Gitflow");
+
+    const enMeta = getArticleDetailMetadata(enArticle, "en", enArticle.slug);
+    const idMeta = getArticleDetailMetadata(idArticle, "id", idArticle.slug);
+    assert.equal(enMeta.title, "Solo Developers Don't Need Gitflow | HiRahmat.Dev");
+    assert.equal(idMeta.title, "Solo Developer Nggak Butuh Gitflow | HiRahmat.Dev");
+    assert.deepEqual(enMeta.alternates, {
+      canonical: "/articles/trunk-based-development-solo-dev",
+      languages: {
+        en: "/articles/trunk-based-development-solo-dev",
+        id: "/id/articles/trunk-based-development-solo-dev",
+        "x-default": "/articles/trunk-based-development-solo-dev",
+      },
+    });
+    assert.deepEqual(idMeta.alternates, {
+      canonical: "/id/articles/trunk-based-development-solo-dev",
+      languages: {
+        en: "/articles/trunk-based-development-solo-dev",
+        id: "/id/articles/trunk-based-development-solo-dev",
+        "x-default": "/articles/trunk-based-development-solo-dev",
+      },
+    });
+
+    const detailSource = readRepoFile("app/(main)/articles/[slug]/ArticleDetailView.tsx");
+    assert.match(detailSource, /<article lang=\{article\.contentLocale\}>/);
+    assert.match(detailSource, /article\.contentLocale === "id"/);
+
+    const cardSource = readRepoFile("app/(main)/articles/ArticleCard.tsx");
+    assert.match(cardSource, /article\.contentLocale === "id"/);
   });
 });

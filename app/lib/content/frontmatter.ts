@@ -1,6 +1,7 @@
 import type {
   ArticleCategory,
   ArticleFrontmatter,
+  ArticleLocale,
   ArticleStatus,
 } from "./types";
 
@@ -13,6 +14,28 @@ export function isValidSlug(slug: string): boolean {
     slug.length <= 160 &&
     SLUG_PATTERN.test(slug)
   );
+}
+
+export function parseArticleFilename(
+  filename: string,
+): { slug: string; locale: ArticleLocale } | null {
+  if (filename.endsWith(".en.mdx")) {
+    const slug = filename.slice(0, -7);
+    return isValidSlug(slug) ? { slug, locale: "en" } : null;
+  }
+  if (filename.endsWith(".mdx")) {
+    const slug = filename.slice(0, -4);
+    return isValidSlug(slug) ? { slug, locale: "id" } : null;
+  }
+  return null;
+}
+
+export function getArticleFilename(slug: string, locale: ArticleLocale): string {
+  return locale === "en" ? `${slug}.en.mdx` : `${slug}.mdx`;
+}
+
+export function getArticleRepoPath(slug: string, locale: ArticleLocale): string {
+  return `content/articles/${getArticleFilename(slug, locale)}`;
 }
 
 function parseYamlScalar(rawValue: string): string {

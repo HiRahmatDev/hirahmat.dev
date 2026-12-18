@@ -12,6 +12,7 @@ export async function SelectedBlogsSection({
   const selectedBlogs = await contentRepo.listArticles({
     category: "Blog",
     limit: 4,
+    locale,
   });
   const hasMore = selectedBlogs.length > 3;
   const displayBlogs = selectedBlogs.slice(0, 3);
