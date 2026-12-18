@@ -88,6 +88,16 @@
 @import "./styles/components.css";
 @import "./styles/resume-print.css";
 
+html {
+  scrollbar-gutter: stable;
+}
+
+@media print {
+  html {
+    scrollbar-gutter: auto;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
