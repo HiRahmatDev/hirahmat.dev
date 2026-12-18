@@ -10,12 +10,18 @@
     "id": "Singaparna, Tasikmalaya, Indonesia"
   },
   "summary": {
-    "en": "Frontend engineer and AI workflow orchestrator crafting fast, readable, and dependable web interfaces. Blending design sensitivity, TypeScript architecture, and multi-agent development systems to ship real products cleanly.",
-    "id": "Frontend engineer dan pengorkestrasi alur kerja AI yang merancang antarmuka web yang cepat, jernih, dan andal. Memadukan kepekaan desain, arsitektur TypeScript, dan sistem pengembangan multi-agen untuk mengirim produk nyata secara rapi."
+    "en": "Frontend engineer with 6+ years of experience and AI workflow orchestrator crafting fast, readable, and dependable web interfaces. Blends design sensitivity, TypeScript architecture, and multi-agent development systems to ship real products cleanly.",
+    "id": "Frontend engineer berpengalaman 6+ tahun dan pengorkestrasi alur kerja AI yang merancang antarmuka web cepat, jernih, dan andal. Memadukan kepekaan desain, arsitektur TypeScript, dan sistem pengembangan multi-agen untuk merilis produk nyata secara rapi."
   },
   "links": [
-    { "label": "Website", "url": "https://hirahmat.dev" },
-    { "label": "GitHub", "url": "https://github.com/HiRahmatDev" },
+    {
+      "label": "Website",
+      "url": "https://hirahmat.dev"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/HiRahmatDev"
+    },
     {
       "label": "LinkedIn",
       "url": "https://www.linkedin.com/in/rahmathidayatullah/"
@@ -23,14 +29,14 @@
   ],
   "experience": [
     {
-      "company": "Kulina",
+      "company": "NERA (Parent of Kulina)",
       "role": {
         "en": "Frontend Developer",
         "id": "Frontend Developer"
       },
       "period": {
-        "en": "2019 — Present",
-        "id": "2019 — Sekarang"
+        "en": "Nov 2020 — Present",
+        "id": "Nov 2020 — Sekarang"
       },
       "location": {
         "en": "Remote / Indonesia",
@@ -38,16 +44,72 @@
       },
       "highlights": {
         "en": [
-          "Build and evolve high-craft web applications across internal operations, AI-assisted recruiting, team collaboration, and conversion surfaces.",
-          "Lead incremental refactoring of long-lived frontend codebases toward TypeScript, stronger code review habits, and maintainable UI primitives.",
-          "Bridge design intent and production engineering with attention to interaction clarity, performance, and restrained motion.",
-          "Design AI-assisted engineering workflows that accelerate delivery while keeping review quality and architecture discipline high."
+          "Joined Kulina (Nov 2020) and transitioned under parent company NERA (PT Nera Teknologi Utama, Oct 2026), building web dashboards for internal operations, restaurant management, and merchant workflows using React, Next.js, and TypeScript, cutting page load time from 1.3s to 0.4s.",
+          "Led incremental refactoring toward TypeScript and reusable UI primitives while shipping 4+ live web products across the NERA ecosystem (Kulina Ops, Mimo, Conflua, Relay, FitAFlow, Dox), improving long-term maintainability.",
+          "Modernized Kulina's conversion landing page using React, Next.js, and Tailwind CSS with restrained motion and accessible layouts, driving engagement across ~800 active visitors.",
+          "Optimized cloud frontend assets alongside DevOps through streamlined CI/CD integration, reducing deployment time by 20 minutes per release.",
+          "Initiated a B2B corporate dashboard using React, Next.js, TypeScript, and Storybook, creating ~50 documented reusable UI components that saved ~2 engineering hours per week.",
+          "Led the internal MIMO AI-assisted recruiting dashboard and designed AI-assisted multi-agent engineering workflows with automated verification gates, saving 1+ operational hour per week while maintaining high review discipline."
         ],
         "id": [
-          "Membangun dan mengembangkan aplikasi web untuk operasional internal, rekrutmen berbantuan AI, kolaborasi tim, dan permukaan konversi.",
-          "Memimpin refactoring bertahap pada codebase frontend jangka panjang menuju TypeScript, kebiasaan code review yang disiplin, dan primitif UI yang mudah dirawat.",
-          "Menjembatani niat desain dan rekayasa produksi dengan perhatian pada kejelasan interaksi, performa, dan animasi yang terukur.",
-          "Merancang alur kerja rekayasa berbantuan AI yang mempercepat pengiriman sambil menjaga kualitas tinjauan dan disiplin arsitektur."
+          "Bergabung di Kulina (Nov 2020) dan berlanjut di bawah perusahaan induk NERA (PT Nera Teknologi Utama, Okt 2026), membangun dashboard operasional, manajemen restoran, dan antarmuka merchant menggunakan React, Next.js, dan TypeScript, memangkas waktu muat halaman dari 1,3 menjadi 0,4 detik.",
+          "Memimpin refactoring bertahap codebase frontend menuju TypeScript dan primitif UI konsisten sambil merilis 4+ produk web aktif di ekosistem NERA (Kulina Ops, Mimo, Conflua, Relay, FitAFlow, Dox), mempercepat pemeliharaan lintas fitur.",
+          "Memodernisasi landing page Kulina menggunakan React, Next.js, dan Tailwind CSS untuk meningkatkan kejelasan interaksi dan performa, melayani ~800 pengguna aktif yang berinteraksi di halaman.",
+          "Mengoptimalkan aset frontend di cloud bersama tim DevOps lewat pipeline CI/CD untuk menyederhanakan integrasi dan rilis, memangkas waktu deployment hingga 20 menit per rilis.",
+          "Menginisiasi dashboard korporat B2B menggunakan React, Next.js, TypeScript, dan Storybook dengan membangun ~50 komponen terdokumentasi yang dapat dipakai ulang, menghemat ~2 jam kerja pengembangan per minggu.",
+          "Memimpin pengembangan dashboard rekrutmen internal MIMO serta merancang alur kerja rekayasa multi-agen berbantuan AI dengan gerbang review otomatis, menghemat 1+ jam kerja operasional per minggu sekaligus menjaga kualitas kode."
+        ]
+      }
+    },
+    {
+      "company": "Sekolah Inovator",
+      "role": {
+        "en": "Frontend Developer (Contract)",
+        "id": "Frontend Developer (Kontrak)"
+      },
+      "period": {
+        "en": "Jun 2020 — Nov 2020",
+        "id": "Jun 2020 — Nov 2020"
+      },
+      "location": {
+        "en": "Remote / Indonesia",
+        "id": "Remote / Indonesia"
+      },
+      "highlights": {
+        "en": [
+          "Built and maintained 6 web pages for Sekolah Inovator using ReactJS, GatsbyJS, and modern CSS to present its vision for Indonesia's 2045 Golden Generation with fast static delivery.",
+          "Crafted responsive layouts and accessible content navigation using ReactJS across desktop and mobile devices, delivering an engaging experience for ~90 active users."
+        ],
+        "id": [
+          "Membangun dan memelihara 6 halaman situs web Sekolah Inovator menggunakan ReactJS, GatsbyJS, dan CSS modern untuk menampilkan visi generasi emas Indonesia 2045 dengan waktu muat statis yang cepat.",
+          "Merancang antarmuka responsif dan navigasi konten misi menggunakan ReactJS lintas perangkat, meningkatkan keterlibatan pembaca bagi ~90 pengguna aktif."
+        ]
+      }
+    },
+    {
+      "company": "PT. Derap Kreasi Persada",
+      "role": {
+        "en": "Frontend Web Developer",
+        "id": "Frontend Web Developer"
+      },
+      "period": {
+        "en": "Jun 2020 — Oct 2020",
+        "id": "Jun 2020 — Okt 2020"
+      },
+      "location": {
+        "en": "Indonesia",
+        "id": "Indonesia"
+      },
+      "highlights": {
+        "en": [
+          "Developed and maintained 2 client web projects for DEKAPE using JavaScript, HTML, CSS, and Git, consistently delivering stable production releases on schedule.",
+          "Delivered operational support and feature enhancements for DEKAPE's WarungBABE product using ReactJS and REST APIs, reliably supporting ~600 operational requests per month.",
+          "Built ~10 interactive frontend pages using React SPA and React Redux, enabling a responsive and scalable web interface aligned with evolving business requirements."
+        ],
+        "id": [
+          "Mengembangkan dan memelihara 2 proyek web klien untuk DEKAPE menggunakan JavaScript, HTML, CSS, dan Git, memastikan seluruh target rilis terpenuhi tepat waktu dengan kualitas stabil.",
+          "Menangani dukungan operasional dan peningkatan fitur produk WarungBABE menggunakan ReactJS dan REST API, memproses ~600 permintaan operasional per bulan dengan stabil.",
+          "Mengembangkan ~10 halaman frontend interaktif berbasis React SPA dan React Redux, menghasilkan antarmuka web responsif yang mudah diperluas mengikuti kebutuhan bisnis."
         ]
       }
     }
@@ -56,12 +118,12 @@
     {
       "institution": "Arkademy (now Pijar Camp / Fazztrack)",
       "program": {
-        "en": "Fullstack Web Development Bootcamp",
-        "id": "Bootcamp Fullstack Web Development"
+        "en": "Fullstack Web Development Bootcamp (Feb 2020 — Jun 2020)",
+        "id": "Bootcamp Fullstack Web Development (Feb 2020 — Jun 2020)"
       },
       "notes": {
-        "en": "Intensive transition from visual curiosity into production JavaScript, React, and fullstack web engineering.",
-        "id": "Transisi intensif dari ketertarikan visual menuju rekayasa JavaScript, React, dan pengembangan web fullstack siap produksi."
+        "en": "Intensive transition into production JavaScript, React, Vue.js, and fullstack web development, contributing frontend architecture for the graduation capstone project.",
+        "id": "Transisi intensif menuju JavaScript, React, Vue.js, dan pengembangan web produksi, dengan fokus mengerjakan sisi frontend pada proyek kelulusan."
       }
     },
     {
@@ -87,6 +149,7 @@
         "React 19",
         "TypeScript",
         "Tailwind CSS",
+        "Storybook",
         "GSAP & Web Motion",
         "Accessible Interaction Design",
         "Web Performance"
@@ -100,9 +163,9 @@
       "items": [
         "Multi-Agent Engineering Workflows",
         "Git Worktree & Trunk-Based Delivery",
-        "Automated Verification & Review Gates",
+        "Automated Verification & Playwright",
         "LLM Localization Pipelines",
-        "GitHub Actions & Vercel CI/CD"
+        "GitHub Actions, Vercel & Cloud Run"
       ]
     },
     {
