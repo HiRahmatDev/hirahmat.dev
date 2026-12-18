@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Eliminated horizontal layout shift when native OS/browser scrollbars appear or disappear across public pages and `studio.hirahmat.dev` (`html { scrollbar-gutter: stable }` with `@media print` reset to `auto`, plus stable gutters on dynamic Studio scroll panes)
+
 ## [0.22.0] - 2026-12-18
 
 ### Added
