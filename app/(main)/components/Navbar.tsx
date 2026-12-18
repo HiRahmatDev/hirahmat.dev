@@ -125,7 +125,7 @@ export function Navbar() {
           <Logo />
           <div className="hidden md:flex gap-8 items-center h-fit">
             <Links />
-            <CTAButton>Kontak</CTAButton>
+            <CTAButton align="end">Kontak</CTAButton>
           </div>
         </div>
       </nav>
@@ -135,10 +135,10 @@ export function Navbar() {
             <Logo />
             <div className="hidden md:flex gap-8 items-center h-fit">
               <Links />
-              <CTAButton />
+              <CTAButton align="end" />
             </div>
             <div className="block md:hidden">
-              <CTAButton />
+              <CTAButton align="end" />
             </div>
           </div>
         </div>

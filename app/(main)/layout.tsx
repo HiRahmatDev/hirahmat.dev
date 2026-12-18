@@ -4,6 +4,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { FooterCopyrights } from "@/app/(main)/components/FooterCopyrights";
 import { Navbar } from "@/app/(main)/components/Navbar";
+import { ContactPopoverProvider } from "@/app/(main)/components/cta/ContactPopoverContext";
 
 export default function MainLayout({
   children,
@@ -11,7 +12,7 @@ export default function MainLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
+    <ContactPopoverProvider>
       <Navbar />
       <main role="main">{children}</main>
       <footer role="contentinfo" className="print:hidden">
@@ -21,6 +22,6 @@ export default function MainLayout({
         <Analytics debug={false} />
         <SpeedInsights debug={false} />
       </Activity>
-    </>
+    </ContactPopoverProvider>
   );
 }

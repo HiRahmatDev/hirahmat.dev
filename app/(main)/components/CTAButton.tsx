@@ -1,26 +1,19 @@
 "use client";
 
-import { Mail } from "lucide-react";
-import { EMAIL_HREF } from "./constants";
-import { twMerge } from "tailwind-merge";
+import { SmartContactPopover } from "./cta/SmartContactPopover";
 
 export function CTAButton({
   className,
   children,
+  align = "start",
 }: {
   className?: string;
   children?: React.ReactNode;
+  align?: "start" | "center" | "end";
 }) {
   return (
-    <a
-      href={EMAIL_HREF}
-      className={twMerge("cta-button animate-hover", className)}
-    >
-      <Mail />
-      <span className="hidden sm:inline">
-        {children ?? "Diskusikan Proyek"}
-      </span>
-      <span className="inline sm:hidden">{children ?? "Email Saya"}</span>
-    </a>
+    <SmartContactPopover className={className} align={align}>
+      {children}
+    </SmartContactPopover>
   );
 }

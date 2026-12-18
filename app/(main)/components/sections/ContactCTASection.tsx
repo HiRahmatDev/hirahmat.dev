@@ -5,9 +5,10 @@ import Image from "next/image";
 import React from "react";
 
 import { CustomEase, gsap, useGSAP, ScrollTrigger } from "@/app/lib/gsap";
-import { EMAIL_HREF } from "../constants";
 import { takeOverReveal } from "@/app/lib/reveal";
 import backgroundFooterContactCtaPng from "@/public/images/background-footer-contact-cta.png";
+import { CTAButton } from "../CTAButton";
+import { CTA_COPY } from "../cta/copy";
 
 export function ContactCTASection() {
   const ctaRef = React.useRef<HTMLDivElement>(null);
@@ -35,7 +36,7 @@ export function ContactCTASection() {
       tl.from(ctaRef.current, {
         y: 20,
         duration: 0.5,
-        scale: 0.9,
+        scale: 0.96,
         autoAlpha: 0,
         ease: CustomEase.create(
           "custom",
@@ -69,33 +70,40 @@ export function ContactCTASection() {
   }, []);
 
   return (
-    <section className="container py-6">
+    <section id="contact" className="container py-6 scroll-mt-24 cta-surface">
       <div
         ref={ctaRef}
-        className="reveal-on-scroll p-5 bg-accent text-white rounded-[20px] flex gap-3 relative overflow-hidden"
+        className="reveal-on-scroll p-6 sm:p-7 bg-accent text-white rounded-[20px] relative overflow-hidden"
       >
-        <Mail className="shrink-0" />
-        <div className="space-y-1">
-          <h2 className="text-lg/[24px] font-semibold">
-            Punya ide atau proyek menarik?
-          </h2>
-          <p className="text-base/[24px] tracking-[-0.35px]">
-            Saya siap berkolaborasi — kirim email ke{" "}
-            <a
-              href={EMAIL_HREF}
-              className="inline-block animate-hover font-mono font-medium tracking-[-1px] underline"
-            >
-              hirahmat.dev@gmail.com
-            </a>
-          </p>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+          <div className="flex items-start gap-3 max-w-[46ch]">
+            <Mail className="shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <h2 className="text-lg/[24px] sm:text-xl/[26px] font-semibold tracking-[-0.35px]">
+                {CTA_COPY.banner.title}
+              </h2>
+              <p className="text-sm/[22px] sm:text-base/[24px] text-white/90 tracking-[-0.2px]">
+                {CTA_COPY.banner.body}
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <CTAButton
+              align="end"
+              className="bg-white hover:bg-white/95 active:bg-white/90 text-accent shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            />
+          </div>
         </div>
+
         <Image
           src={backgroundFooterContactCtaPng}
-          alt="background footer contact cta accent"
+          alt=""
+          aria-hidden="true"
           placeholder="blur"
           height={128}
           quality={10}
-          className="w-auto h-auto absolute top-[50%] right-0 translate-y-[-50%] pointer-events-none"
+          className="w-auto h-auto absolute top-[50%] right-0 translate-y-[-50%] opacity-40 pointer-events-none"
         />
       </div>
     </section>

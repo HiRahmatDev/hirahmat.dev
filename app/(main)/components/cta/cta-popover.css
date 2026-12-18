@@ -1,0 +1,93 @@
+/* Scoped motion & portal transitions for SmartContactPopover.
+ * Strictly isolated from app/styles/utilities.css and app/styles/components.css. */
+
+:root {
+  --cta-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.cta-portal,
+.cta-surface {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cta-portal button,
+.cta-portal a,
+.cta-surface button,
+.cta-surface a {
+  touch-action: manipulation;
+}
+
+/* Tactile press feedback (composite-only transform + colors) */
+.cta-pressable {
+  transition:
+    transform 160ms var(--cta-ease-out),
+    background-color 150ms var(--cta-ease-out),
+    border-color 150ms var(--cta-ease-out),
+    color 150ms var(--cta-ease-out),
+    opacity 150ms var(--cta-ease-out);
+}
+
+.cta-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+/* Base UI Popover popup */
+.cta-popover-popup {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 180ms var(--cta-ease-out),
+    opacity 150ms var(--cta-ease-out);
+}
+
+.cta-popover-popup[data-starting-style],
+.cta-popover-popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.95);
+}
+
+/* State swap crossfade (Copy -> Check) with subtle blur seam mask */
+.cta-swap-layer {
+  transition:
+    opacity 200ms var(--cta-ease-out),
+    transform 200ms var(--cta-ease-out),
+    filter 200ms var(--cta-ease-out);
+}
+
+.cta-swap-layer[data-active="true"] {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.cta-swap-layer[data-active="false"] {
+  opacity: 0;
+  transform: scale(0.92);
+  filter: blur(2.5px);
+  pointer-events: none;
+}
+
+/* Hover-only transitions for popover menu rows (prevents sticky hover on touch) */
+@media (hover: hover) and (pointer: fine) {
+  .cta-menu-row:hover {
+    background-color: #f6f6f6;
+  }
+}
+
+/* Reduced motion: fade only, drop movement */
+@media (prefers-reduced-motion: reduce) {
+  .cta-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .cta-popover-popup[data-starting-style],
+  .cta-popover-popup[data-ending-style] {
+    transform: none;
+  }
+
+  .cta-swap-layer[data-active="false"] {
+    transform: none;
+    filter: none;
+  }
+}
