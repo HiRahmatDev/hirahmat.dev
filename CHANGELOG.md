@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-19
+
 ### Added
 
 - English translations (`<slug>.en.mdx`) for all 7 articles alongside the original Indonesian `<slug>.mdx` files, served natively on `/articles/[slug]` (EN) and `/id/articles/[slug]` (ID) with accurate `<article lang>` and paired `hreflang`/sitemap entries
