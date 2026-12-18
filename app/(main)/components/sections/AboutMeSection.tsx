@@ -3,13 +3,16 @@
 import React from "react";
 import Link from "next/link";
 
-import { GreenText } from "../GreenText";
 import { gsap, useGSAP } from "@/app/lib/gsap";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { type Locale, localizePath } from "@/app/lib/i18n/config";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 import { takeOverReveal } from "@/app/lib/reveal";
+import { GreenText } from "../GreenText";
 
 const VIDEO_CONTEST_URL = "https://youtu.be/LhPnxK-lPE8?si=2w-MaGbgcO6sfg7L";
 
-function VideoContestLink() {
+function VideoContestLink({ label }: { label: string }) {
   return (
     <a
       href={VIDEO_CONTEST_URL}
@@ -17,64 +20,129 @@ function VideoContestLink() {
       rel="noopener noreferrer"
       className="font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
     >
-      lomba iklan video
+      {label}
     </a>
   );
 }
 
-const JOURNEY_NODES = [
-  {
-    num: "01",
-    title: "Rasa Penasaran",
-    body: (
-      <>
-        Saya mulai dari luar pendidikan formal di bidang teknologi. Saat SMA,
-        waktu luang saya habiskan untuk <strong>install ulang Windows</strong>{" "}
-        dan ngoprek komputer teman-teman agar tahu cara kerjanya.
-      </>
-    ),
-  },
-  {
-    num: "02",
-    title: "Bahasa & Visual",
-    body: (
-      <>
-        Saat kuliah, saya mengambil jurusan{" "}
-        <strong>Pendidikan Bahasa Arab (PBA)</strong>. Belajar tata bahasa
-        membuat saya melihat bahwa bahasa punya aturan terstruktur, mirip
-        seperti pemrograman. Di masa itu, minat saya pada desain visual
-        berkembang hingga membawa saya menang <VideoContestLink />.
-      </>
-    ),
-  },
-  {
-    num: "03",
-    title: "Produk Web",
-    body: (
-      <>
-        Saya ingin memadukan keterampilan visual dengan logika, lalu bergabung
-        dengan bootcamp Fullstack Web di Arkademy (sekarang{" "}
-        <strong>Pijar Camp</strong> dan <strong>Fazztrack</strong>). Sejak
-        2019, saya membangun aplikasi frontend untuk digunakan langsung di NERA.
-      </>
-    ),
-  },
-  {
-    num: "04",
-    title: "Era Orkestrasi AI",
-    body: (
-      <>
-        Kini, saya memadukan ketelitian dalam membangun frontend dengan alur
-        kerja AI multiagen agar tim bisa merilis software yang andal dengan
-        rapi. Di luar pekerjaan sehari-hari, saya bereksperimen dengan desain
-        antarmuka, animasi kecil, dan alat sederhana untuk kebutuhan pribadi.
-      </>
-    ),
-  },
-] as const;
+function getJourneyNodes(locale: Locale) {
+  const dict = getDictionary(locale).about;
+
+  if (locale === "id") {
+    return [
+      {
+        num: "01",
+        title: dict.nodes.n01Title,
+        body: (
+          <>
+            Saya mulai dari luar pendidikan formal di bidang teknologi. Saat
+            SMA, waktu luang saya habiskan untuk{" "}
+            <strong>install ulang Windows</strong> dan ngoprek komputer
+            teman-teman agar tahu cara kerjanya.
+          </>
+        ),
+      },
+      {
+        num: "02",
+        title: dict.nodes.n02Title,
+        body: (
+          <>
+            Saat kuliah, saya mengambil jurusan{" "}
+            <strong>Pendidikan Bahasa Arab (PBA)</strong>. Belajar tata bahasa
+            membuat saya melihat bahwa bahasa punya aturan terstruktur, mirip
+            seperti pemrograman. Di masa itu, minat saya pada desain visual
+            berkembang hingga membawa saya menang{" "}
+            <VideoContestLink label={dict.videoContestLinkLabel} />.
+          </>
+        ),
+      },
+      {
+        num: "03",
+        title: dict.nodes.n03Title,
+        body: (
+          <>
+            Saya ingin memadukan keterampilan visual dengan logika, lalu
+            bergabung dengan bootcamp Fullstack Web di Arkademy (sekarang{" "}
+            <strong>Pijar Camp</strong> dan <strong>Fazztrack</strong>). Sejak
+            2019, saya membangun aplikasi frontend untuk digunakan langsung di
+            NERA.
+          </>
+        ),
+      },
+      {
+        num: "04",
+        title: dict.nodes.n04Title,
+        body: (
+          <>
+            Kini, saya memadukan ketelitian dalam membangun frontend dengan alur
+            kerja AI multiagen agar tim bisa merilis software yang andal dengan
+            rapi. Di luar pekerjaan sehari-hari, saya bereksperimen dengan desain
+            antarmuka, animasi kecil, dan alat sederhana untuk kebutuhan
+            pribadi.
+          </>
+        ),
+      },
+    ];
+  }
+
+  return [
+    {
+      num: "01",
+      title: dict.nodes.n01Title,
+      body: (
+        <>
+          I started outside formal tech education. Back in high school, I spent
+          my free time <strong>reinstalling Windows</strong> and tinkering with
+          friends&apos; computers just to figure out how things worked.
+        </>
+      ),
+    },
+    {
+      num: "02",
+      title: dict.nodes.n02Title,
+      body: (
+        <>
+          In college, I majored in{" "}
+          <strong>Arabic Language Education (PBA)</strong>. Studying grammar
+          showed me that human language follows structured rules, much like
+          programming. Around that time, my interest in visual design grew and
+          led me to win a{" "}
+          <VideoContestLink label={dict.videoContestLinkLabel} />.
+        </>
+      ),
+    },
+    {
+      num: "03",
+      title: dict.nodes.n03Title,
+      body: (
+        <>
+          Wanting to pair visual craft with logic, I joined the Fullstack Web
+          bootcamp at Arkademy (now <strong>Pijar Camp</strong> and{" "}
+          <strong>Fazztrack</strong>). Since 2019, I have been building
+          production frontend applications at NERA.
+        </>
+      ),
+    },
+    {
+      num: "04",
+      title: dict.nodes.n04Title,
+      body: (
+        <>
+          Today, I combine frontend precision with multi-agent AI workflows so
+          teams can ship dependable software cleanly. Outside day-to-day work, I
+          experiment with interface design, subtle motion, and simple tools for
+          my own use.
+        </>
+      ),
+    },
+  ];
+}
 
 export function AboutMeSection() {
   const containerRef = React.useRef<HTMLElement>(null);
+  const locale = useLocale();
+  const about = getDictionary(locale).about;
+  const journeyNodes = getJourneyNodes(locale);
 
   useGSAP(
     () => {
@@ -121,48 +189,47 @@ export function AboutMeSection() {
         <div className="md:col-span-5 md:sticky md:top-24 md:self-start space-y-6">
           <div className="space-y-3">
             <h2 className="about-reveal-lead reveal-on-scroll text-2xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold text-foreground">
-              Siapa <GreenText>Saya</GreenText>?
+              {about.headingLead}
+              <GreenText>{about.headingHighlight}</GreenText>
+              {about.headingSuffix}
             </h2>
             <p className="about-reveal-lead reveal-on-scroll text-base/relaxed sm:text-lg/relaxed -tracking-[0.2px] text-text-gray max-w-[36ch]">
-              Saya membangun antarmuka web di NERA dan merancang alur kerja AI
-              multiagen agar produk siap dirilis dengan rapi.
+              {about.lead}
             </p>
           </div>
 
           <dl className="about-reveal-lead reveal-on-scroll border-t border-black/10 pt-5 space-y-2 font-mono text-xs sm:text-sm tracking-[-0.3px] text-text-gray">
             <div>
-              <dt className="sr-only">Peran saat ini</dt>
-              <dd>NERA · 2019–Sekarang</dd>
+              <dt className="sr-only">{about.metaRoleLabel}</dt>
+              <dd>{about.metaRoleValue}</dd>
             </div>
             <div>
-              <dt className="sr-only">Fokus</dt>
-              <dd>Fokus · Frontend &amp; Orkestrasi AI</dd>
+              <dt className="sr-only">{about.metaFocusLabel}</dt>
+              <dd>{about.metaFocusValue}</dd>
             </div>
             <div>
-              <dt className="sr-only">Lokasi</dt>
-              <dd>Tasikmalaya, ID</dd>
+              <dt className="sr-only">{about.metaLocationLabel}</dt>
+              <dd>{about.metaLocationValue}</dd>
             </div>
           </dl>
 
           <div className="about-reveal-lead reveal-on-scroll pt-1">
             <Link
-              href="/resume"
+              href={localizePath("/resume", locale)}
               className="text-lg/[24px] tracking-[-0.7px] font-mono font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
             >
-              <u>Unduh CV</u> ↗
+              <u>{about.downloadCv}</u> ↗
             </Link>
           </div>
         </div>
 
         <div className="md:col-span-7 space-y-8">
           <p className="about-reveal-item reveal-on-scroll text-lg/relaxed sm:text-xl/relaxed font-medium tracking-[-0.3px] text-foreground">
-            Saya mulai tertarik pada software karena ingin tahu cara kerja
-            komputer dan bahasa. Rasa penasaran itu membawa saya menekuni bidang
-            frontend selama enam tahun dan merancang alur kerja AI multiagen.
+            {about.intro}
           </p>
 
           <ol className="border-t border-black/10 divide-y divide-black/10">
-            {JOURNEY_NODES.map((node) => (
+            {journeyNodes.map((node) => (
               <li
                 key={node.num}
                 className="about-reveal-item reveal-on-scroll py-6 last:pb-0 grid grid-cols-1 sm:grid-cols-[44px_1fr] gap-2 sm:gap-5 items-baseline"

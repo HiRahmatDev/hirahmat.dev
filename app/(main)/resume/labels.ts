@@ -1,4 +1,6 @@
-export type ResumeLang = "id" | "en";
+import type { Locale } from "@/app/lib/i18n/config";
+
+export type ResumeLang = Locale;
 
 export interface ResumeLabels {
   backHome: string;
@@ -36,11 +38,13 @@ export const RESUME_LABELS: Record<ResumeLang, ResumeLabels> = {
 
 export function parseResumeLang(
   value: string | string[] | undefined,
+  fallback: ResumeLang = "en",
 ): ResumeLang {
   const raw = Array.isArray(value) ? value[0] : value;
   const normalized = raw?.toLowerCase();
   if (normalized === "en") return "en";
-  return "id";
+  if (normalized === "id") return "id";
+  return fallback;
 }
 
 export function formatDisplayUrl(url: string): string {

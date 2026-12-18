@@ -1,17 +1,22 @@
 import { cacheLife } from "next/cache";
 
 import { contentRepo, type ArticleFilterCategory } from "@/app/lib/content";
+import type { Locale } from "@/app/lib/i18n/config";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 import { ArticleCard } from "./ArticleCard";
 
 export async function ArticlesList({
   category,
+  locale = "en",
 }: {
   category?: ArticleFilterCategory;
+  locale?: Locale;
 }) {
   "use cache";
   cacheLife("hours");
 
   const articles = await contentRepo.listArticles({ category });
+  const dict = getDictionary(locale).articles;
 
   return (
     <>
@@ -22,9 +27,7 @@ export async function ArticlesList({
       </div>
 
       {articles.length === 0 && (
-        <div className="text-center py-20 text-zinc-500">
-          Tidak ada artikel ditemukan untuk kategori ini.
-        </div>
+        <div className="text-center py-20 text-zinc-500">{dict.empty}</div>
       )}
     </>
   );

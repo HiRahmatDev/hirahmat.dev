@@ -4,6 +4,8 @@ import { useRef } from "react";
 import Image from "next/image";
 
 import { gsap, ScrollTrigger, useGSAP } from "@/app/lib/gsap";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 import backAccent from "@/public/images/back-accent.png";
 import frontAccent from "@/public/images/front-accent.png";
 import middleAccent from "@/public/images/middle-accent.png";
@@ -17,6 +19,8 @@ type ParallaxSetterPair = {
 };
 
 export function DynamicHeroImage() {
+  const locale = useLocale();
+  const portraitAlt = getDictionary(locale).hero.portraitAlt;
   const backAccentRef = useRef<HTMLImageElement>(null);
   const middleAccentRef = useRef<HTMLImageElement>(null);
   const frontAccentRef = useRef<HTMLImageElement>(null);
@@ -146,7 +150,7 @@ export function DynamicHeroImage() {
           />
           <Image
             src={rahmatHero}
-            alt="Foto Rahmat Hidayatullah dengan background transparan | hirahmat.dev"
+            alt={portraitAlt}
             className="absolute mask-no-repeat mask-cover"
             loading="eager"
             fetchPriority="high"

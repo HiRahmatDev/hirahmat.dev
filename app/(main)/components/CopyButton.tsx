@@ -3,10 +3,15 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
-type CopyButton = { text: string; className?: string };
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 
-export function CopyButton({ text, className }: CopyButton) {
+type CopyButtonProps = { text: string; className?: string };
+
+export function CopyButton({ text, className }: CopyButtonProps) {
   const [isCopied, setIsCopied] = useState(false);
+  const locale = useLocale();
+  const copyLabel = getDictionary(locale).articles.copyToClipboard;
 
   async function handleCopy() {
     try {
@@ -23,7 +28,7 @@ export function CopyButton({ text, className }: CopyButton) {
       type="button"
       className={className}
       onClick={handleCopy}
-      aria-label="Salin ke papan klip"
+      aria-label={copyLabel}
     >
       {isCopied ? <Check /> : <Copy />}
     </button>

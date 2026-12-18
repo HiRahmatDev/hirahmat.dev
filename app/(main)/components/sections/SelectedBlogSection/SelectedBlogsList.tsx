@@ -8,6 +8,9 @@ import { KeyboardEvent, useRef } from "react";
 
 import { InlineMarkdown } from "@/app/components/ArticleRenderer";
 import type { ArticleSummary } from "@/app/lib/content/types";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { localizePath } from "@/app/lib/i18n/config";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 
 type SelectedBlogsListProps = {
   selectedBlogs: ArticleSummary[];
@@ -22,6 +25,9 @@ export function SelectedBlogsList({
   hasMore,
 }: SelectedBlogsListProps) {
   const scrollableRef = useRef<HTMLDivElement>(null);
+  const locale = useLocale();
+  const dict = getDictionary(locale).selectedBlog;
+  const languageTag = getDictionary(locale).articles.languageTag;
 
   function scrollLeft() {
     scrollableRef.current?.scrollBy({
@@ -42,12 +48,14 @@ export function SelectedBlogsList({
       <RoundButton
         groupClassName="left-0 -translate-x-1/2 hidden sm:block"
         onClick={scrollLeft}
+        ariaLabel={dict.scrollLeft}
       >
         <ChevronLeft />
       </RoundButton>
       <RoundButton
         groupClassName="right-0 translate-x-1/2 hidden sm:block"
         onClick={scrollRight}
+        ariaLabel={dict.scrollRight}
       >
         <ChevronRight />
       </RoundButton>
@@ -60,8 +68,8 @@ export function SelectedBlogsList({
           {(selectedBlogs || []).map((blog) => (
             <Link
               key={blog.slug}
-              href={`/articles/${blog.slug}`}
-              aria-label={`Buka artikel: Mengenai ${blog.plainTitle}`}
+              href={localizePath(`/articles/${blog.slug}`, locale)}
+              aria-label={`${dict.openArticlePrefix} ${blog.plainTitle}`}
               className="selected-blog-card reveal-on-scroll group w-85"
             >
               <div className="space-y-4 group-animate-hover h-full">
@@ -77,17 +85,24 @@ export function SelectedBlogsList({
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-gray-400">
-                      Tidak ada gambar
+                      {dict.noImage}
                     </div>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <h3 className="group-hover:text-text-accent font-bold text-lg/normal tracking-[-0.4px] line-clamp-2">
-                    <InlineMarkdown text={blog.title} />
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="group-hover:text-text-accent font-bold text-lg/normal tracking-[-0.4px] line-clamp-2 flex-1">
+                      <InlineMarkdown text={blog.title} />
+                    </h3>
+                  </div>
                   <p className="text-sm/normal text-gray-500 line-clamp-2">
                     <InlineMarkdown text={blog.desc} />
                   </p>
+                  {languageTag ? (
+                    <p className="pt-1 font-mono text-xs text-zinc-500">
+                      {languageTag}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </Link>
@@ -95,14 +110,14 @@ export function SelectedBlogsList({
           {hasMore && (
             <div className="group">
               <Link
-                href="/articles?category=Blog"
+                href={localizePath("/articles?category=Blog", locale)}
                 className="flex flex-col items-center justify-center gap-4 w-50 shrink-0 rounded-2xl border-2 border-dashed border-zinc-200 group-hover:border-accent group-hover:bg-accent/2 h-full group-active:scale-98 transition-transform duration-150 ease-silky"
               >
                 <div className="w-12 h-12 rounded-full bg-zinc-100 group-hover:bg-accent-hover group-hover:text-white flex items-center justify-center">
                   <ArrowRight className="w-6 h-6" />
                 </div>
                 <span className="font-medium text-zinc-600 group-hover:text-text-accent">
-                  Lihat Lainnya
+                  {dict.viewMore}
                 </span>
               </Link>
             </div>
@@ -119,11 +134,13 @@ function RoundButton({
   className,
   groupClassName,
   onClick,
+  ariaLabel,
 }: {
   children?: React.ReactNode;
   className?: string;
   groupClassName?: string;
   onClick?: () => void;
+  ariaLabel?: string;
 }) {
   function handleKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     if (!["Space", "Enter"].includes(e.code)) return;
@@ -135,6 +152,8 @@ function RoundButton({
       className={twMerge("scroll-button group rounded-full", groupClassName)}
     >
       <button
+        type="button"
+        aria-label={ariaLabel}
         className={twMerge(
           "size-12 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-800 cursor-pointer group-animate-hover",
           className,

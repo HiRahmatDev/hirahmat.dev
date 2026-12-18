@@ -12,10 +12,11 @@ import {
 } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
 import {
   CONTACT_EMAIL,
   CONTACT_LINKS,
-  CTA_COPY,
+  getCtaCopy,
   WHATSAPP_ROUTE_PATH,
 } from "./copy";
 import { useContactPopover } from "./ContactPopoverContext";
@@ -30,6 +31,8 @@ export function SmartContactPopover({
   children?: React.ReactNode;
   align?: "start" | "center" | "end";
 }) {
+  const locale = useLocale();
+  const ctaCopy = getCtaCopy(locale);
   const popoverId = React.useId();
   const {
     openPopoverId,
@@ -57,9 +60,11 @@ export function SmartContactPopover({
       >
         <MessageSquare aria-hidden="true" />
         <span className="hidden sm:inline">
-          {children ?? "Diskusikan Proyek"}
+          {children ?? ctaCopy.desktopTrigger}
         </span>
-        <span className="inline sm:hidden">{children ?? "Hubungi Saya"}</span>
+        <span className="inline sm:hidden">
+          {children ?? ctaCopy.mobileTrigger}
+        </span>
       </BasePopover.Trigger>
 
       <BasePopover.Portal>
@@ -74,7 +79,7 @@ export function SmartContactPopover({
             <div className="space-y-0.5">
               {/* Row 1: WhatsApp (via server redirect) */}
               <a
-                href={WHATSAPP_ROUTE_PATH}
+                href={`${WHATSAPP_ROUTE_PATH}?lang=${locale}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpenPopoverId(null)}
@@ -85,10 +90,10 @@ export function SmartContactPopover({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground leading-tight">
-                    {CTA_COPY.popover.whatsappTitle}
+                    {ctaCopy.popover.whatsappTitle}
                   </span>
                   <span className="block text-xs text-text-gray truncate mt-0.5">
-                    {CTA_COPY.popover.whatsappSub}
+                    {ctaCopy.popover.whatsappSub}
                   </span>
                 </span>
                 <ArrowUpRight
@@ -118,8 +123,8 @@ export function SmartContactPopover({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground leading-tight">
                     {copied
-                      ? CTA_COPY.popover.copyDone
-                      : CTA_COPY.popover.copyTitle}
+                      ? ctaCopy.popover.copyDone
+                      : ctaCopy.popover.copyTitle}
                   </span>
                   <span className="block text-xs font-mono text-text-gray truncate mt-0.5">
                     {CONTACT_EMAIL}
@@ -141,10 +146,10 @@ export function SmartContactPopover({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground leading-tight">
-                    {CTA_COPY.popover.emailTitle}
+                    {ctaCopy.popover.emailTitle}
                   </span>
                   <span className="block text-xs text-text-gray truncate mt-0.5">
-                    {CTA_COPY.popover.emailSub}
+                    {ctaCopy.popover.emailSub}
                   </span>
                 </span>
                 <ArrowUpRight
@@ -169,7 +174,7 @@ export function SmartContactPopover({
                     {CONTACT_LINKS.linkedin.label}
                   </span>
                   <span className="block text-xs text-text-gray truncate mt-0.5">
-                    {CTA_COPY.popover.linkedinSub}
+                    {ctaCopy.popover.linkedinSub}
                   </span>
                 </span>
                 <ArrowUpRight

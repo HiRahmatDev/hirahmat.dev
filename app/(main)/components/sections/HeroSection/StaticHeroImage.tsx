@@ -1,13 +1,21 @@
-import rahmatHero from "@/public/images/rahmat-hidayatullah-hero-static.png";
+"use client";
+
 import Image from "next/image";
 
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
+import rahmatHero from "@/public/images/rahmat-hidayatullah-hero-static.png";
+
 export function StaticHeroImage() {
+  const locale = useLocale();
+  const portraitAltStatic = getDictionary(locale).hero.portraitAltStatic;
+
   return (
     <div className="shrink-0 md:hidden block -mx-2">
       <div className="h-full flex justify-center md:justify-start">
         <Image
           src={rahmatHero}
-          alt="Foto Rahmat Hidayatullah dengan background semi transparan | hirahmat.dev"
+          alt={portraitAltStatic}
           loading="eager"
           fetchPriority="high"
           sizes="(max-width: 767px) 100vw, 395px"

@@ -1,12 +1,11 @@
-# Studio verification map (`studio.hirahmat.dev`)
+# Verification map (`hirahmat.dev` & `studio.hirahmat.dev`)
 
-This directory is the maintained behavior-level source for verifying `studio.hirahmat.dev`. Read this index before driving the app, then follow the matching feature file as the literal recipe. Public-site feature maps (Home, `/articles`, `/labs`) are intentionally deferred until the main-site revamp begins.
+This directory is the maintained behavior-level source for verifying both the public `hirahmat.dev` site (EN primary at `/` and ID at `/id/...`) and `studio.hirahmat.dev`. Read this index before driving the app, then follow the matching feature file as the literal recipe.
 
 ## Baseline preconditions
 
-- Launch an isolated local Studio instance at `http://127.0.0.1:3147` using `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch --port 3147 --state-dir /tmp/verify-hirahmat-dev-state`.
-- Run with `STUDIO_LOCAL_FS=true`, a fresh per-run `STUDIO_SESSION_SECRET`, `STUDIO_ALLOWED_GITHUB_ID=55150659`, `STUDIO_ALLOWED_GITHUB_LOGIN=HiRahmatDev`, and `STUDIO_GITHUB_CLIENT_ID=local-verify-client`.
-- Run `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor --state-dir /tmp/verify-hirahmat-dev-state` and require exit `0` (`process_alive`, `repo_root_match`, `git_head_match`, `port_owned`, `public_host_isolation`, `unauth_session_401`, and `auth_session_local_fs`).
+- Launch an isolated local server at `http://127.0.0.1:3147` (`--mode dev` for Studio + public routes, or `--mode start` after `pnpm build` for public-site production verification) using `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch`.
+- Run `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor --state-dir <state-dir>` and require exit `0` (`process_alive`, `repo_root_match`, `git_head_match`, `port_owned`, `public_host_isolation`, `public_home_en`, `public_home_id`, plus `unauth_session_401` and `auth_session_local_fs` in `dev` mode).
 - Baseline repository content contains the 7 published MDX articles under `content/articles/`, `content/projects.json` (9 projects), `content/resume.json`, and existing images under `public/images/`.
 - Save all proof artifacts outside the repository and outside `--state-dir`, such as `/tmp/verify-hirahmat-dev-proof/`.
 - Never drive an instance that was not started by this verification run.
@@ -45,6 +44,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
+- [Public Site & EN/ID Localization](./public-site-i18n.md) covers EN-primary `/` and ID-prefixed `/id/...` routing, `<html lang>` and `hreflang` metadata, localized sitemap, bilingual Home & Selected Projects, `/resume` & `/id/resume` (plus `?lang=` backward compatibility), `/articles` & `/articles/[slug]` with the calm Indonesian language label in EN UI, `/labs` & `/id/labs`, `SmartContactPopover` EN/ID + WhatsApp redirect locale, EN/ID toggle persistence across reload/navigation, and existing link compatibility.
 - [Studio Auth and Host Isolation](./studio-auth-and-host-isolation.md) covers public host `/studio` 404 isolation, `studio.hirahmat.dev` and localhost routing, the login screen, identity-only GitHub OAuth redirect (`scope=read:user`), allowlist enforcement, session cookie and logout, CSRF Origin enforcement, and Studio security headers.
 - [Studio Articles](./studio-articles.md) covers the article list, status/search filters, creating, editing, and deleting MDX articles via UI and API, frontmatter and live Markdown preview, Save vs Publish separation in local-fs mode, and persistence verified on a second read.
 - [Studio Media](./studio-media.md) covers the Media Picker modal, listing existing assets, image upload validation and size/type enforcement, the authenticated raw media proxy `/api/studio/media/raw`, and inserting media into an article.

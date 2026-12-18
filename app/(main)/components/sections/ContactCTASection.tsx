@@ -5,12 +5,15 @@ import Image from "next/image";
 import React from "react";
 
 import { CustomEase, gsap, useGSAP, ScrollTrigger } from "@/app/lib/gsap";
+import { useLocale } from "@/app/lib/i18n/LocaleContext";
 import { takeOverReveal } from "@/app/lib/reveal";
 import backgroundFooterContactCtaPng from "@/public/images/background-footer-contact-cta.png";
 import { CTAButton } from "../CTAButton";
-import { CTA_COPY } from "../cta/copy";
+import { getCtaCopy } from "../cta/copy";
 
 export function ContactCTASection() {
+  const locale = useLocale();
+  const ctaCopy = getCtaCopy(locale);
   const ctaRef = React.useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
@@ -80,10 +83,10 @@ export function ContactCTASection() {
             <Mail className="shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <h2 className="text-lg/[24px] sm:text-xl/[26px] font-semibold tracking-[-0.35px]">
-                {CTA_COPY.banner.title}
+                {ctaCopy.banner.title}
               </h2>
               <p className="text-sm/[22px] sm:text-base/[24px] text-white/90 tracking-[-0.2px]">
-                {CTA_COPY.banner.body}
+                {ctaCopy.banner.body}
               </p>
             </div>
           </div>

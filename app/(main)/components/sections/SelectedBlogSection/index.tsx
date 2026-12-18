@@ -1,24 +1,31 @@
 import { contentRepo } from "@/app/lib/content";
+import type { Locale } from "@/app/lib/i18n/config";
+import { getDictionary } from "@/app/lib/i18n/dictionary";
 import { AnimatedWrapper } from "./AnimatedWrapper";
 import { SelectedBlogsList } from "./SelectedBlogsList";
 
-export async function SelectedBlogsSection() {
+export async function SelectedBlogsSection({
+  locale = "en",
+}: {
+  locale?: Locale;
+}) {
   const selectedBlogs = await contentRepo.listArticles({
     category: "Blog",
     limit: 4,
   });
   const hasMore = selectedBlogs.length > 3;
   const displayBlogs = selectedBlogs.slice(0, 3);
+  const dict = getDictionary(locale).selectedBlog;
 
   return (
     <AnimatedWrapper>
       <div className="space-y-8">
         <div className="space-y-1 md:space-y-2">
           <h2 className="selected-blogs-text-element reveal-on-scroll text-2xl/[36px] sm:text-4xl/[44px] -tracking-[.2px] font-bold blog-header">
-            Blog
+            {dict.heading}
           </h2>
           <p className="selected-blogs-text-element reveal-on-scroll text-base sm:text-lg max-w-[60ch] text-gray-600 blog-desc">
-            Catatan reflektif dan hal-hal yang saya pelajari di luar proyek.
+            {dict.desc}
           </p>
         </div>
         <SelectedBlogsList selectedBlogs={displayBlogs} hasMore={hasMore} />
