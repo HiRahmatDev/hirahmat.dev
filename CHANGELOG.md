@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- English translations (`<slug>.en.mdx`) for all 7 articles alongside the original Indonesian `<slug>.mdx` files, served natively on `/articles/[slug]` (EN) and `/id/articles/[slug]` (ID) with accurate `<article lang>` and paired `hreflang`/sitemap entries
+- Compact `EN | ID` Base UI `Tabs` switcher in `studio.hirahmat.dev` `ArticleEditor` and bilingual `GET`/`PUT`/`DELETE /api/studio/articles/[slug]` support sharing core frontmatter metadata across both locales
+
 ## [0.23.0] - 2026-12-18
 
 ### Added
