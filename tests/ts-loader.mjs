@@ -9,6 +9,10 @@ module.registerHooks({
   resolve(specifier, context, nextResolve) {
     let candidate = specifier;
 
+    if (specifier === "next/server") {
+      return nextResolve("next/server.js", context);
+    }
+
     if (specifier.startsWith("@/")) {
       candidate = path.join(rootDir, specifier.slice(2));
     } else if (

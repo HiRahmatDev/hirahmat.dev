@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, FolderKanban, LogOut, UserRound } from "lucide-react";
+import {
+  BarChart3,
+  FileText,
+  FolderKanban,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +19,7 @@ const NAV_ITEMS = [
   { path: "/", label: "Articles", icon: FileText },
   { path: "/projects", label: "Projects", icon: FolderKanban },
   { path: "/resume", label: "Resume", icon: UserRound },
+  { path: "/analytics", label: "Statistik", icon: BarChart3 },
 ];
 
 export function StudioShell({
@@ -123,7 +130,7 @@ export function StudioShell({
 
           <div className="flex items-center gap-2 shrink-0">
             {isDirty ? (
-              <span className="inline-flex md:hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none">
+              <span className="inline-flex md:hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none">
                 <span className="size-1.5 rounded-full bg-amber-500" />
                 <span>Unsaved</span>
               </span>
@@ -132,7 +139,7 @@ export function StudioShell({
                 href={latestDeployRunUrl || "#"}
                 target={latestDeployRunUrl ? "_blank" : undefined}
                 rel={latestDeployRunUrl ? "noopener noreferrer" : undefined}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200 select-none"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200 select-none"
               >
                 <span className="size-1.5 rounded-full bg-sky-500 animate-pulse" />
                 <span>Deploying…</span>
@@ -140,13 +147,13 @@ export function StudioShell({
             ) : hasUndeployedChanges ? (
               <span
                 title="Changes saved on main have not been deployed to production yet"
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 select-none"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 select-none"
               >
                 <span className="size-1.5 rounded-full bg-emerald-500" />
                 <span>Pending deploy</span>
               </span>
             ) : null}
-            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-100 text-zinc-600 border border-zinc-200 select-none">
+            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono bg-zinc-100 text-zinc-600 border border-zinc-200 select-none">
               {storageMode === "local-fs" ? "local fs" : "github:main"}
             </span>
             <span className="hidden sm:inline text-xs font-mono text-zinc-600">
@@ -168,7 +175,7 @@ export function StudioShell({
         {/* Mobile segmented navigation bar */}
         <nav
           aria-label="Studio navigation"
-          className="md:hidden border-t border-zinc-100 px-3 py-1.5 grid grid-cols-3 gap-1"
+          className="md:hidden border-t border-zinc-100 px-2.5 py-1.5 grid grid-cols-4 gap-1"
         >
           {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
             const target = href(path);
@@ -184,7 +191,7 @@ export function StudioShell({
                 onClick={(e) => handleNavClick(e, target)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "studio-pressable inline-flex items-center justify-center gap-1.5 min-h-11 px-2 py-1.5 rounded-xl text-xs font-medium select-none",
+                  "studio-pressable inline-flex items-center justify-center gap-1 min-h-11 px-1.5 py-1.5 rounded-xl text-xs font-medium select-none whitespace-nowrap",
                   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-900",
                   isActive
                     ? "bg-zinc-900 text-white shadow-2xs"
