@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-19
+
 ### Added
 
 - Cookie-less, privacy-first first-party analytics (`POST /api/collect` + Cloudflare D1 backend with IP-only daily salted rate limiting, path cardinality bounding, DNT/GPC & bot filtering, and strict D1 timeouts) while keeping Vercel Analytics intact
