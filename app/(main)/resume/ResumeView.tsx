@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
 
+import { trackEvent } from "@/app/lib/analytics/client";
 import type { ResumeData } from "@/app/lib/content";
 import { localizePath } from "@/app/lib/i18n/config";
 import { RESUME_LABELS, type ResumeLang } from "./labels";
@@ -16,10 +17,40 @@ interface ResumeViewProps {
 
 export function ResumeView({ resume, lang }: ResumeViewProps) {
   const labels = RESUME_LABELS[lang];
+  const resumePath = localizePath("/resume", lang);
+  const viewedLangRef = useRef<ResumeLang | null>(null);
+  const lastPrintTrackedRef = useRef(0);
+
+  useEffect(() => {
+    if (viewedLangRef.current === lang) return;
+    viewedLangRef.current = lang;
+    trackEvent("resume_view", { lang }, resumePath);
+  }, [lang, resumePath]);
+
+  const emitResumePrint = useCallback(
+    (location: "button" | "browser_print") => {
+      const now = Date.now();
+      if (now - lastPrintTrackedRef.current < 1_500) return;
+      lastPrintTrackedRef.current = now;
+      trackEvent("resume_print", { lang, location }, resumePath);
+    },
+    [lang, resumePath],
+  );
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      emitResumePrint("browser_print");
+    };
+    window.addEventListener("beforeprint", handleBeforePrint);
+    return () => {
+      window.removeEventListener("beforeprint", handleBeforePrint);
+    };
+  }, [emitResumePrint]);
 
   const handlePrint = useCallback(() => {
+    emitResumePrint("button");
     window.print();
-  }, []);
+  }, [emitResumePrint]);
 
   return (
     <div className="resume-print-root min-h-screen bg-background pt-4 pb-16 sm:pt-8 sm:pb-24 px-6 sm:px-10">

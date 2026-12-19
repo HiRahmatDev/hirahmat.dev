@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
+import { trackEvent } from "@/app/lib/analytics/client";
 import { useLocale } from "@/app/lib/i18n/LocaleContext";
 import {
   CONTACT_EMAIL,
@@ -48,7 +49,9 @@ export function SmartContactPopover({
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpenPopoverId(nextOpen ? popoverId : null);
-    if (!nextOpen) {
+    if (nextOpen) {
+      trackEvent("contact_open", { location: "contact_popover" });
+    } else {
       setCopyFallbackOpen(false);
     }
   };
@@ -82,7 +85,11 @@ export function SmartContactPopover({
                 href={`${WHATSAPP_ROUTE_PATH}?lang=${locale}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setOpenPopoverId(null)}
+                data-analytics-handled="true"
+                onClick={() => {
+                  trackEvent("whatsapp_click", { location: "contact_popover" });
+                  setOpenPopoverId(null);
+                }}
                 className="cta-menu-row cta-pressable w-full flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f6f6f6] text-text-accent">
@@ -163,7 +170,14 @@ export function SmartContactPopover({
                 href={CONTACT_LINKS.linkedin.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setOpenPopoverId(null)}
+                data-analytics-handled="true"
+                onClick={() => {
+                  trackEvent("linkedin_click", {
+                    location: "contact_popover",
+                    target: "linkedin.com",
+                  });
+                  setOpenPopoverId(null);
+                }}
                 className="cta-menu-row cta-pressable w-full flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f6f6f6] text-xs font-mono font-bold text-foreground">
