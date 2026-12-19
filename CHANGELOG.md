@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Cookie-less, privacy-first first-party analytics (`POST /api/collect` + Cloudflare D1 backend with IP-only daily salted rate limiting, path cardinality bounding, DNT/GPC & bot filtering, and strict D1 timeouts) while keeping Vercel Analytics intact
+- Studio Statistik dashboard (`studio.hirahmat.dev/studio/analytics` + `GET /api/studio/analytics`) with traffic trends, top pages, referrers, and event breakdowns protected by Studio session auth
+
 ## [0.24.0] - 2026-12-19
 
 ### Added
