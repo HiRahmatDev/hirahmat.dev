@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Personal portfolio, technical journal, interactive labs, and repo-backed Studio (`studio.hirahmat.dev`) for Rahmat Hidayatullah.
 
-Read `PRODUCT.md` (product truth, positioning, constraints) and `DESIGN.md` (live visual tokens, typography, motion grammar, and do's/don'ts) before modifying any UI or copy.
+Read `PRODUCT.md` (product truth, positioning, constraints) and `DESIGN.md` (compact design map; full detail in `.impeccable/design-full.md`) before modifying any UI or copy.
 
 ## Architecture & Surfaces
 
@@ -33,6 +33,7 @@ pnpm release                # Bump version + v* tag (triggers prod deploy)
 ```
 
 - Run live behavior checks using `.claude/skills/verify-hirahmat-dev/` when touching Studio or public flows.
+- **Keep Impeccable docs in sync:** any branch that adds or reshapes UI pages, components, tokens, or product surfaces must update `PRODUCT.md`, `DESIGN.md` (and `.impeccable/design-full.md`), and `.impeccable/design.json` in the same branch and pass `impeccable doctor --json` (`findings: []`) before merging to `main`. Do not overwrite these docs silently during unrelated code/copy fixes.
 
 ## Non-Negotiable UI & Motion Guardrails
 
