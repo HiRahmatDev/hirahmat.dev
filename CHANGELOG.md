@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-20
+
 ### Security
 
 - Upgraded `next` and `eslint-config-next` (`16.3.1` → `16.5.3`), `react` and `react-dom` (`19.2.8` → `19.3.1`), and `serialize-javascript` (`7.0.2` → `7.1.5`)
