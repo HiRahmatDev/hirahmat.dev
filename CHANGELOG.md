@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Restored full `max-w-7xl` Studio chrome width on `ArticleEditor` (top action bar, status banners, collapsible `Details` panel, card container, and sticky formatting toolbar) so only the live article header, cover, and prose column stay centered at `780px` reading width
+
 ## [0.26.0] - 2026-12-20
 
 ### Added
