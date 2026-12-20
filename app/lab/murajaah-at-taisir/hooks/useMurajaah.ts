@@ -49,6 +49,7 @@ export function useMurajaah() {
     const storedMode =
       localStorage.getItem("murajaah-selected-mode") || DEFAULT_MODE;
     if (storedSurah) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate saved surah from localStorage on mount
       changeSurah(Number(storedSurah));
     }
     if (storedMode) {
@@ -103,6 +104,7 @@ export function useMurajaah() {
       );
       const isNewSurah = storedSurah !== storedPrevSurah;
 
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync ayah bounds with localStorage when surah changes
       changeStartAyah(
         storedStartAyah && !isNewSurah ? Number(storedStartAyah) : minAyah,
       );

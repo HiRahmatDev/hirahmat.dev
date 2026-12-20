@@ -63,6 +63,7 @@ export function MediaPickerModal({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- trigger async media list fetch when modal opens
       void loadMedia();
     }
   }, [open]);

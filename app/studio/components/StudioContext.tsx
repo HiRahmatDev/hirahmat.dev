@@ -121,6 +121,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset dirty guard on route change
     clearDirtyNow();
   }, [pathname, clearDirtyNow]);
 
@@ -200,11 +201,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [href, isLoginRoute, router]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate Studio session on mount/route change
     void refreshSession();
   }, [refreshSession]);
 
   useEffect(() => {
     if (!user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch deploy status when session becomes active
     void refreshDeployStatus();
   }, [user, refreshDeployStatus]);
 

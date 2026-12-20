@@ -47,6 +47,7 @@ export default function StudioDashboardPage() {
 
   useEffect(() => {
     if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- trigger async article list fetch once authenticated
       void loadArticles();
     }
   }, [user]);

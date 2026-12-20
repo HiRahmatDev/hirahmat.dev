@@ -187,6 +187,7 @@ export default function StudioAnalyticsPage() {
 
   useEffect(() => {
     if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- trigger async analytics fetch on user/range change
       void loadAnalytics(range);
     }
   }, [loadAnalytics, range, user]);
