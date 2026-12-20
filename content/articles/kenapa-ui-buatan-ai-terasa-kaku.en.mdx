@@ -1,0 +1,54 @@
+---
+slug: "kenapa-ui-buatan-ai-terasa-kaku"
+title: "Why AI-Generated UI Often Feels Stiff — and 5 Animation Details That Set It Apart"
+desc: "AI can generate clean layouts in seconds, yet they often feel generic. Here are 5 micro-interaction and motion details that make web interfaces feel genuinely crafted."
+cover: ""
+coverAlt: "Comparison between a static web interface and an interface with subtle interactive micro-animations"
+category: "Blog"
+status: "draft"
+publishedOn: "2026-12-20"
+updatedOn: "2026-12-20T14:43:20.130Z"
+---
+In the AI era, spinning up a clean web layout takes minutes. Give a clear prompt, and you immediately get grids, cards, and baseline components.
+
+Yet when you actually interact with many AI-generated interfaces, a pattern stands out: **they look tidy in screenshots, but feel stiff in use**. Elements pop in abruptly, buttons feel lifeless on click, and state changes give zero visual continuity.
+
+This is where frontend craft becomes more valuable than ever. Here are 5 motion and micro-interaction details that separate generic layouts from interfaces that feel genuinely thoughtful.
+
+## 1. Replace Default Easing with Curves That Have Weight
+
+Default `ease` or `linear` transitions often feel robotic. For snappy UI interactions like modals, tabs, or cards, a strong ease-out curve—fast start, gentle deceleration—feels far more natural.
+
+```css
+.interactive-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+```
+
+## 2. Add Tactile Feedback on Press (`:active`)
+
+A `:hover` state alone isn't enough. A subtle press compression (`scale(0.97)`) gives immediate physical confirmation—users feel that their action registered even before a network request resolves.
+
+## 3. Transition Between States Instead of Abrupt Swaps
+
+When switching tabs, expanding filters, or loading new data, avoid jarring DOM swaps. Subtle layout continuity—like a sliding active-tab indicator or a 4–8px fade-and-slide—helps users keep their visual orientation.
+
+## 4. Keep Durations Fast and Predictable
+
+Slow animations quickly get in the way, especially in productivity tools and dashboards. A reliable baseline:
+- **Micro-interactions (hover, toggle, press):** 120–180ms
+- **Component transitions (modals, drawers, popovers):** 200–280ms
+- **Larger layout or view transitions:** 300–400ms
+
+## 5. Always Respect `prefers-reduced-motion`
+
+Great motion design is also considerate. Automatically tone down or disable non-essential movement when a user enables reduced motion in their OS settings.
+
+## Wrapping Up
+
+AI is fantastic for accelerating structure and boilerplate, but the feeling of effortless navigation still comes from sweating the small interactive details.
+
+---
+
+*Building a web app or interactive dashboard that needs smooth navigation and thoughtful UI motion? Let's talk at [hirahmat.dev@gmail.com](mailto:hirahmat.dev@gmail.com).*
