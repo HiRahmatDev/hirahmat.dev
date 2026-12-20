@@ -184,7 +184,7 @@ export function EditorToolbar({
 
   return (
     <div className="sticky top-[calc(7.05rem+env(safe-area-inset-top,0px))] md:top-14 z-15 bg-white/95 backdrop-blur-xs border-b border-zinc-200">
-      <div className="px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2">
+      <div className="px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2">
         <div
           role="toolbar"
           aria-label="Formatting toolbar"

@@ -720,7 +720,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const docKey = `${slug || "new"}:${activeLocale}:${docRevision}`;
 
   return (
-    <div className="max-w-[780px] mx-auto space-y-5">
+    <div className="space-y-5">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
@@ -1029,14 +1029,15 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         ) : null}
       </section>
 
-      {/* Single-Column Live WYSIWYG Document Sheet */}
+      {/* Full-width Studio Card with Centered Live WYSIWYG Article Column */}
       <article
         lang={activeLocale}
         className="bg-white border border-zinc-200 rounded-2xl shadow-2xs"
       >
-        {/* Inline Editable Header (1:1 visual replica of ArticleDetailView.tsx) */}
-        <header className="px-5 sm:px-10 pt-7 sm:pt-10 pb-6 space-y-5 border-b border-zinc-100">
-          <div className="space-y-2.5">
+        {/* Inline Editable Header (centered reading width matching ArticleDetailView.tsx) */}
+        <header className="px-5 sm:px-10 pt-7 sm:pt-10 pb-6 border-b border-zinc-100">
+          <div className="max-w-[780px] mx-auto space-y-5">
+            <div className="space-y-2.5">
             {title.trim() && !editingTitle ? (
               <div
                 role="button"
@@ -1245,23 +1246,26 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
               ) : null}
             </div>
           ) : null}
+          </div>
         </header>
 
         {isLossyBody ? (
           <div
             role="status"
             data-testid="lossy-mdx-notice"
-            className="px-5 sm:px-10 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex items-center gap-2"
+            className="px-5 sm:px-10 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900"
           >
-            <AlertTriangle
-              className="size-4 text-amber-700 shrink-0"
-              aria-hidden="true"
-            />
-            <span>
-              This {activeLocale.toUpperCase()} version contains custom or
-              unsupported MDX syntax, so it stays in MDX source mode to protect
-              your content from data loss.
-            </span>
+            <div className="max-w-[780px] mx-auto flex items-center gap-2">
+              <AlertTriangle
+                className="size-4 text-amber-700 shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                This {activeLocale.toUpperCase()} version contains custom or
+                unsupported MDX syntax, so it stays in MDX source mode to
+                protect your content from data loss.
+              </span>
+            </div>
           </div>
         ) : null}
 
