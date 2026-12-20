@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-20
+
 ### Added
 
 - Upgraded `studio.hirahmat.dev` `ArticleEditor` to a single-column live Tiptap/ProseMirror WYSIWYG document canvas (`max-w-[780px]`) matching public article typography 1:1, with sticky single-row formatting toolbar, floating selection bubble menu, collapsible `Details` drawer, inline cover controls, and interactive NodeViews for `<LocalImage>`, `<Callout>`, and syntax-tagged code blocks
