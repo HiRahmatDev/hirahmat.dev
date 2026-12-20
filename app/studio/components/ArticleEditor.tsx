@@ -128,7 +128,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   } = useStudio();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const initialDateRef = useRef(new Date().toISOString().slice(0, 10));
+  const [initialDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState<SaveAction | null>(null);
@@ -144,7 +144,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const [category, setCategory] = useState<ArticleCategory>("Blog");
   const [status, setStatus] = useState<ArticleStatus>("draft");
   const [cover, setCover] = useState("");
-  const [publishedOn, setPublishedOn] = useState(initialDateRef.current);
+  const [publishedOn, setPublishedOn] = useState(initialDate);
   const [updatedOn, setUpdatedOn] = useState("");
   const [drafts, setDrafts] = useState<Record<ArticleLocale, LocaleDraft>>(
     createEmptyDrafts,
@@ -156,7 +156,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           slug: "",
           category: "Blog",
           cover: "",
-          publishedOn: initialDateRef.current,
+          publishedOn: initialDate,
           drafts: createEmptyDrafts(),
         })
       : null,
@@ -188,6 +188,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   useEffect(() => {
     if (metaInitializedRef.current) return;
     if (!isNew && isMobile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync post-hydration mobile viewport state once
       setMetaOpen(false);
     }
     metaInitializedRef.current = true;

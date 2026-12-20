@@ -12,7 +12,7 @@ const eslintConfig = defineConfig([
     // context.getFilename(), which ESLint 10 removed. Pinning the version
     // skips that lookup.
     settings: {
-      react: { version: "19.2" },
+      react: { version: "19.3" },
     },
     rules: {
       "@typescript-eslint/no-unused-vars": [
