@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Upgraded `studio.hirahmat.dev` `ArticleEditor` to a single-column live Tiptap/ProseMirror WYSIWYG document canvas (`max-w-[780px]`) matching public article typography 1:1, with sticky single-row formatting toolbar, floating selection bubble menu, collapsible `Details` drawer, inline cover controls, and interactive NodeViews for `<LocalImage>`, `<Callout>`, and syntax-tagged code blocks
+- Bidirectional pure-TypeScript MDX ↔ Tiptap JSON converter (`app/lib/studio/mdx-tiptap.ts`) with variable-length backtick code fences, safe JSX attribute entity round-tripping, lossy-MDX auto-guard (`Visual | MDX` lock + amber notice), zero Tiptap footprint on public routes, and WYSIWYG `<InlineMarkdown />` rendering for blurred article Title & Description fields
+
 ## [0.25.1] - 2026-12-20
 
 ### Security
