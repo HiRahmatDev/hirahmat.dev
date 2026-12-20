@@ -1,0 +1,41 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-20T14:08:19.281Z",
+        "reason": "Brand font locked in DESIGN.md"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "app/studio/**"
+        ],
+        "createdAt": "2026-12-20T14:08:19.307Z",
+        "reason": "Isolated Studio CMS workspace uses denser 10-11px utility labels"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "app/lab/**"
+        ],
+        "createdAt": "2026-12-20T14:08:19.338Z",
+        "reason": "Standalone interactive labs outside public portfolio type ramp"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "app/lib/prism.css"
+        ],
+        "createdAt": "2026-12-20T14:08:19.366Z",
+        "reason": "Syntax-highlighted code blocks use 12px monospace"
+      }
+    ]
+  }
+}
