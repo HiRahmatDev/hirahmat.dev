@@ -183,8 +183,10 @@ export const ArticleWysiwygCanvas = forwardRef<
 
       {mode === "visual" ? (
         <div className="px-5 sm:px-10 pt-4 pb-10">
-          {editor ? <EditorBubbleMenu editor={editor} /> : null}
-          <EditorContent editor={editor} />
+          <div className="max-w-[780px] mx-auto">
+            {editor ? <EditorBubbleMenu editor={editor} /> : null}
+            <EditorContent editor={editor} />
+          </div>
         </div>
       ) : (
         <div className="p-4 sm:p-6">
