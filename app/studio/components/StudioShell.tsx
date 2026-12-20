@@ -89,7 +89,7 @@ export function StudioShell({
                 H
               </span>
               <span>Studio</span>
-              <span className="hidden sm:inline text-zinc-400 font-normal font-mono text-xs">
+              <span className="hidden sm:inline text-zinc-500 font-normal font-mono text-xs">
                 hirahmat.dev
               </span>
             </Link>

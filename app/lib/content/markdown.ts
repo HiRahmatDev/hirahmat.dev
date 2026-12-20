@@ -324,6 +324,10 @@ const MD_IMAGE_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const CALLOUT_OPEN_REGEX =
   /^<Callout(?:\s+icon="([^"]*)")?(?:\s+color="([^"]*)")?\s*>$/;
 
+function decodeJsxAttr(value: string): string {
+  return value.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+}
+
 function getListLineInfo(line: string): {
   indent: number;
   ordered: boolean;
@@ -401,13 +405,15 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
       continue;
     }
 
-    // Fenced code block
-    const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+    // Fenced code block (variable-length backtick fences >= 3)
+    const fenceMatch = trimmed.match(/^(`{3,})([a-zA-Z0-9_-]*)\s*$/);
     if (fenceMatch) {
-      const language = fenceMatch[1] || "text";
+      const fenceLen = fenceMatch[1].length;
+      const language = fenceMatch[2] || "text";
+      const closeFenceRegex = new RegExp(`^\`{${fenceLen},}\\s*$`);
       const codeLines: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+      while (i < lines.length && !closeFenceRegex.test(lines[i].trim())) {
         codeLines.push(lines[i]);
         i++;
       }
@@ -423,8 +429,8 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
     // Callout block
     const calloutMatch = trimmed.match(CALLOUT_OPEN_REGEX);
     if (calloutMatch) {
-      const icon = calloutMatch[1] || "";
-      const color = calloutMatch[2] || "yellow_background";
+      const icon = decodeJsxAttr(calloutMatch[1] || "");
+      const color = decodeJsxAttr(calloutMatch[2] || "yellow_background");
       const calloutLines: string[] = [];
       i++;
       while (i < lines.length && lines[i].trim() !== "</Callout>") {
@@ -452,7 +458,11 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
     // LocalImage component tag
     const localImgMatch = trimmed.match(LOCAL_IMAGE_REGEX);
     if (localImgMatch) {
-      const [, src, alt, maxWidth] = localImgMatch;
+      const src = decodeJsxAttr(localImgMatch[1]);
+      const alt = decodeJsxAttr(localImgMatch[2]);
+      const maxWidth = localImgMatch[3]
+        ? decodeJsxAttr(localImgMatch[3])
+        : undefined;
       if (isSafeImageSrc(src)) {
         blocks.push({ type: "local_image", src, alt, maxWidth });
       }

@@ -141,7 +141,7 @@ Responsive containers defined in `app/styles/utilities.css` with `24px` mobile (
 - **Standard Container (`.container`):** max-width `960px` (`md:max-w-240`) for homepage sections (including `AboutMeSection`'s sticky 5/7 editorial 12-column grid with 4 numbered journey nodes).
 - **Wider Container (`.container-wider`):** max-width `1120px` (`md:max-w-280`) for `Navbar`.
 - **Reading Container (`.container-for-reading`):** max-width `720px` (`md:max-w-180`) for article prose; **Resume Sheet:** max-width `780px` (`A4` `13mm 15mm` print margins in `app/styles/resume-print.css`).
-- **Mobile Lab (`.mobile-container`):** max-width `430px` (`--max-width-mobile`) over `#f6f6f6`; **Studio Shell (`StudioShell`):** max-width `1280px` (`max-w-7xl`).
+- **Mobile Lab (`.mobile-container`):** max-width `430px` (`--max-width-mobile`) over `#f6f6f6`; **Studio Shell (`StudioShell`):** max-width `1280px` (`max-w-7xl`), with a centered `780px` single-column document sheet inside `ArticleEditor`.
 - **Stable Scrollbar Gutters:** `html { scrollbar-gutter: stable }` (reset to `auto` in `@media print`) in `app/globals.css`, plus `scrollbar-gutter: stable` on dynamic Studio scroll panes in `app/studio/studio.css`.
 
 ## Elevation & Depth
@@ -194,7 +194,7 @@ Single-column `780px` ATS sheet (`content/resume.json`) with a print-hidden util
 Article entrance sliding `20px → 0` over `600ms` (`cubic-bezier(0.215, 0.61, 0.355, 1)`) in `70ms` `--reveal-order` slots, paired with `group-back-hover` and GSAP `.reveal-on-scroll` (3s CSS failsafe + `<noscript>`).
 
 ### Studio Workspace (`studio.hirahmat.dev`)
-Isolated operate-mode CMS (`app/studio/studio.css`, `--studio-ease-out`, `--studio-ease-drawer`) built on `@base-ui/react` + `sonner`, featuring compact `EN | ID` `Tabs` in `ArticleEditor`, 1:1 swipe drawers on mobile, and `Statistik` (`app/studio/analytics/page.tsx`, `TrafficChart`) with emerald/neutral SVG bar-and-line trends.
+Isolated operate-mode CMS (`app/studio/studio.css`, `--studio-ease-out`, `--studio-ease-drawer`) built on `@base-ui/react` + `sonner`, featuring a single-column Tiptap (ProseMirror) live visual WYSIWYG `ArticleEditor` (`max-w-[780px]` document sheet with inline title/description/cover editing, collapsible `Details` panel, sticky formatting toolbar + `Visual | MDX` source switch, selection bubble menu, custom interactive `LocalImage`, `Callout`, and `CodeBlock` node views, and compact `EN | ID` `Tabs` strictly isolated from public bundles), 1:1 swipe drawers on mobile, and `Statistik` (`app/studio/analytics/page.tsx`, `TrafficChart`) with emerald/neutral SVG bar-and-line trends.
 
 ## Do's and Don'ts
 

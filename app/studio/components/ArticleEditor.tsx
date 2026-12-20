@@ -2,27 +2,34 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  Eye,
   ImagePlus,
-  PenLine,
   Rocket,
   Save,
+  SlidersHorizontal,
   Trash2,
   Undo2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ArticleRenderer,
-  InlineMarkdown,
-} from "@/app/components/ArticleRenderer";
+import { InlineMarkdown } from "@/app/components/ArticleRenderer";
 import { isValidSlug } from "@/app/lib/content/frontmatter";
 import { extractTocFromMarkdown } from "@/app/lib/content/markdown";
 import type {
@@ -37,6 +44,7 @@ import {
   isStudioSnapshotDirty,
   serializeStudioSnapshot,
 } from "@/app/lib/studio/dirty";
+import { hasLossyRoundTrip } from "@/app/lib/studio/mdx-tiptap";
 import {
   isSafeArticleCover,
   toStudioPreviewSrc,
@@ -53,11 +61,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  ArticleWysiwygCanvas,
+  type ArticleWysiwygCanvasHandle,
+} from "./editor/ArticleWysiwygCanvas";
+import type { ReplaceImagePayload } from "./editor/EditorContext";
+import type { EditorMode } from "./editor/EditorToolbar";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { ConflictBanner, DeployWarningBanner } from "./SaveNotices";
 import { useStudio } from "./StudioContext";
-import { useIsMobile } from "./useIsMobile";
 import { useStudioDirtyGuard } from "./useStudioDirtyGuard";
 
 function slugifyTitle(title: string): string {
@@ -94,6 +106,12 @@ interface LocalizedApiEntry {
   sha: string;
 }
 
+type MediaModalState =
+  | { kind: "cover" }
+  | { kind: "inline" }
+  | { kind: "replace"; onSelect: (url: string, altSuggestion: string) => void }
+  | null;
+
 const EMPTY_LOCALE_DRAFT: LocaleDraft = {
   title: "",
   desc: "",
@@ -113,10 +131,75 @@ function createEmptyDrafts(): Record<ArticleLocale, LocaleDraft> {
   };
 }
 
+function AutoGrowTextarea({
+  id,
+  value,
+  onChange,
+  onKeyDown,
+  onBlur,
+  autoFocus = false,
+  placeholder,
+  ariaLabel,
+  className,
+}: {
+  id: string;
+  value: string;
+  onChange: (nextValue: string) => void;
+  onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
+  onBlur?: () => void;
+  autoFocus?: boolean;
+  placeholder: string;
+  ariaLabel: string;
+  className: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  const syncHeight = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    syncHeight();
+  }, [value, syncHeight]);
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+  }, [autoFocus]);
+
+  useEffect(() => {
+    const onResize = () => syncHeight();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [syncHeight]);
+
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      rows={1}
+      data-keep-font-size="true"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      className={className}
+    />
+  );
+}
+
 export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const isNew = !initialSlug;
   const router = useRouter();
-  const isMobile = useIsMobile();
   const {
     href,
     user,
@@ -126,8 +209,8 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     markUndeployedChanges,
     markDeployTriggered,
   } = useStudio();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const canvasRef = useRef<ArticleWysiwygCanvasHandle>(null);
   const [initialDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [loading, setLoading] = useState(!isNew);
@@ -162,12 +245,15 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       : null,
   );
 
-  const [metaOpen, setMetaOpen] = useState(true);
-  const metaInitializedRef = useRef(false);
-  const [mobilePane, setMobilePane] = useState<"write" | "preview">("write");
-  const [mediaTarget, setMediaTarget] = useState<"cover" | "inline" | null>(
-    null,
-  );
+  // Collapsed by default when editing an existing article so the live canvas starts immediately;
+  // expanded by default for brand-new articles so slug & category are immediately accessible.
+  const [detailsOpen, setDetailsOpen] = useState(isNew);
+  const [editorMode, setEditorMode] = useState<EditorMode>("visual");
+  const [docRevision, setDocRevision] = useState(0);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [editingDesc, setEditingDesc] = useState(false);
+  const [coverAltOpen, setCoverAltOpen] = useState(false);
+  const [mediaModal, setMediaModal] = useState<MediaModalState>(null);
   const [confirmUnpublishOpen, setConfirmUnpublishOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
@@ -177,22 +263,15 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const coverAlt = activeDraft.coverAlt;
   const body = activeDraft.body;
 
-  function updateActiveDraft(patch: Partial<LocaleDraft>) {
-    setDrafts((prev) => ({
-      ...prev,
-      [activeLocale]: { ...prev[activeLocale], ...patch },
-    }));
-  }
-
-  // On phones, start with Metadata collapsed when editing an existing article so the canvas gets full height.
-  useEffect(() => {
-    if (metaInitializedRef.current) return;
-    if (!isNew && isMobile) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync post-hydration mobile viewport state once
-      setMetaOpen(false);
-    }
-    metaInitializedRef.current = true;
-  }, [isMobile, isNew]);
+  const updateActiveDraft = useCallback(
+    (patch: Partial<LocaleDraft>) => {
+      setDrafts((prev) => ({
+        ...prev,
+        [activeLocale]: { ...prev[activeLocale], ...patch },
+      }));
+    },
+    [activeLocale],
+  );
 
   useEffect(() => {
     if (!initialSlug || !user) return;
@@ -258,7 +337,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         if (idEntry?.sha) loadedShas.id = idEntry.sha;
         if (!enEntry && !idEntry && json.sha) loadedShas.id = json.sha;
 
-        setActiveLocale(enEntry ? "en" : "id");
+        const initialLocale: ArticleLocale = enEntry ? "en" : "id";
+        setActiveLocale(initialLocale);
+        if (hasLossyRoundTrip(loadedDrafts[initialLocale].body)) {
+          setEditorMode("mdx");
+        }
         setSlug(primary.slug);
         setCategory(primary.category);
         setStatus(primary.status);
@@ -267,6 +350,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         setUpdatedOn(primary.updatedOn || "");
         setDrafts(loadedDrafts);
         setShas(loadedShas);
+        setDocRevision((r) => r + 1);
         setBaselineSnapshot(
           serializeStudioSnapshot({
             slug: primary.slug,
@@ -312,6 +396,8 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
   const { clearDirtyNow } = useStudioDirtyGuard(isDirty);
 
   const toc = useMemo(() => extractTocFromMarkdown(body), [body]);
+  const isLossyBody = useMemo(() => hasLossyRoundTrip(body), [body]);
+  const effectiveEditorMode: EditorMode = isLossyBody ? "mdx" : editorMode;
   const slugValid = isValidSlug(slug);
 
   const canSave = saving === null && !deleting && isDirty;
@@ -322,14 +408,24 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     (isNew ? isDirty : status === "draft" || isDirty || hasUndeployedChanges);
 
   function handleTitleChange(nextTitle: string) {
-    updateActiveDraft({ title: nextTitle });
+    const singleLine = nextTitle.replace(/\r?\n/g, " ");
+    updateActiveDraft({ title: singleLine });
     if (
       isNew &&
       !slugEditedManually &&
       (activeLocale === "en" || !drafts.en.title.trim())
     ) {
-      setSlug(slugifyTitle(nextTitle));
+      setSlug(slugifyTitle(singleLine));
     }
+  }
+
+  function handleModeChange(nextMode: EditorMode) {
+    if (nextMode === "visual" && isLossyBody) return;
+    if (nextMode === editorMode) return;
+    if (nextMode === "visual") {
+      setDocRevision((r) => r + 1);
+    }
+    setEditorMode(nextMode);
   }
 
   function handleBackClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -348,22 +444,19 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     }
   }
 
-  function insertSnippet(snippet: string) {
-    const el = textareaRef.current;
-    if (!el) {
-      updateActiveDraft({ body: body ? `${body}\n\n${snippet}` : snippet });
-      return;
-    }
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const next = body.slice(0, start) + snippet + body.slice(end);
-    updateActiveDraft({ body: next });
-    requestAnimationFrame(() => {
-      el.focus();
-      const cursor = start + snippet.length;
-      el.setSelectionRange(cursor, cursor);
-    });
-  }
+  const handleRequestReplaceImage = useCallback(
+    (payload: ReplaceImagePayload) => {
+      setMediaModal({ kind: "replace", onSelect: payload.onSelect });
+    },
+    [],
+  );
+
+  const handleBodyChange = useCallback(
+    (nextBody: string) => {
+      updateActiveDraft({ body: nextBody });
+    },
+    [updateActiveDraft],
+  );
 
   async function executeSave(action: SaveAction) {
     setError("");
@@ -396,6 +489,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     if (!slugValid) {
       const msg =
         "Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (contoh: catatan-rilis-baru).";
+      setDetailsOpen(true);
       setError(msg);
       toast.error(msg);
       return;
@@ -404,6 +498,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
     if (!isSafeArticleCover(cover.trim())) {
       const msg =
         "Cover harus berupa path lokal di bawah /images/ atau /content/ (URL eksternal tidak didukung).";
+      setDetailsOpen(true);
       setError(msg);
       toast.error(msg);
       return;
@@ -621,11 +716,11 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         ? "Save Changes"
         : "Save Draft";
 
-  const deleteDisplayTitle =
-    drafts.en.title || drafts.id.title || slug;
+  const deleteDisplayTitle = drafts.en.title || drafts.id.title || slug;
+  const docKey = `${slug || "new"}:${activeLocale}:${docRevision}`;
 
   return (
-    <div className="space-y-5">
+    <div className="max-w-[780px] mx-auto space-y-5">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
@@ -641,7 +736,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             /
           </span>
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border select-none ${
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border select-none ${
               status === "published"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : "bg-zinc-100 text-zinc-600 border-zinc-200"
@@ -653,15 +748,27 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
             value={activeLocale}
             onValueChange={(value) => {
               if (value === "en" || value === "id") {
-                setActiveLocale(value);
+                const nextLocale: ArticleLocale = value;
+                setActiveLocale(nextLocale);
+                setEditingTitle(false);
+                setEditingDesc(false);
+                if (hasLossyRoundTrip(drafts[nextLocale].body)) {
+                  setEditorMode("mdx");
+                }
               }
             }}
           >
-            <TabsList aria-label="Article language" className="h-8">
-              <TabsTrigger value="en" className="px-2.5 text-xs">
+            <TabsList aria-label="Article language" className="h-9 md:h-8 p-0.5">
+              <TabsTrigger
+                value="en"
+                className="min-h-8 md:min-h-7 px-2.5 py-1 text-xs"
+              >
                 EN
               </TabsTrigger>
-              <TabsTrigger value="id" className="px-2.5 text-xs">
+              <TabsTrigger
+                value="id"
+                className="min-h-8 md:min-h-7 px-2.5 py-1 text-xs"
+              >
                 ID
               </TabsTrigger>
             </TabsList>
@@ -669,7 +776,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           {isDirty ? (
             <span
               data-testid="unsaved-badge"
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none"
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 select-none"
             >
               <span className="size-1.5 rounded-full bg-amber-500" />
               <span>Unsaved changes</span>
@@ -677,7 +784,6 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           ) : null}
         </div>
 
-        {/* Secondary danger/unpublish actions (visible on mobile too, tucked cleanly) + Desktop Save/Publish */}
         <div className="flex flex-wrap items-center gap-2">
           {!isNew ? (
             <Button
@@ -791,27 +897,29 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         </div>
       ) : null}
 
-      {/* Frontmatter Panel */}
+      {/* Collapsible Technical Details Panel */}
       <section className="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
         <button
           type="button"
-          aria-expanded={metaOpen}
-          onClick={() => setMetaOpen((v) => !v)}
-          className="w-full min-h-11 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:bg-zinc-50 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-zinc-900"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((v) => !v)}
+          className="w-full min-h-11 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-zinc-600 hover:bg-zinc-50 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-zinc-900"
         >
-          <span className="truncate">
-            <span className="sm:hidden">Metadata ({activeLocale.toUpperCase()})</span>
-            <span className="hidden sm:inline">
-              Article Metadata (Frontmatter · {activeLocale.toUpperCase()})
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <SlidersHorizontal
+              className="size-3.5 text-zinc-400 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="font-semibold text-zinc-700">Details</span>
+            <span className="hidden sm:inline text-zinc-500 font-mono truncate">
+              {slug ? `/${slug}` : "slug, category, date, cover"}
             </span>
           </span>
-          <span className="inline-flex items-center gap-2 shrink-0 normal-case tracking-normal font-normal text-zinc-400">
-            {!metaOpen && title ? (
-              <span className="max-w-36 truncate text-zinc-600 font-medium">
-                {title}
-              </span>
-            ) : null}
-            {metaOpen ? (
+          <span className="inline-flex items-center gap-2.5 shrink-0 text-zinc-500">
+            <span className="font-mono text-xs">
+              {toc.length} heading{toc.length === 1 ? "" : "s"}
+            </span>
+            {detailsOpen ? (
               <ChevronUp className="size-4" aria-hidden="true" />
             ) : (
               <ChevronDown className="size-4" aria-hidden="true" />
@@ -819,28 +927,13 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           </span>
         </button>
 
-        {metaOpen ? (
-          <div className="p-4 sm:p-5 pt-2 border-t border-zinc-100 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="article-title">Title</Label>
-              <Input
-                id="article-title"
-                type="text"
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder={
-                  activeLocale === "en"
-                    ? "Article title…"
-                    : "Judul artikel…"
-                }
-              />
-            </div>
-
+        {detailsOpen ? (
+          <div className="p-4 sm:p-5 pt-3 border-t border-zinc-100 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="article-slug">
                 Slug{" "}
                 {!isNew ? (
-                  <span className="text-zinc-400 font-normal">(locked)</span>
+                  <span className="text-zinc-500 font-normal">(locked)</span>
                 ) : null}
               </Label>
               <Input
@@ -855,23 +948,6 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                 }}
                 placeholder="slug-artikel-anda"
                 className="font-mono"
-              />
-            </div>
-
-            <div className="md:col-span-2 space-y-1.5">
-              <Label htmlFor="article-desc">
-                Description (supports inline Markdown)
-              </Label>
-              <Textarea
-                id="article-desc"
-                rows={2}
-                value={desc}
-                onChange={(e) => updateActiveDraft({ desc: e.target.value })}
-                placeholder={
-                  activeLocale === "en"
-                    ? "Short article summary…"
-                    : "Ringkasan singkat artikel…"
-                }
               />
             </div>
 
@@ -916,23 +992,25 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
                   type="text"
                   value={cover}
                   onChange={(e) => setCover(e.target.value)}
-                  placeholder="/content/cover.png or /images/... (local only)"
+                  placeholder="/content/cover.png or /images/..."
                   className="flex-1 min-w-0 font-mono"
                 />
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setMediaTarget("cover")}
+                  onClick={() => setMediaModal({ kind: "cover" })}
                   className="shrink-0"
                 >
                   <ImagePlus className="size-3.5" aria-hidden="true" />
-                  <span>Pick / Upload</span>
+                  <span>Pick</span>
                 </Button>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="article-cover-alt">Cover Alt Text</Label>
+            <div className="md:col-span-2 space-y-1.5">
+              <Label htmlFor="article-cover-alt">
+                Cover Alt Text ({activeLocale.toUpperCase()})
+              </Label>
               <Input
                 id="article-cover-alt"
                 type="text"
@@ -951,152 +1029,260 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
         ) : null}
       </section>
 
-      {/* Mobile View Switcher (Base UI Tabs) */}
-      <div className="lg:hidden">
-        <Tabs
-          value={mobilePane}
-          onValueChange={(value) => {
-            if (value === "write" || value === "preview") {
-              setMobilePane(value);
-            }
-          }}
-        >
-          <TabsList className="w-full grid grid-cols-2">
-            <TabsTrigger value="write">
-              <PenLine className="size-3.5" aria-hidden="true" />
-              <span>Write</span>
-            </TabsTrigger>
-            <TabsTrigger value="preview">
-              <Eye className="size-3.5" aria-hidden="true" />
-              <span>Live Preview</span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
-      {/* Split Editor & Live Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-        {/* Markdown Editor */}
-        <div
-          className={`bg-white border border-zinc-200 rounded-2xl overflow-hidden flex flex-col ${
-            mobilePane === "preview" ? "hidden lg:flex" : "flex"
-          }`}
-        >
-          <div className="px-3 sm:px-4 py-2 border-b border-zinc-200 bg-zinc-50/70 flex items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {(
-              [
-                ["# H1", "# "],
-                ["## H2", "## "],
-                ["Bold", "**teks**"],
-                ["Italic", "*teks*"],
-                ["Code", "```ts\n\n```"],
-                ["Quote", "> "],
-                [
-                  "Callout",
-                  '<Callout icon="💡" color="yellow_background">\n**Catatan Penting**\n\nIsi catatan di sini.\n</Callout>',
-                ],
-              ] as [string, string][]
-            ).map(([label, snippet]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => insertSnippet(snippet)}
-                className="studio-pressable shrink-0 min-h-11 md:min-h-7 px-2.5 md:px-2 py-1 rounded-lg text-xs font-mono text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-900"
+      {/* Single-Column Live WYSIWYG Document Sheet */}
+      <article
+        lang={activeLocale}
+        className="bg-white border border-zinc-200 rounded-2xl shadow-2xs"
+      >
+        {/* Inline Editable Header (1:1 visual replica of ArticleDetailView.tsx) */}
+        <header className="px-5 sm:px-10 pt-7 sm:pt-10 pb-6 space-y-5 border-b border-zinc-100">
+          <div className="space-y-2.5">
+            {title.trim() && !editingTitle ? (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Edit article title"
+                data-testid="article-title-rendered"
+                onClick={() => setEditingTitle(true)}
+                onFocus={() => setEditingTitle(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setEditingTitle(true);
+                  }
+                }}
+                className="w-full cursor-text text-3xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold text-foreground rounded-md hover:bg-zinc-50/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
               >
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setMediaTarget("inline")}
-              className="studio-pressable shrink-0 inline-flex items-center gap-1 min-h-11 md:min-h-7 px-2.5 md:px-2 py-1 rounded-lg text-xs font-medium text-accent hover:bg-emerald-50 cursor-pointer select-none ml-auto focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-900"
-            >
-              <ImagePlus className="size-3.5" aria-hidden="true" />
-              <span>Insert Image</span>
-            </button>
-          </div>
-
-          <Textarea
-            id="article-body"
-            ref={textareaRef}
-            value={body}
-            onChange={(e) => updateActiveDraft({ body: e.target.value })}
-            placeholder="Tulis artikel dalam Markdown / MDX di sini…"
-            aria-label="Article Markdown Body"
-            spellCheck
-            className="min-h-[420px] sm:min-h-[540px] lg:min-h-[680px] p-4 sm:p-5 font-mono rounded-none border-0 focus-visible:outline-none focus-visible:ring-0"
-          />
-        </div>
-
-        {/* Live Preview (exact same ArticleRenderer as public site) */}
-        <div
-          className={`bg-white border border-zinc-200 rounded-2xl overflow-hidden ${
-            mobilePane === "write" ? "hidden lg:block" : "block"
-          }`}
-        >
-          <div className="px-5 py-2.5 border-b border-zinc-200 bg-zinc-50/70 flex items-center justify-between text-xs text-zinc-500">
-            <span className="font-medium text-zinc-700">
-              Live Preview ({activeLocale.toUpperCase()})
-            </span>
-            <span className="font-mono">
-              {toc.length} heading{toc.length === 1 ? "" : "s"}
-            </span>
-          </div>
-
-          <div className="p-5 sm:p-8 max-h-[760px] overflow-y-auto overscroll-contain">
-            <header className="space-y-4 mb-8 pb-6 border-b border-zinc-100">
-              <div className="space-y-2">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
-                  {title ? (
-                    <InlineMarkdown text={title} />
-                  ) : (
-                    <span className="text-zinc-300">Untitled Article</span>
-                  )}
+                <h1 className="m-0">
+                  <InlineMarkdown text={title} />
                 </h1>
-                {desc ? (
-                  <p className="text-base text-zinc-500">
-                    <InlineMarkdown text={desc} />
-                  </p>
-                ) : null}
               </div>
+            ) : (
+              <>
+                <label htmlFor="article-title" className="sr-only">
+                  Title
+                </label>
+                <AutoGrowTextarea
+                  id="article-title"
+                  value={title}
+                  autoFocus={editingTitle}
+                  onChange={handleTitleChange}
+                  onBlur={() => setEditingTitle(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      setEditingTitle(false);
+                      setEditingDesc(true);
+                    }
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setEditingTitle(false);
+                    }
+                  }}
+                  placeholder={
+                    activeLocale === "en" ? "Article title…" : "Judul artikel…"
+                  }
+                  ariaLabel="Title"
+                  className="w-full block bg-transparent border-0 p-0 resize-none overflow-hidden text-3xl/[36px] sm:text-4xl/[44px] tracking-[-0.5px] sm:tracking-[-1px] font-bold text-foreground placeholder:text-zinc-300 focus:outline-none"
+                />
+              </>
+            )}
 
-              <p className="text-xs text-zinc-500 flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 font-medium">
-                  {getCategoryLabel(category, activeLocale)}
-                </span>
-                <span>
-                  {formatDate(publishedOn, activeLocale) || "Unscheduled"}
-                </span>
-                {updatedOn ? (
-                  <span>· Updated {formatDate(updatedOn, activeLocale)}</span>
-                ) : null}
-              </p>
+            {desc.trim() && !editingDesc ? (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Edit article description"
+                data-testid="article-desc-rendered"
+                onClick={() => setEditingDesc(true)}
+                onFocus={() => setEditingDesc(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setEditingDesc(true);
+                  }
+                }}
+                className="w-full cursor-text text-base/normal sm:text-lg/normal -tracking-[.2px] text-gray-500 rounded-md hover:bg-zinc-50/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+              >
+                <p className="m-0">
+                  <InlineMarkdown text={desc} />
+                </p>
+              </div>
+            ) : (
+              <>
+                <label htmlFor="article-desc" className="sr-only">
+                  Description
+                </label>
+                <AutoGrowTextarea
+                  id="article-desc"
+                  value={desc}
+                  autoFocus={editingDesc}
+                  onChange={(next) => updateActiveDraft({ desc: next })}
+                  onBlur={() => setEditingDesc(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setEditingDesc(false);
+                    }
+                  }}
+                  placeholder={
+                    activeLocale === "en"
+                      ? "Write a short article summary (supports inline Markdown)…"
+                      : "Tulis ringkasan singkat artikel (mendukung Markdown sebaris)…"
+                  }
+                  ariaLabel="Description"
+                  className="w-full block bg-transparent border-0 p-0 resize-none overflow-hidden text-base/normal sm:text-lg/normal -tracking-[.2px] text-gray-500 placeholder:text-zinc-300 focus:outline-none"
+                />
+              </>
+            )}
+          </div>
 
-              {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
+          {/* Metadata Pills Row (matches ArticleDetailView.tsx) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex flex-wrap items-center gap-y-1.5 text-xs/[20px] sm:text-sm/[24px] tracking-[-0.15px] text-zinc-500">
+              <span className="inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+                {getCategoryLabel(category, activeLocale)}
+              </span>
+              <span aria-hidden="true">&ensp;•&ensp;</span>
+              <strong className="font-medium text-zinc-600">
+                {formatDate(publishedOn, activeLocale) || "Unscheduled"}
+              </strong>
+              {updatedOn ? (
+                <>
+                  <span aria-hidden="true">&ensp;•&ensp;</span>
+                  <span>
+                    Updated{" "}
+                    <strong className="font-medium text-zinc-600">
+                      {formatDate(updatedOn, activeLocale)}
+                    </strong>
+                  </span>
+                </>
+              ) : null}
+            </p>
+
+            {!cover ? (
+              <button
+                type="button"
+                onClick={() => setMediaModal({ kind: "cover" })}
+                className="studio-pressable inline-flex items-center gap-1.5 min-h-9 md:min-h-7 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-900"
+              >
+                <ImagePlus className="size-3.5" aria-hidden="true" />
+                <span>Add cover image</span>
+              </button>
+            ) : null}
+          </div>
+
+          {/* Live Cover Image */}
+          {cover ? (
+            <div className="group/cover space-y-2">
+              <div className="relative overflow-hidden rounded-2xl border border-gray-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={toStudioPreviewSrc(cover)}
                   alt={coverAlt || title}
-                  className="w-full rounded-2xl border border-zinc-200 object-cover aspect-video"
+                  className="w-full object-cover block"
                 />
-              ) : null}
-            </header>
+                <div className="absolute top-3 right-3 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover/cover:opacity-100 sm:group-focus-within/cover:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => setMediaModal({ kind: "cover" })}
+                    className="studio-pressable inline-flex items-center gap-1.5 min-h-9 md:min-h-8 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs border border-zinc-200 shadow-xs text-xs font-medium text-zinc-800 hover:bg-white cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-zinc-900"
+                  >
+                    <ImagePlus className="size-3.5" aria-hidden="true" />
+                    <span>Change</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverAltOpen((v) => !v)}
+                    className="studio-pressable inline-flex items-center min-h-9 md:min-h-8 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs border border-zinc-200 shadow-xs text-xs font-medium text-zinc-800 hover:bg-white cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-zinc-900"
+                  >
+                    Alt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCover("");
+                      setCoverAltOpen(false);
+                    }}
+                    aria-label="Remove cover image"
+                    className="studio-pressable inline-flex items-center justify-center size-9 md:size-8 rounded-lg bg-white/95 backdrop-blur-xs border border-zinc-200 shadow-xs text-red-600 hover:bg-red-50 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-zinc-900"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
 
-            {body.trim() ? (
-              <ArticleRenderer
-                markdown={body}
-                previewMode
-                resolveImageSrc={toStudioPreviewSrc}
-              />
-            ) : (
-              <p className="text-sm text-zinc-400 italic">
-                Pratinjau konten artikel akan muncul langsung di sini saat kamu
-                menulis.
-              </p>
-            )}
+              {coverAltOpen ? (
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="inline-cover-alt"
+                    className="text-xs font-medium text-zinc-500 shrink-0"
+                  >
+                    Cover alt
+                  </label>
+                  <input
+                    id="inline-cover-alt"
+                    type="text"
+                    value={coverAlt}
+                    onChange={(e) =>
+                      updateActiveDraft({ coverAlt: e.target.value })
+                    }
+                    placeholder={
+                      activeLocale === "en"
+                        ? "Describe cover image…"
+                        : "Deskripsi gambar sampul…"
+                    }
+                    className="flex-1 min-w-0 min-h-9 md:min-h-8 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 text-base md:text-xs text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCoverAltOpen(false)}
+                    className="studio-pressable min-h-9 md:min-h-8 px-2.5 py-1 rounded-lg text-xs text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer select-none"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </header>
+
+        {isLossyBody ? (
+          <div
+            role="status"
+            data-testid="lossy-mdx-notice"
+            className="px-5 sm:px-10 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex items-center gap-2"
+          >
+            <AlertTriangle
+              className="size-4 text-amber-700 shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              This {activeLocale.toUpperCase()} version contains custom or
+              unsupported MDX syntax, so it stays in MDX source mode to protect
+              your content from data loss.
+            </span>
           </div>
-        </div>
-      </div>
+        ) : null}
+
+        {/* Sticky Formatting Toolbar + Live Tiptap Canvas / MDX Source */}
+        <ArticleWysiwygCanvas
+          ref={canvasRef}
+          body={body}
+          docKey={docKey}
+          mode={effectiveEditorMode}
+          visualDisabled={isLossyBody}
+          onModeChange={handleModeChange}
+          placeholder={
+            activeLocale === "en"
+              ? "Start writing your article… (Markdown shortcuts like #, ##, >, -, ``` work directly)"
+              : "Mulai tulis artikel… (shortcut Markdown seperti #, ##, >, -, ``` langsung aktif)"
+          }
+          onChange={handleBodyChange}
+          onRequestInsertImage={() => setMediaModal({ kind: "inline" })}
+          onRequestReplaceImage={handleRequestReplaceImage}
+        />
+      </article>
 
       {/* Mobile Sticky Bottom Action Bar */}
       <div className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-zinc-200 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))]">
@@ -1123,21 +1309,24 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       </div>
 
       <MediaPickerModal
-        open={mediaTarget !== null}
+        open={mediaModal !== null}
         title={
-          mediaTarget === "cover"
+          mediaModal?.kind === "cover"
             ? "Select or Upload Cover Image"
-            : "Insert Image into Article"
+            : mediaModal?.kind === "replace"
+              ? "Replace Article Image"
+              : "Insert Image into Article"
         }
-        onClose={() => setMediaTarget(null)}
+        onClose={() => setMediaModal(null)}
         onSelect={(url, altSuggestion) => {
-          if (mediaTarget === "cover") {
+          if (!mediaModal) return;
+          if (mediaModal.kind === "cover") {
             setCover(url);
             if (!coverAlt) updateActiveDraft({ coverAlt: altSuggestion });
+          } else if (mediaModal.kind === "replace") {
+            mediaModal.onSelect(url, altSuggestion);
           } else {
-            insertSnippet(
-              `\n<LocalImage src="${url}" alt="${altSuggestion}" />\n`,
-            );
+            canvasRef.current?.insertImage(url, altSuggestion);
           }
         }}
       />

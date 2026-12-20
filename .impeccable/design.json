@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T20:50:00+07:00",
+  "generatedAt": "2026-12-20T21:48:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -86,6 +86,7 @@
       { "name": "reading", "value": "720px" },
       { "name": "md", "value": "768px" },
       { "name": "resume", "value": "780px" },
+      { "name": "studio-article", "value": "780px" },
       { "name": "container", "value": "960px" },
       { "name": "container-wider", "value": "1120px" },
       { "name": "studio-shell", "value": "1280px" }

@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -49,3 +49,11 @@ pnpm release                # Bump version + v* tag (triggers prod deploy)
 - **Trunk-based directly to `main`** (solo personal repo — work in a branch/worktree if needed, verify cleanly, then squash-merge to `main`).
 - **Production deploys ONLY via `v*` tag** (`pnpm release`) or Studio Publish (`workflow_dispatch`). Pushing to `main` does not deploy. Write the `CHANGELOG.md` version heading by hand.
 - **Zero AI attribution:** never add `Co-Authored-By: Claude`, `Generated with Claude Code`, or any AI attribution to commits, PRs, or code comments.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
