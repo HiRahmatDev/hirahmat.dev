@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Upgraded `next` and `eslint-config-next` (`16.3.1` → `16.5.3`), `react` and `react-dom` (`19.2.8` → `19.3.1`), and `serialize-javascript` (`7.0.2` → `7.1.5`)
+- Refreshed production transitive dependencies (`sharp@0.35.6`, `zod@4.6.7`, `source-map-js@1.3.0`, `browserslist@4.29.6`, `semver`, `baseline-browser-mapping`, `@babel/core`) bringing `pnpm audit --prod` to zero known vulnerabilities
+
+### Changed
+
+- Updated safe minor/patch runtime and tooling packages (`tailwindcss@4.3.5`, `eslint@10.17.0`, `@base-ui/react@1.10.0`, `gsap@3.15.1`, `swr@2.5.1`, `tailwind-merge@3.7.3`) and aligned Next.js 16.5 / React 19.3 ESLint compatibility
+
 ## [0.25.0] - 2026-12-19
 
 ### Added
