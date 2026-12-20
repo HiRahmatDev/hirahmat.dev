@@ -33,7 +33,7 @@ pnpm release                # Bump version + v* tag (triggers prod deploy)
 ```
 
 - Run live behavior checks using `.claude/skills/verify-hirahmat-dev/` when touching Studio or public flows.
-- **Keep Impeccable docs in sync:** any branch that adds or reshapes UI pages, components, tokens, or product surfaces must update `PRODUCT.md`, `DESIGN.md` (and `.impeccable/design-full.md`), and `.impeccable/design.json` in the same branch and pass `impeccable doctor --json` (`findings: []`) before merging to `main`. Do not overwrite these docs silently during unrelated code/copy fixes.
+- **Keep Impeccable docs & slop guard in sync:** any branch that adds or reshapes UI pages, components, tokens, or product surfaces must update `PRODUCT.md`, `DESIGN.md` (and `.impeccable/design-full.md`), and `.impeccable/design.json` in the same branch, pass `impeccable doctor --json` (`findings: []`), and run `impeccable detect --changed` (plus a rendered URL pass on changed routes, desktop + `--viewport 390x844` mobile, respecting `.impeccable/config.json`) with zero unresolved primary findings before merging to `main`. Do not overwrite these docs silently during unrelated code/copy fixes.
 
 ## Non-Negotiable UI & Motion Guardrails
 
