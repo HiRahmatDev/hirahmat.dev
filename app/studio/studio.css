@@ -167,3 +167,236 @@ html:has(.studio-root) {
     opacity: 0;
   }
 }
+
+/* ---------------- Studio Single-Column WYSIWYG Article Prose ---------------- */
+/* Scoped strictly under .studio-root so zero rules leak to public portfolio routes. */
+
+.studio-root .studio-article-prose {
+  color: var(--foreground);
+  overflow-wrap: break-word;
+}
+
+.studio-root .studio-article-prose h1 {
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.5;
+  letter-spacing: -0.2px;
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  color: var(--foreground);
+}
+
+.studio-root .studio-article-prose h2 {
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  letter-spacing: -0.2px;
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  color: var(--foreground);
+}
+
+.studio-root .studio-article-prose h3 {
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  letter-spacing: -0.2px;
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  color: var(--foreground);
+}
+
+.studio-root .studio-article-prose > h1:first-child,
+.studio-root .studio-article-prose > h2:first-child,
+.studio-root .studio-article-prose > h3:first-child {
+  margin-top: 0;
+}
+
+.studio-root .studio-article-prose p {
+  font-size: 1rem;
+  line-height: 1.625;
+  letter-spacing: -0.2px;
+  margin-bottom: 1.75rem;
+}
+
+.studio-root .studio-article-prose > p:last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .studio-root .studio-article-prose h1 {
+    font-size: 1.875rem;
+  }
+  .studio-root .studio-article-prose h2 {
+    font-size: 1.5rem;
+  }
+  .studio-root .studio-article-prose h3 {
+    font-size: 1.25rem;
+  }
+  .studio-root .studio-article-prose p {
+    font-size: 1.125rem;
+    margin-bottom: 2.25rem;
+  }
+}
+
+.studio-root .studio-article-prose ul,
+.studio-root .studio-article-prose ol {
+  padding-left: 2rem;
+  font-size: 1rem;
+  line-height: 1.625;
+  letter-spacing: -0.2px;
+  margin-bottom: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .studio-root .studio-article-prose ul,
+  .studio-root .studio-article-prose ol {
+    font-size: 1.125rem;
+    margin-bottom: 2.25rem;
+  }
+}
+
+.studio-root .studio-article-prose ul {
+  list-style-type: disc;
+}
+
+.studio-root .studio-article-prose ol {
+  list-style-type: decimal;
+}
+
+.studio-root .studio-article-prose li + li {
+  margin-top: 0.375rem;
+}
+
+.studio-root .studio-article-prose li > p {
+  margin-bottom: 0;
+}
+
+.studio-root .studio-article-prose li > ul,
+.studio-root .studio-article-prose li > ol {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}
+
+.studio-root .studio-article-prose li > ul > li + li,
+.studio-root .studio-article-prose li > ol > li + li {
+  margin-top: 0.25rem;
+}
+
+.studio-root .studio-article-prose blockquote {
+  position: relative;
+  margin: 2rem 0;
+  padding: 0 2rem;
+  font-weight: 300;
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  color: #3f3f46;
+  letter-spacing: -0.4px;
+  isolation: isolate;
+}
+
+@media (min-width: 640px) {
+  .studio-root .studio-article-prose blockquote {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+.studio-root .studio-article-prose blockquote::before {
+  content: "“";
+  position: absolute;
+  left: -0.5rem;
+  top: -1rem;
+  font-size: 6rem;
+  line-height: 1;
+  font-family: ui-serif, serif;
+  font-weight: 700;
+  z-index: -1;
+  color: #f4f4f5;
+  pointer-events: none;
+  user-select: none;
+}
+
+.studio-root .studio-article-prose blockquote p {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  margin-bottom: 0;
+}
+
+.studio-root .studio-article-prose :not(pre) > code {
+  font-family: var(--font-overpass-mono);
+  letter-spacing: -0.7px;
+  font-weight: 600;
+  line-height: 1;
+  font-size: 0.875rem;
+  background-color: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  color: #b45309;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.25rem 0.05rem;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .studio-root .studio-article-prose :not(pre) > code {
+    font-size: 1rem;
+  }
+}
+
+.studio-root .studio-article-prose mark {
+  background-color: #fef9c3;
+  color: inherit;
+  border-radius: 0.125rem;
+  padding: 0 0.125rem;
+}
+
+.studio-root .studio-article-prose a {
+  color: var(--text-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: text;
+}
+
+.studio-root .studio-article-prose hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid #e4e4e7;
+}
+
+.studio-root .studio-article-prose .studio-callout-content p {
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  margin-bottom: 0;
+}
+
+.studio-root .studio-article-prose .studio-callout-content > p:first-of-type > strong:first-of-type {
+  font-size: 1.125rem;
+}
+
+@media (min-width: 640px) {
+  .studio-root .studio-article-prose .studio-callout-content > p:first-of-type > strong:first-of-type {
+    font-size: 1.25rem;
+  }
+}
+
+.studio-root .studio-article-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #a1a1aa;
+  pointer-events: none;
+  height: 0;
+}
+
+/* Keep coarse-pointer inputs >= 16px to prevent iOS Safari zoom on focus,
+ * without shrinking larger display/headline textareas like the inline article title. */
+@media (pointer: coarse) {
+  .studio-root input:not([data-keep-font-size]),
+  .studio-root textarea:not([data-keep-font-size]),
+  .studio-root select:not([data-keep-font-size]) {
+    font-size: 16px;
+  }
+}

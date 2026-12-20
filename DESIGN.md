@@ -117,6 +117,7 @@ Map: app/styles/utilities.css
 Map: app/styles/resume-print.css
 Map: app/globals.css
 Map: app/studio/studio.css
+Map: app/studio/components/ArticleEditor.tsx
 Map: app/(main)/components/cta/cta-popover.css
 Map: content/resume.json
 Map: app/studio/analytics/page.tsx
