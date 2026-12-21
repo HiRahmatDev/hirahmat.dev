@@ -5,7 +5,12 @@
     "featured": true,
     "status": "active",
     "year": "2026",
-    "stack": ["Next.js", "TypeScript", "Multi-Agent Workflows", "Node.js"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "Multi-Agent Workflows",
+      "Node.js"
+    ],
     "title": {
       "en": "Ruang Pantau & Multi-Agent Orchestration",
       "id": "Ruang Pantau & Orkestrasi Multi-Agen"
@@ -29,7 +34,12 @@
     "featured": true,
     "status": "active",
     "year": "2026",
-    "stack": ["Python", "TypeScript", "LLM Pipelines", "Glossary QA"],
+    "stack": [
+      "Python",
+      "TypeScript",
+      "LLM Pipelines",
+      "Glossary QA"
+    ],
     "title": {
       "en": "AI Game Localization Pipeline",
       "id": "Pipeline Lokalisasi Gim Berbasis AI"
@@ -50,13 +60,18 @@
   {
     "id": "murajaah-at-taisir",
     "kind": "personal",
-    "featured": true,
+    "featured": false,
     "status": "live",
     "year": "2025",
     "cover": "/images/murajaah-at-taisir.png",
     "liveUrl": "/lab/murajaah-at-taisir",
     "articleSlug": "murajaah-at-taisir-ketika-nextjs-bertemu-mushaf",
-    "stack": ["Next.js 16", "React 19", "SWR", "Tailwind CSS"],
+    "stack": [
+      "Next.js 16",
+      "React 19",
+      "SWR",
+      "Tailwind CSS"
+    ],
     "title": {
       "en": "Muraja'ah at-Taisir",
       "id": "Muraja'ah at-Taisir"
@@ -80,7 +95,12 @@
     "featured": true,
     "status": "live",
     "year": "2026",
-    "stack": ["Next.js", "TypeScript", "Tailwind CSS", "Frontend Architecture"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Frontend Architecture"
+    ],
     "title": {
       "en": "Conflua",
       "id": "Conflua"
@@ -104,7 +124,12 @@
     "featured": true,
     "status": "live",
     "year": "2026",
-    "stack": ["React", "TypeScript", "Realtime UI", "Design Craft"],
+    "stack": [
+      "React",
+      "TypeScript",
+      "Realtime UI",
+      "Design Craft"
+    ],
     "title": {
       "en": "Relay",
       "id": "Relay"
@@ -128,7 +153,12 @@
     "featured": false,
     "status": "live",
     "year": "2026",
-    "stack": ["Next.js", "TypeScript", "Tailwind CSS", "Motion"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Motion"
+    ],
     "title": {
       "en": "FitAFlow",
       "id": "FitAFlow"
@@ -152,7 +182,12 @@
     "featured": false,
     "status": "live",
     "year": "2026",
-    "stack": ["Next.js", "TypeScript", "Tailwind CSS", "Web Performance"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Web Performance"
+    ],
     "title": {
       "en": "Dox",
       "id": "Dox"
@@ -178,7 +213,12 @@
     "year": "2019–Present",
     "cover": "/images/kulina-ops.jpg",
     "articleSlug": "aplikasi-dashboard-operasional-kulina",
-    "stack": ["React", "TypeScript", "Frontend Refactoring", "Operations UI"],
+    "stack": [
+      "React",
+      "TypeScript",
+      "Frontend Refactoring",
+      "Operations UI"
+    ],
     "title": {
       "en": "Kulina Ops Dashboard",
       "id": "Aplikasi Dashboard Operasional Kulina"
@@ -204,7 +244,12 @@
     "year": "2025",
     "cover": "/images/mimo.jpg",
     "articleSlug": "aplikasi-dashboard-rekruter-ai",
-    "stack": ["Next.js", "TypeScript", "AI-Assisted UI", "Tailwind CSS"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "AI-Assisted UI",
+      "Tailwind CSS"
+    ],
     "title": {
       "en": "Mimo AI Recruiter Dashboard",
       "id": "Aplikasi Dashboard Rekruter AI (Mimo)"
