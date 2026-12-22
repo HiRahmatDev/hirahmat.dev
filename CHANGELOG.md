@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.4] - 2026-12-22
+
 ### Added
 
 - Analytics-free production mirror host support for `preview.hirahmat.dev`: attaches `X-Robots-Tag: noindex, nofollow` across pages and redirects on preview hosts, skips mounting first-party D1 `<AnalyticsTracker />` and Vercel `<Analytics />` / `<SpeedInsights />` via `<PublicTelemetry />`, and explicitly rejects preview hosts at `POST /api/collect` while keeping `/studio` blocked (`404`) and `hirahmat.dev` static generation & SEO untouched
