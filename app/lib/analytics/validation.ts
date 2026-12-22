@@ -1,3 +1,4 @@
+import { isPreviewHostname } from "@/app/lib/preview-host";
 import { extractHostname } from "@/app/lib/studio/security";
 
 import {
@@ -53,7 +54,12 @@ export function getAllowedCollectHosts(
   const extra = env.ANALYTICS_ALLOWED_HOSTS || "";
   for (const part of extra.split(",")) {
     const cleaned = extractHostname(part);
-    if (cleaned && !cleaned.startsWith("studio.")) {
+    if (
+      cleaned &&
+      !cleaned.startsWith("studio.") &&
+      !cleaned.startsWith("preview.") &&
+      !isPreviewHostname(cleaned, env)
+    ) {
       hosts.add(cleaned);
     }
   }
@@ -80,7 +86,12 @@ export function verifyCollectOrigin(
   }
 
   const hostname = extractHostname(hostHeader);
-  if (!hostname || hostname.startsWith("studio.")) {
+  if (
+    !hostname ||
+    hostname.startsWith("studio.") ||
+    hostname.startsWith("preview.") ||
+    isPreviewHostname(hostname, env)
+  ) {
     return { ok: false, reason: "Host not allowed for analytics collection" };
   }
 

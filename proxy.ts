@@ -5,6 +5,10 @@ import {
   resolveLocaleRedirect,
 } from "@/app/lib/i18n/config";
 import {
+  getPreviewNoIndexHeaders,
+  isPreviewHostname,
+} from "@/app/lib/preview-host";
+import {
   getStudioSecurityHeaders,
   isLocalDevHostname,
   isStudioHostname,
@@ -95,6 +99,10 @@ export function proxy(request: NextRequest) {
   }
 
   // 3. Public locale routing (EN default at /, ID at /id/...)
+  const previewHeaders = isPreviewHostname(host)
+    ? getPreviewNoIndexHeaders()
+    : null;
+
   const redirectDecision = resolveLocaleRedirect({
     pathname,
     search: request.nextUrl.search,
@@ -113,10 +121,11 @@ export function proxy(request: NextRequest) {
       response.headers.set("Vary", "Cookie");
       response.headers.set("Cache-Control", "private, no-store");
     }
-    return response;
+    return previewHeaders ? applyHeaders(response, previewHeaders) : response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  return previewHeaders ? applyHeaders(response, previewHeaders) : response;
 }
 
 export const config = {
