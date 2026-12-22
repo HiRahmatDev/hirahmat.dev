@@ -928,20 +928,24 @@ describe("Studio GET /api/studio/analytics auth guard & layout coexistence", () 
       path.join(process.cwd(), "app/studio/layout.tsx"),
       "utf8",
     );
+    const publicTelemetry = fs.readFileSync(
+      path.join(process.cwd(), "app/components/PublicTelemetry.tsx"),
+      "utf8",
+    );
 
     assert.match(mainLayout, /<MainSiteShell\b/);
     assert.match(idLayout, /<MainSiteShell\b/);
 
-    assert.match(mainSiteShell, /<Analytics\b/);
-    assert.match(mainSiteShell, /<SpeedInsights\b/);
-    assert.match(mainSiteShell, /<AnalyticsTracker\b/);
+    assert.match(mainSiteShell, /<PublicTelemetry\b/);
+    assert.match(labLayout, /<PublicTelemetry\b/);
 
-    assert.match(labLayout, /<Analytics\b/);
-    assert.match(labLayout, /<SpeedInsights\b/);
-    assert.match(labLayout, /<AnalyticsTracker\b/);
+    assert.match(publicTelemetry, /<Analytics\b/);
+    assert.match(publicTelemetry, /<SpeedInsights\b/);
+    assert.match(publicTelemetry, /<AnalyticsTracker\b/);
+    assert.match(publicTelemetry, /isTelemetryHostAllowed/);
 
-    assert.doesNotMatch(documentShell, /AnalyticsTracker/);
-    assert.doesNotMatch(studioLayout, /AnalyticsTracker/);
+    assert.doesNotMatch(documentShell, /AnalyticsTracker|PublicTelemetry/);
+    assert.doesNotMatch(studioLayout, /AnalyticsTracker|PublicTelemetry/);
   });
 
   it("supports localized EN/ID paths and leaves /api/collect & /api/studio/analytics outside locale redirects", () => {

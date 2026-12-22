@@ -1,8 +1,4 @@
-import { Activity, Suspense } from "react";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-
-import { AnalyticsTracker } from "@/app/components/AnalyticsTracker";
+import { PublicTelemetry } from "@/app/components/PublicTelemetry";
 import { FooterCopyrights } from "@/app/(main)/components/FooterCopyrights";
 import { Navbar } from "@/app/(main)/components/Navbar";
 import { ContactPopoverProvider } from "@/app/(main)/components/cta/ContactPopoverContext";
@@ -24,13 +20,7 @@ export function MainSiteShell({
         <footer role="contentinfo" className="print:hidden">
           <FooterCopyrights />
         </footer>
-        <Suspense fallback={null}>
-          <AnalyticsTracker />
-        </Suspense>
-        <Activity>
-          <Analytics debug={false} />
-          <SpeedInsights debug={false} />
-        </Activity>
+        <PublicTelemetry />
       </ContactPopoverProvider>
     </LocaleProvider>
   );

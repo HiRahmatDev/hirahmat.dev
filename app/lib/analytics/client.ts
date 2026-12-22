@@ -1,5 +1,7 @@
 "use client";
 
+import { isPreviewClientHostname } from "@/app/lib/preview-host";
+
 import type {
   AnalyticsEventMeta,
   AnalyticsEventName,
@@ -27,7 +29,7 @@ export function isTrackingDisabledByBrowser(): boolean {
   }
 
   const hostname = window.location.hostname.toLowerCase();
-  if (hostname.startsWith("studio.")) {
+  if (hostname.startsWith("studio.") || isPreviewClientHostname(hostname)) {
     return true;
   }
 
