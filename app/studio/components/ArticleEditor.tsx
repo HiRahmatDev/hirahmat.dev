@@ -1032,10 +1032,10 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
       {/* Full-width Studio Card with Centered Live WYSIWYG Article Column */}
       <article
         lang={activeLocale}
-        className="bg-white border border-zinc-200 rounded-2xl shadow-2xs"
+        className="-mx-4 bg-white border-y border-zinc-200 rounded-none sm:mx-0 sm:border sm:rounded-2xl shadow-2xs"
       >
         {/* Inline Editable Header (centered reading width matching ArticleDetailView.tsx) */}
-        <header className="px-5 sm:px-10 pt-7 sm:pt-10 pb-6 border-b border-zinc-100">
+        <header className="px-6 sm:px-10 pt-7 sm:pt-10 pb-6 border-b border-zinc-100">
           <div className="max-w-[780px] mx-auto space-y-5">
             <div className="space-y-2.5">
             {title.trim() && !editingTitle ? (
@@ -1253,7 +1253,7 @@ export function ArticleEditor({ initialSlug }: { initialSlug?: string }) {
           <div
             role="status"
             data-testid="lossy-mdx-notice"
-            className="px-5 sm:px-10 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900"
+            className="px-6 sm:px-10 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900"
           >
             <div className="max-w-[780px] mx-auto flex items-center gap-2">
               <AlertTriangle
