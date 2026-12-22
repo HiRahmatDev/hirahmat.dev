@@ -2,15 +2,41 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
 import { DocumentShell } from "@/app/components/DocumentShell";
-import { BASE_URL } from "@/app/config/constants";
 import { StudioToaster } from "@/components/ui/sonner";
 import { StudioProvider } from "./components/StudioContext";
 import "./studio.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(BASE_URL),
+  metadataBase: new URL("https://studio.hirahmat.dev"),
   title: "Studio",
   description: "Content studio.",
+  manifest: "/studio/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Studio",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      {
+        url: "/studio/pwa-icon/192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/studio/pwa-icon/512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/studio/pwa-icon/apple-touch.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
   robots: {
     index: false,
     follow: false,
@@ -21,7 +47,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fafafa",
+  interactiveWidget: "resizes-content",
+  themeColor: "#ffffff",
 };
 
 export default function StudioLayout({
