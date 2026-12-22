@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Made Studio `ArticleEditor` `<article>` canvas bleed edge-to-edge on narrow mobile viewports (`< sm`) with exact `px-6` (`24px`) horizontal padding matching published `.container` / `.container-for-reading` 1:1 without double inset
+
 ## [0.26.1] - 2026-12-20
 
 ### Changed
