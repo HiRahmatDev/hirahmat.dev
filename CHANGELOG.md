@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.3] - 2026-12-22
+
 ### Added
 
 - Standalone PWA support isolated strictly to `studio.hirahmat.dev` (`manifest.webmanifest` with `display: "standalone"`, `start_url: "/"`, `scope: "/"`, crisp emerald `H` PNG icons in `192×192`, `512×512`, `maskable`, and `180×180` Apple Touch Icon, `appleWebApp` metadata, `#ffffff` status bar theme color, and `interactive-widget=resizes-content` viewport handling)
