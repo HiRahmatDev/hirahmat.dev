@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-23
+
 ### Added
 
 - Surfaced all featured 2026 AI Orchestrator & NERA projects from `content/projects.json` in the homepage `Selected Projects` carousel via a calm editorial emerald card variant (monospaced `year · role` kicker, title, summary, and hairline outcome footer) alongside existing illustrated cover cards, plus edge-aware desktop scroll controls
