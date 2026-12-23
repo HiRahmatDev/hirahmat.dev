@@ -56,9 +56,9 @@ export function ArticleCard({ article }: ArticleCardProps) {
               {formatDate(article.publishedOn, locale) || "-"}
             </strong>
           </div>
-          <h2 className="font-bold text-xl/[26px] tracking-[-0.4px] line-clamp-2 group-hover:text-text-accent mb-1">
+          <h3 className="font-bold text-xl/[26px] tracking-[-0.4px] line-clamp-2 group-hover:text-text-accent mb-1">
             <InlineMarkdown text={article.title} />
-          </h2>
+          </h3>
           <p className="text-sm/[20px] text-zinc-600 line-clamp-2">
             <InlineMarkdown text={article.desc} />
           </p>

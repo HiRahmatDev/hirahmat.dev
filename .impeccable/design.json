@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T09:05:00+07:00",
+  "generatedAt": "2026-12-22T19:20:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -136,7 +136,7 @@
       "name": "Featured Project Card",
       "kind": "card",
       "refersTo": "card-project",
-      "description": "Signature emerald horizontal card in two calm variants: illustrated cover card with tilted layered preview, and editorial system card with monospaced year · role kicker and hairline outcome footer.",
+      "description": "Signature emerald horizontal card with concise copy and tilted layered preview.",
       "html": "<article class=\"ds-project-card\"><div class=\"ds-project-copy\"><h3>Muraja'ah at-Taisir</h3><p>Interactive Qur'an revision app preserving real mushaf page positions.</p><a class=\"ds-project-btn\" href=\"#\">Project Details</a></div><div class=\"ds-project-thumb\" aria-hidden=\"true\"></div></article>",
       "css": ".ds-project-card { position: relative; display: flex; justify-content: space-between; gap: 12px; width: 420px; height: 210px; padding: 20px; border-radius: 24px; background: var(--accent, #028141); color: #ffffff; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); font-family: Inter, system-ui, sans-serif; } .ds-project-copy { display: flex; flex-direction: column; justify-content: space-between; max-width: 190px; } .ds-project-copy h3 { margin: 0 0 8px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.35px; } .ds-project-copy p { margin: 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, 0.92); } .ds-project-btn { width: fit-content; display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 20px; border: 1px solid #ffffff; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-project-btn:hover { translate: 0 -2px; } .ds-project-thumb { width: 170px; height: 150px; align-self: flex-end; border-radius: 6px; background: linear-gradient(135deg, #ffffff 0%, #e6f7ed 100%); transform: rotate(2deg) translate(20px, 24px); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }"
     },

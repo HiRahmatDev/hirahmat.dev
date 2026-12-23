@@ -5,13 +5,10 @@ export interface SelectedProjectDisplayItem {
   id: string;
   title: string;
   summary: string;
-  role: string;
-  outcome: string;
-  year: string;
-  cover?: string;
-  href?: string;
+  cover: string;
+  href: string;
   isExternal: boolean;
-  ctaKind?: "detail" | "live";
+  ctaKind: "detail" | "live";
 }
 
 export interface SelectedProjectsResult {
@@ -21,53 +18,43 @@ export interface SelectedProjectsResult {
 
 /**
  * Resolves featured projects from `content/projects.json` for the homepage carousel.
- * Surfaces all featured items in authored order — illustrated cover cards when a visual
- * cover exists, and calm editorial emerald cards for systems without screenshots yet.
+ * Preserves the calm horizontal emerald card design by displaying featured projects
+ * that carry a visual cover and a destination (`articleSlug` or `liveUrl`).
  */
 export function resolveSelectedProjects(
   projects: Project[],
   locale: Locale,
-  limit = 6,
+  limit = 3,
 ): SelectedProjectsResult {
   const featured = projects.filter((project) => project.featured);
+  const displayable = featured.filter(
+    (project) =>
+      Boolean(project.cover) &&
+      Boolean(project.articleSlug || project.liveUrl),
+  );
 
-  const items: SelectedProjectDisplayItem[] = featured
+  const items: SelectedProjectDisplayItem[] = displayable
     .slice(0, limit)
     .map((project) => {
       const hasArticle = Boolean(project.articleSlug);
-      const hasLiveUrl = Boolean(project.liveUrl);
-
-      let href: string | undefined;
-      let isExternal = false;
-      let ctaKind: "detail" | "live" | undefined;
-
-      if (hasArticle && project.articleSlug) {
-        href = localizePath(`/articles/${project.articleSlug}`, locale);
-        ctaKind = "detail";
-      } else if (hasLiveUrl && project.liveUrl) {
-        isExternal = /^https?:\/\//i.test(project.liveUrl);
-        href = isExternal
-          ? project.liveUrl
-          : localizePath(project.liveUrl, locale);
-        ctaKind = "live";
-      }
+      const rawHref = hasArticle
+        ? `/articles/${project.articleSlug}`
+        : project.liveUrl || "/articles";
+      const isExternal = /^https?:\/\//i.test(rawHref);
 
       return {
         id: project.id,
         title: project.title[locale] || project.title.en,
         summary: project.summary[locale] || project.summary.en,
-        role: project.role[locale] || project.role.en,
-        outcome: project.outcome[locale] || project.outcome.en,
-        year: project.year,
-        ...(project.cover ? { cover: project.cover } : {}),
-        ...(href ? { href } : {}),
+        cover: project.cover!,
+        href: hasArticle ? localizePath(rawHref, locale) : rawHref,
         isExternal,
-        ...(ctaKind ? { ctaKind } : {}),
+        ctaKind: hasArticle ? "detail" : "live",
       };
     });
 
   return {
     items,
-    hasMore: projects.length > items.length,
+    hasMore: featured.length > items.length || displayable.length > limit,
   };
 }
