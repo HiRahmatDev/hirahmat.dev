@@ -52,8 +52,6 @@ export interface SiteDictionary {
     detailCta: string;
     liveCta: string;
     viewMore: string;
-    scrollLeft: string;
-    scrollRight: string;
   };
   about: {
     headingLead: string;
@@ -141,8 +139,6 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       detailCta: "Project Details",
       liveCta: "Try Live",
       viewMore: "View More",
-      scrollLeft: "Scroll projects left",
-      scrollRight: "Scroll projects right",
     },
     about: {
       headingLead: "About ",
@@ -264,8 +260,6 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       detailCta: "Detail Proyek",
       liveCta: "Coba demo",
       viewMore: "Lihat Lainnya",
-      scrollLeft: "Geser proyek ke kiri",
-      scrollRight: "Geser proyek ke kanan",
     },
     about: {
       headingLead: "Siapa ",

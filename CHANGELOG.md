@@ -7,17 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.27.0] - 2026-12-23
-
-### Added
-
-- Surfaced all featured 2026 AI Orchestrator & NERA projects from `content/projects.json` in the homepage `Selected Projects` carousel via a calm editorial emerald card variant (monospaced `year · role` kicker, title, summary, and hairline outcome footer) alongside existing illustrated cover cards, plus edge-aware desktop scroll controls
-
-### Fixed
-
-- Raised inline `<code>` text contrast on `#f3f4f6` (`text-amber-800` / `#973c00` in both `ArticleRenderer` and Studio prose editor) and removed the duplicate `#757575` override on code-block language headers (`app/lib/prism.css`) to pass WCAG AA
-- Fixed skipped heading order (`<h1>` → `<h3>`) on `/articles` and `/id/articles` by promoting `ArticleCard` titles to `<h2>`
-
 ## [0.26.4] - 2026-12-22
 
 ### Added

@@ -41,7 +41,7 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix = "in"): ReactNode[] {
         return (
           <code
             key={key}
-            className="tracking-[-0.7px] font-semibold leading-none inline text-sm sm:text-base bg-gray-100 border border-gray-200 text-amber-800 rounded-md px-1 pt-0.5 pb-[0.2px] wrap-break-word"
+            className="tracking-[-0.7px] font-semibold leading-none inline text-sm sm:text-base bg-gray-100 border border-gray-200 text-amber-600 rounded-md px-1 pt-0.5 pb-[0.2px] wrap-break-word"
           >
             {node.value}
           </code>
