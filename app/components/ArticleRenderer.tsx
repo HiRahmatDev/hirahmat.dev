@@ -95,6 +95,17 @@ export function InlineMarkdown({ text }: { text?: string | null }) {
   return <>{renderInlineNodes(parseInlineMarkdown(text))}</>;
 }
 
+function resolveArticleImageSizes(maxWidth?: string): string {
+  const match = maxWidth?.trim().match(/^(\d+)px$/i);
+  if (match) {
+    const px = Number.parseInt(match[1], 10);
+    if (px > 0 && px < 680) {
+      return `(max-width: ${px + 48}px) calc(100vw - 48px), ${px}px`;
+    }
+  }
+  return "(max-width: 768px) calc(100vw - 48px), 680px";
+}
+
 function renderList(node: ListBlockNode, key: string, depth = 0): ReactNode {
   const Tag = node.ordered ? "ol" : "ul";
   const listClass = clsx(
@@ -196,7 +207,8 @@ function renderBlock(
           alt={block.alt}
           priority={false}
           loading="lazy"
-          quality={90}
+          quality={85}
+          sizes={resolveArticleImageSizes(block.maxWidth)}
           className="mb-7 rounded-xl overflow-hidden mx-auto w-full border border-gray-200"
           style={style}
         />

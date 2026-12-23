@@ -43,7 +43,7 @@ export function LabsPageView({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
       <section className="container pt-6 pb-20 space-y-10">
-        {labs.map((lab) => {
+        {labs.map((lab, index) => {
           return (
             <div
               key={lab.key}
@@ -54,6 +54,10 @@ export function LabsPageView({ locale = "en" }: { locale?: Locale }) {
                 alt={`Cover for ${lab.title}`}
                 placeholder="blur"
                 fill
+                quality={85}
+                sizes="(max-width: 768px) calc(100vw - 48px), 880px"
+                loading={index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : undefined}
                 className="object-cover pointer-events-none"
               />
               <div className="absolute inset-0 bg-green-700/10" />

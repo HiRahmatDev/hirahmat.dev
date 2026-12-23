@@ -152,7 +152,9 @@ export async function ArticleDetailView({
                   width={1280}
                   height={720}
                   loading="eager"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 80vw"
+                  fetchPriority="high"
+                  quality={85}
+                  sizes="(max-width: 768px) calc(100vw - 48px), 880px"
                   className="object-cover top-0 right-0 left-0 rounded-2xl border border-gray-200"
                 />
               </div>

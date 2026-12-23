@@ -18,7 +18,8 @@ export function StaticHeroImage() {
           alt={portraitAltStatic}
           loading="eager"
           fetchPriority="high"
-          sizes="(max-width: 767px) 100vw, 395px"
+          quality={85}
+          sizes="(max-width: 432px) calc(100vw - 32px), 400px"
         />
       </div>
     </div>

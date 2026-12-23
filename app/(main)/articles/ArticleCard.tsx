@@ -31,7 +31,8 @@ export function ArticleCard({ article }: ArticleCardProps) {
               src={article.cover}
               alt={article.coverAlt || `Cover for ${article.plainTitle}`}
               fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              quality={80}
+              sizes="(max-width: 767px) calc(100vw - 48px), 440px"
               className="object-cover"
             />
           ) : (
