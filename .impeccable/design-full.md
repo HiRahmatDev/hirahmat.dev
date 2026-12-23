@@ -182,7 +182,9 @@ Compact `EN | ID` segmented switcher in desktop and mobile `Navbar` preserving r
 Quiet secondary action reserved for emerald surfaces (`34px` min-height, `16px` horizontal padding, `20px` radius, `1px solid #ffffff`, paired with `animate-hover`).
 
 ### Featured Project Card (`SelectedProjectCard`)
-Emerald horizontal card (`439px × 217px`, `24px` radius, `20px` padding) pairing left copy + `.white-outline-button` with a tilted dual-image preview.
+Emerald horizontal card (`217px` height, `24px` radius, `20px` padding, `#ecfdf5` secondary text for WCAG AA contrast on `#028141`) in two calm variants inside the same horizontal carousel (with desktop left/right round scroll buttons when >2 items exist):
+- **Illustrated card (`cover` present):** `439px × 217px` pairing left copy + `.white-outline-button` with a tilted dual-image preview (`-rotate-2` blurred echo + `rotate-2` sharp cover).
+- **Editorial system card (no `cover`, e.g. 2026 AI Orchestrator & NERA systems):** `328px` mobile / `376px` desktop × `217px` pairing a quiet monospaced `year · role` kicker, title, summary, and either `.white-outline-button` (when linked) or a subtle hairline-separated outcome footer.
 
 ### Adaptive Sticky Navbar (`Navbar`)
 Minimal header (`<hirahmat.dev/>`, `Project Journal`, `Blog`, `Labs`, `Resume`, `LocaleToggle`, `CTAButton`) gliding into a blurred bar on scroll via `navbarSlideDown` (`--ease-glide`) and exiting via `navbarSlideUp` (`--ease-silky`); hidden in `@media print`.
