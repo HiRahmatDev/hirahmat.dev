@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Enabled AVIF + WebP optimization (`formats: ["image/avif", "image/webp"]`) and 31-day `minimumCacheTTL` in `next.config.ts`
+- Tuned responsive `sizes`, `quality`, and `fetchPriority` across homepage Hero, Selected Projects (`q=25` → `q=80`), Latest Articles (`q=10` → `q=80`), `/articles`, `/articles/[slug]` cover + inline `<LocalImage>`, and `/labs` for faster loads with sharper visuals
+- Converted 6 oversized opaque source PNGs (`12.4 MB` → `1.1 MB` at full original pixel dimensions) to visually lossless WebP/JPEG (`mengenal-git.jpg` for OpenGraph compatibility) and updated bilingual MDX references
+
 ## [0.26.4] - 2026-12-22
 
 ### Added
