@@ -79,8 +79,8 @@ export function SelectedBlogsList({
                       src={blog.cover}
                       alt=""
                       fill
-                      quality={10}
-                      sizes="(max-width: 768px) 40vw, 20vw"
+                      quality={80}
+                      sizes="340px"
                       className="object-cover right-0"
                     />
                   ) : (

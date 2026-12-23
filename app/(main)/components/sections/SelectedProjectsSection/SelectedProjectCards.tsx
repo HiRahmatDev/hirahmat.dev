@@ -104,8 +104,8 @@ function SelectedProjectCard({
                   src={project.cover}
                   alt=""
                   fill
-                  quality={10}
-                  sizes="10vw"
+                  quality={25}
+                  sizes="200px"
                   className="object-cover right-0"
                 />
               </div>
@@ -116,8 +116,8 @@ function SelectedProjectCard({
                   src={project.cover}
                   alt=""
                   fill
-                  quality={25}
-                  sizes="(max-width: 768px) 50vw, 30vw"
+                  quality={80}
+                  sizes="380px"
                   className="object-cover right-0 project-image"
                 />
               </div>

@@ -146,6 +146,7 @@ export function DynamicHeroImage() {
             src={backAccent}
             alt=""
             role="presentation"
+            quality={85}
             className="absolute bottom-0 right-0 pointer-events-none"
           />
           <Image
@@ -154,7 +155,8 @@ export function DynamicHeroImage() {
             className="absolute mask-no-repeat mask-cover"
             loading="eager"
             fetchPriority="high"
-            sizes="(min-width: 768px) 395px, 100vw"
+            quality={85}
+            sizes="395px"
             style={{
               left: 0,
               bottom: 0,
@@ -167,6 +169,8 @@ export function DynamicHeroImage() {
             src={middleAccent}
             alt=""
             role="presentation"
+            quality={85}
+            sizes="415px"
             className="absolute max-w-[105%] bottom-0 -right-5 pointer-events-none"
           />
           <Image
@@ -174,6 +178,8 @@ export function DynamicHeroImage() {
             src={frontAccent}
             alt=""
             role="presentation"
+            quality={85}
+            sizes="455px"
             className="absolute max-w-[115%] bottom-0 -right-4.25 pointer-events-none"
           />
           <Image
