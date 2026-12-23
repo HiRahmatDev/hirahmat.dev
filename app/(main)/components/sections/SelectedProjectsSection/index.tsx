@@ -11,7 +11,7 @@ export async function SelectedProjectsSection({
   locale?: Locale;
 }) {
   const allProjects = await contentRepo.listProjects();
-  const { items, hasMore } = resolveSelectedProjects(allProjects, locale, 3);
+  const { items, hasMore } = resolveSelectedProjects(allProjects, locale, 6);
   const dict = getDictionary(locale).selectedProjects;
 
   return (

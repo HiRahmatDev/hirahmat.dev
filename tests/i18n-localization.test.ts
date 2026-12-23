@@ -258,24 +258,37 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
   it("resolves featured bilingual projects from content/projects.json in EN and ID", async () => {
     const projects = await repo.listProjects();
     const expectedCount = Math.min(
-      3,
-      projects.filter(
-        (p) => p.featured && Boolean(p.cover) && Boolean(p.articleSlug || p.liveUrl),
-      ).length,
+      6,
+      projects.filter((p) => p.featured).length,
     );
-    const en = resolveSelectedProjects(projects, "en", 3);
-    const id = resolveSelectedProjects(projects, "id", 3);
+    const en = resolveSelectedProjects(projects, "en", 6);
+    const id = resolveSelectedProjects(projects, "id", 6);
 
-    assert.ok(expectedCount >= 1);
+    assert.ok(expectedCount >= 4);
     assert.equal(en.items.length, expectedCount);
     assert.equal(id.items.length, expectedCount);
     assert.equal(en.hasMore, true);
     assert.equal(id.hasMore, true);
 
+    const enRuang = en.items.find(
+      (p) => p.id === "ruang-pantau-multi-agent-orchestration",
+    );
+    const idRuang = id.items.find(
+      (p) => p.id === "ruang-pantau-multi-agent-orchestration",
+    );
+    assert.equal(enRuang?.title, "Ruang Pantau & Multi-Agent Orchestration");
+    assert.equal(idRuang?.title, "Ruang Pantau & Orkestrasi Multi-Agen");
+    assert.equal(enRuang?.year, "2026");
+    assert.equal(enRuang?.role, "Creator & System Architect");
+    assert.equal(enRuang?.cover, undefined);
+    assert.equal(enRuang?.href, undefined);
+    assert.ok(enRuang?.outcome);
+
     const enKulina = en.items.find((p) => p.id === "kulina-ops-dashboard");
     const idKulina = id.items.find((p) => p.id === "kulina-ops-dashboard");
     assert.equal(enKulina?.title, "Kulina Ops Dashboard");
     assert.equal(idKulina?.title, "Aplikasi Dashboard Operasional Kulina");
+    assert.equal(enKulina?.cover, "/images/kulina-ops.jpg");
     assert.equal(
       enKulina?.href,
       "/articles/aplikasi-dashboard-operasional-kulina",
@@ -284,6 +297,16 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
       idKulina?.href,
       "/id/articles/aplikasi-dashboard-operasional-kulina",
     );
+
+    const articleCardSource = readRepoFile(
+      "app/(main)/articles/ArticleCard.tsx",
+    );
+    assert.match(articleCardSource, /<h2\b/);
+    assert.doesNotMatch(articleCardSource, /<h3\b/);
+
+    const rendererSource = readRepoFile("app/components/ArticleRenderer.tsx");
+    assert.match(rendererSource, /text-amber-800/);
+    assert.doesNotMatch(rendererSource, /text-amber-600/);
   });
 
   it("preserves content/resume.json truth and ?lang= fallback parsing", async () => {
