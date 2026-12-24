@@ -1,0 +1,108 @@
+---
+slug: "uji-vercel-ui-sdk-agent-bridge-webmcp"
+title: "Menguji Agent Bridge & WebMCP di Vercel UI SDK pada CMS Next.js 16"
+desc: "Saya menjalankan pilot terisolasi @ui-sdk/react@0.1.0-beta.26 di CMS Next.js 16 sendiri untuk menguji Agent Bridge (snapshot/act) dan WebMCP. Ini angka bundle, gotcha beta, dan alasan saya tetap menghapus cabangnya."
+cover: ""
+coverAlt: "Dashboard Articles dan command palette di studio.hirahmat.dev selama pilot Vercel UI SDK"
+category: "Blog"
+status: "draft"
+publishedOn: "2026-12-24"
+updatedOn: "2026-12-24T05:20:00.000Z"
+---
+Kebanyakan evaluasi library UI berhenti di soal tampilan: dialognya rapi atau tidak, tombolnya enak diklik atau belum. Buat saya, urusan itu sebenarnya sudah beres — CMS pribadi yang saya kelola sendiri (`studio.hirahmat.dev`) jalan mulus di atas `@base-ui/react` dan Tiptap tanpa pernah bikin repot.
+
+Yang justru bikin saya penasaran dan mau mencoba Vercel UI SDK (`@ui-sdk/react`, saat ini masih beta publik di `0.1.0-beta.26`) ada di pintu masuk lain: **`@ui-sdk/react/agent`**. Alih-alih memaksa agen browser meraba-raba selector CSS yang rapuh, primitif UI-nya sendiri mengekspos `snapshot()` terstruktur, API `act()` multi-langkah, dan jembatan WebMCP (`registerTools`).
+
+Daripada cuma bikin aplikasi counter mainan, saya pengin lihat langsung bagaimana perilakunya di codebase produksi betulan. Saya buka cabang worktree terisolasi di `studio.hirahmat.dev` (Next.js 16.5.3, React 19.3.1, Tailwind v4, Turbopack), mengunci `@ui-sdk/react` di versi persis `0.1.0-beta.26`, dan membiarkan seluruh halaman publik `hirahmat.dev` tetap utuh tanpa tersentuh sama sekali.
+
+## Alur Kerja yang Benar-Benar Diuji
+
+Saya pilih satu alur kerja harian yang nyata: dashboard **Articles & Drafts** di dalam Studio.
+
+Di sisi UI, saya memasang lima primitif secara terisolasi di komponen khusus Studio:
+- `SegmentedControl` untuk filter status `All | Published | Draft`
+- `Input` dengan `InputClear` untuk pencarian judul, slug, atau kategori
+- `Button` untuk tombol Refresh yang sadar Promise serta chip filter kategori yang bisa ditutup
+- `Dialog` (`shortcut="mod+k"`) + `Command` untuk command palette `⌘K` Quick Actions yang menempel di bagian atas, bisa memfilter artikel atau langsung lompat ke halaman edit
+
+Di sisi agen, saya memasang `createAgent({ allow })` dengan daftar izin eksplisit, menghubungkan `registerTools()` untuk WebMCP, dan mengikat siklus hidupnya khusus di sesi Studio yang sudah login supaya semuanya otomatis dibersihkan begitu pengguna keluar.
+
+```ts
+import { createAgent, registerTools } from "@ui-sdk/react/agent";
+
+const agent = createAgent({
+  allow: [
+    "dialog",
+    "command",
+    "segmented-control",
+    "input",
+    "button",
+  ],
+});
+
+// Membaca daftar kontrol interaktif dan state saat ini
+const state = agent.snapshot();
+
+// Menjalankan alur multi-langkah tanpa bergantung pada selector CSS
+await agent.act({
+  steps: [
+    { control: "c3", action: "select", value: "published" },
+    { control: "c4", action: "setValue", value: "nextjs" },
+  ],
+});
+
+// Mengekspos snapshot/query/act ke WebMCP bila browser mendukung
+const disposeWebMcp = registerTools(agent, { allow: ["snapshot", "query", "act"] });
+```
+
+## Bagian yang Benar-Benar Menarik dari Agent Bridge
+
+Menggerakkan halaman asli di headless Chrome lewat `snapshot()` dan `act()` multi-langkah terasa jauh lebih tenang dibanding otomasi DOM biasa.
+
+Dalam satu skenario uji browser, agen menyaring 8 artikel menjadi 1 (`nextjs-v16-sudah-rilis-gan`), membuka command palette `⌘K`, menjalankan perintah filter kategori (`Blog`), mereset filter aktif, lalu memicu refresh hingga 8 artikel muncul lagi. Setiap perubahan state datang dengan penanda `source: "agent"`, sementara posisi command palette tetap terkunci rapi di atas (`Δy = 0`).
+
+Detail yang paling berkesan buat saya adalah **perlindungan modal-inert otomatis**. Begitu dialog `⌘K` terbuka, `agent.snapshot()` otomatis mengembalikan `actions: []` untuk semua kontrol yang berada di belakang backdrop. Di otomasi agen browser biasa, agen yang kepleset mengklik tombol di balik modal yang sedang terbuka adalah sumber bug klasik. Ketika primitif UI langsung melaporkan status inert itu ke snapshot agen, satu kelas masalah timing yang rapuh hilang begitu saja.
+
+Kompatibilitas framework-nya juga mulus di luar dugaan: `@ui-sdk/react` sudah menyertakan direktif `"use client"` di modul hasil build-nya, tipe TypeScript strict berjalan bersih di TypeScript 5.9, dan Turbopack di Next.js 16.5 mem-build seluruh 58 halaman tanpa perlu akal-akalan batas RSC.
+
+## Harga Bundle & 4 Catatan Kasar Versi Beta
+
+Menguji di repo asli juga memunculkan biaya dan celah kecil yang gampang luput kalau cuma membaca dokumentasi.
+
+### 1. Bobot bundle (`+89,8 KB` gzip)
+
+Di Turbopack Next.js 16.5, memasang lima primitif plus Agent Bridge menambah **258,4 KB raw (89,8 KB gzip)** pada chunk klien Studio. Berkas `@ui-sdk/core/dist/page/agent/agent.js` sendiri sudah memakan **105,3 KB raw (27,1 KB gzip)**.
+
+Karena pilotnya terkurung rapat di `app/studio/`, manifest klien publik `hirahmat.dev` tetap mencatat **0 byte** `@ui-sdk`. Isolasi per rute berjalan sesuai harapan — tapi angka hampir 90 KB gzip tetap terasa berat untuk dibawa ke produksi hanya demi satu dashboard ketika belum ada konsumen agen yang aktif memakainya.
+
+### 2. Jebakan celah kosong 64px di `CommandEmpty`
+
+`CommandEmpty` sengaja tetap terpasang di DOM (`hidden: false`, `role="status"`, `aria-live="polite"`) dengan isi HTML kosong walau hasil pencarian ada, supaya pembaca layar tetap bisa mengumumkan transisi saat hasil berubah menjadi kosong.
+
+Akibatnya, kalau kita menaruh padding vertikal statis seperti `py-8` langsung di `CommandEmpty`, muncul celah kosong setinggi 64px tepat di atas daftar perintah setiap kali ada hasil. Masalah ini baru ketahuan saat saya memeriksa screenshot visualnya, dan beres setelah padding-nya dikunci di `data-empty:` (`data-empty:px-4 data-empty:py-8`) — kembali ke `0px` saat ada hasil dan `84px` saat kosong.
+
+### 3. Tailwind v4 `@layer ui-sdk` & primitif `@experimental`
+
+`@ui-sdk/core` menyuntikkan reset popup di dalam `@layer ui-sdk`. Supaya tidak menyentuh `app/globals.css` dan menghindari efek samping ke halaman publik, saya menjaga gaya pilot Studio tetap unlayered di dalam `app/studio/studio.css`.
+
+Catatan penting lain sebelum dibawa ke produksi: meskipun `Dialog`, `Command`, `Input`, `Button`, dan `agent` sudah bertanda `@stable` di JSDoc versi `0.1.0-beta.26`, `SegmentedControl` masih ditandai `@experimental`.
+
+### 4. Cek realitas WebMCP (`document.modelContext`)
+
+`registerTools` mendaftarkan `snapshot`, `query`, dan `act` ke `document.modelContext.registerTool` lengkap dengan pembersihan lewat `AbortController` dan anotasi keamanan (`readOnlyHint`, `consequentialHint`, `untrustedContentHint`).
+
+Di Chrome standar maupun headless Chrome hari ini, baik `document.modelContext` maupun `navigator.modelContext` masih `undefined`. `registerTools` menangani kondisi ini dengan rapi lewat no-op bersih — sikap defensif yang bagus, tapi artinya pengujian siklus pendaftaran, pembatasan allowlist, dan teardown WebMCP tetap harus dijalankan di atas mock host `document.modelContext` di tes Node, bukan di browser sungguhan.
+
+## Kenapa Cabangnya Tetap Saya Hapus
+
+Setelah seluruh 94 tes, `next build`, verifikasi screenshot desktop/mobile, dan uji live Chrome semuanya hijau, saya justru memutuskan menghapus cabang pilot beserta worktree-nya.
+
+Pilot yang sehat memang seharusnya gampang dibuang. Hari ini `studio.hirahmat.dev` sudah jalan ringan di atas `@base-ui/react`, belum punya asisten AI di dalam CMS yang memanggil `snapshot()`/`act()`, dan Chrome standar belum merilis `document.modelContext`. Memelihara library UI headless beta kedua plus tambahan 89,8 KB gzip di Studio sekarang hanya akan menambah beban rawat tanpa pemakai nyata.
+
+## Kapan Layak Dibuka Lagi
+
+Ada dua pemicu konkret yang bakal langsung mengubah keputusan itu:
+1. `@ui-sdk/react` masuk versi `1.0` dengan primitif stabil dan layering CSS yang matang.
+2. Saya mulai membangun asisten tulis/edit AI langsung di dalam Studio yang benar-benar menggerakkan UI lewat `snapshot()` dan `act()`, bukan lagi mengandalkan selector DOM.
+
+Walau cabangnya tidak ikut masuk ke `main`, eksperimen ini tetap sepadan. Melihat primitif UI mengumumkan state terstruktur, daftar izin eksplisit, dan aturan modal-inert langsung ke agen memberi gambaran yang sangat nyata ke mana titik temu frontend craft dan AI orchestration sedang bergerak.
