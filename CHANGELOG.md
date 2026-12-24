@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.5] - 2026-12-24
+
 ### Fixed
 
 - Added `data-nosnippet` on `ContactCTASection` so Google Search snippets no longer pull footer CTA copy on `/labs` and `/articles`
