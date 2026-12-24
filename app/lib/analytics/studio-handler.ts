@@ -1,13 +1,39 @@
+import crypto from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 
 import { contentRepo } from "@/app/lib/content";
 import { requireStudioSession, studioJson } from "@/app/lib/studio/api-helpers";
+import { isStudioAccessAllowedHost } from "@/app/lib/studio/security";
 
 import { getAnalyticsRepository } from "./index";
 import type { AnalyticsRepository } from "./repository";
 import type { AnalyticsRangeDays } from "./types";
 
 const VALID_RANGES = new Set<number>([7, 30, 90]);
+const MIN_BRAIN_TOKEN_LENGTH = 32;
+
+function timingSafeTokenEqual(provided: string, expected: string): boolean {
+  const providedHash = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const expectedHash = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(providedHash, expectedHash);
+}
+
+export function verifyBrainAnalyticsBearer(
+  authorizationHeader: string | null,
+  env: Record<string, string | undefined> = process.env,
+): "none" | "valid" | "invalid" {
+  if (!authorizationHeader) return "none";
+
+  const expected = env.STUDIO_BRAIN_API_TOKEN?.trim() || "";
+  if (expected.length < MIN_BRAIN_TOKEN_LENGTH) {
+    return "invalid";
+  }
+
+  const match = /^Bearer\s+(\S+)$/i.exec(authorizationHeader.trim());
+  if (!match) return "invalid";
+
+  return timingSafeTokenEqual(match[1], expected) ? "valid" : "invalid";
+}
 
 export function parseAnalyticsRange(
   rawRange: string | null | undefined,
@@ -29,14 +55,29 @@ export interface StudioAnalyticsHandlerDeps {
   repository?: AnalyticsRepository;
   articleTitles?: Record<string, string>;
   now?: Date;
+  env?: Record<string, string | undefined>;
 }
 
 export async function handleStudioAnalyticsRequest(
   request: NextRequest,
   deps: StudioAnalyticsHandlerDeps = {},
 ): Promise<NextResponse> {
-  const auth = requireStudioSession(request);
-  if (!auth.ok) return auth.response;
+  const host = request.headers.get("host");
+  if (!isStudioAccessAllowedHost(host)) {
+    return studioJson({ error: "Not found" }, { status: 404 });
+  }
+
+  const bearerCheck = verifyBrainAnalyticsBearer(
+    request.headers.get("authorization"),
+    deps.env ?? process.env,
+  );
+  if (bearerCheck === "invalid") {
+    return studioJson({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (bearerCheck === "none") {
+    const auth = requireStudioSession(request);
+    if (!auth.ok) return auth.response;
+  }
 
   const rawRange = request.nextUrl.searchParams.get("range");
   const rangeDays = parseAnalyticsRange(rawRange);

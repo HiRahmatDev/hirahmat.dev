@@ -867,6 +867,86 @@ describe("Studio GET /api/studio/analytics auth guard & layout coexistence", () 
         assert.equal(data.totals.visitors, 1);
         assert.equal(data.totals.pageviews, 1);
 
+        // 4b. Read-only Brain Bearer token auth (studio host only, timing-safe, >=32 chars)
+        const brainToken = "brain_analytics_token_0123456789abcdef";
+        const brainEnv = { STUDIO_BRAIN_API_TOKEN: brainToken };
+
+        const bearerOkReq = new NextRequest(
+          "https://studio.hirahmat.dev/api/studio/analytics?range=7",
+          {
+            headers: {
+              host: "studio.hirahmat.dev",
+              authorization: `Bearer ${brainToken}`,
+            },
+          },
+        );
+        const bearerOkRes = await handleStudioAnalyticsRequest(bearerOkReq, {
+          repository: repo,
+          now: new Date("2026-12-18T12:00:00.000Z"),
+          env: brainEnv,
+        });
+        assert.equal(bearerOkRes.status, 200);
+        const bearerData = (await bearerOkRes.json()) as {
+          rangeDays: number;
+          totals: { visitors: number; pageviews: number };
+        };
+        assert.equal(bearerData.rangeDays, 7);
+        assert.equal(bearerData.totals.visitors, 1);
+
+        // Public host with valid bearer token still returns 404
+        const bearerPublicReq = new NextRequest(
+          "https://hirahmat.dev/api/studio/analytics?range=7",
+          {
+            headers: {
+              host: "hirahmat.dev",
+              authorization: `Bearer ${brainToken}`,
+            },
+          },
+        );
+        const bearerPublicRes = await handleStudioAnalyticsRequest(bearerPublicReq, {
+          repository: repo,
+          env: brainEnv,
+        });
+        assert.equal(bearerPublicRes.status, 404);
+
+        // Wrong or unconfigured/short token -> 401
+        const bearerWrongReq = new NextRequest(
+          "https://studio.hirahmat.dev/api/studio/analytics?range=7",
+          {
+            headers: {
+              host: "studio.hirahmat.dev",
+              authorization: "Bearer wrong_token_0123456789abcdefghijkl",
+            },
+          },
+        );
+        assert.equal(
+          (
+            await handleStudioAnalyticsRequest(bearerWrongReq, {
+              repository: repo,
+              env: brainEnv,
+            })
+          ).status,
+          401,
+        );
+        assert.equal(
+          (
+            await handleStudioAnalyticsRequest(bearerOkReq, {
+              repository: repo,
+              env: { STUDIO_BRAIN_API_TOKEN: "too-short" },
+            })
+          ).status,
+          401,
+        );
+        assert.equal(
+          (
+            await handleStudioAnalyticsRequest(bearerOkReq, {
+              repository: repo,
+              env: {},
+            })
+          ).status,
+          401,
+        );
+
         // 5. Repository failure returns fixed generic error (never leaks raw D1/internal error text)
         const failingRepo = {
           driver: "d1" as const,
