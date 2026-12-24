@@ -20,6 +20,7 @@ Read `PRODUCT.md` (product truth, positioning, constraints) and `DESIGN.md` (com
 - **`app/studio/` + `app/api/studio/`** — Self-hosted CMS served on `studio.hirahmat.dev` via hostname routing in `proxy.ts` (requests to `/studio` on `hirahmat.dev` return a real 404). Uses GitHub OAuth (`read:user` allowlist for `HiRahmatDev`) + server-side Fine-Grained PAT (`STUDIO_GITHUB_TOKEN`). Uses `@base-ui/react` + `sonner`.
 - **`app/lab/`** — Standalone interactive experiments (`/lab/murajaah-at-taisir`, `/lab/project-aidah`, `/lab/stt-alquran`). Leave `/lab/murajaah-at-taisir`'s 3 `react-aria-components` files untouched unless explicitly asked.
 - **`content/` + `app/lib/content/`** — Single source of truth for content (`content/articles/*.mdx`, `content/projects.json`, `content/resume.json`) behind the `ContentRepository` adapter (`local-mdx-repository.ts`). Zero Notion dependency.
+  - **Shared Editorial Voice (`hirahmat-brain`):** Before creating, editing, or polishing any article draft for `hirahmat.dev`, ALWAYS read `writing_style` and `content_strategy` from `hirahmat-brain` first (via MCP `memory_get`, or fallback `wrangler d1 execute hirahmat-brain --remote` in `/Users/hirahmatdev/arsip-kerja/hirahmat-brain`) so Antigravity and Gemini Cloud stay aligned on Rahmat's living voice.
 
 ## Commands & Verification
 
