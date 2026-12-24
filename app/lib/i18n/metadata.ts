@@ -73,8 +73,8 @@ export function getArticlesMetadata(locale: Locale): Metadata {
   const title = locale === "id" ? "Artikel | HiRahmat.Dev" : "Articles | HiRahmat.Dev";
   const description =
     locale === "id"
-      ? "Kumpulan tulisan, blog, dan jurnal proyek."
-      : "Writing, engineering notes, and project journals.";
+      ? "Catatan teknis, esai frontend, dan jurnal proyek AI karya Rahmat Hidayatullah — membahas Next.js, animasi antarmuka web, dan eksperimen produk nyata."
+      : "Engineering notes, frontend craft essays, and AI orchestration journals by Rahmat Hidayatullah — covering Next.js, web UI motion, and real product builds.";
 
   return {
     title,
@@ -121,8 +121,8 @@ export function getLabsMetadata(locale: Locale): Metadata {
   const title = "Labs | HiRahmat.Dev";
   const description =
     locale === "id"
-      ? "Eksperimen web interaktif dan alat belajar sederhana."
-      : "Small interactive web experiments and study tools.";
+      ? "Eksperimen web interaktif dan alat bantu belajar buatan Rahmat Hidayatullah, termasuk Muraja'ah at-Taisir dan prototipe antarmuka Next.js yang ringan."
+      : "Interactive web experiments and focused study tools built by Rahmat Hidayatullah, including Muraja'ah at-Taisir and lightweight Next.js UI prototypes.";
 
   return {
     title,
