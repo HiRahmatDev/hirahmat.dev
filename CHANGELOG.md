@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Resolved `/images/*` previews in `studio.hirahmat.dev` through the authenticated `/api/studio/media/raw` GitHub proxy (matching `/content/*` behavior) so newly committed draft images under `public/images/` render immediately in Studio Visual, Cover preview, and Media Picker before a production deploy
+
 ## [0.27.2] - 2026-12-24
 
 ### Added
