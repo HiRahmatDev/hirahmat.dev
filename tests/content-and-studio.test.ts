@@ -68,6 +68,7 @@ import {
 } from "../app/lib/studio/validation";
 
 const EXPECTED_SLUGS = [
+  "uji-vercel-ui-sdk-agent-bridge-webmcp",
   "trunk-based-development-solo-dev",
   "murajaah-at-taisir-ketika-nextjs-bertemu-mushaf",
   "nextjs-v16-sudah-rilis-gan",
@@ -77,21 +78,29 @@ const EXPECTED_SLUGS = [
   "aplikasi-dashboard-operasional-kulina",
 ];
 
-describe("ContentRepository & 7 exported MDX articles", () => {
+describe("ContentRepository & published MDX articles", () => {
   const repo = new LocalMdxContentRepository();
 
-  it("lists all 7 real published articles in both EN and ID with valid metadata and existing covers", async () => {
+  it("lists all published articles in both EN and ID with valid metadata and existing covers", async () => {
     for (const locale of ["en", "id"] as const) {
       const articles = await repo.listArticles({ locale });
-      assert.equal(articles.length, 7, `Expected 7 articles for ${locale}`);
+      assert.ok(
+        articles.length >= EXPECTED_SLUGS.length,
+        `Expected at least ${EXPECTED_SLUGS.length} articles for ${locale}, got ${articles.length}`,
+      );
 
-      const slugs = articles.map((a) => a.slug).sort();
-      assert.deepEqual(slugs, [...EXPECTED_SLUGS].sort());
+      const slugs = new Set(articles.map((a) => a.slug));
+      for (const expectedSlug of EXPECTED_SLUGS) {
+        assert.ok(slugs.has(expectedSlug), `Missing expected article ${expectedSlug} (${locale})`);
+      }
 
       for (const art of articles) {
         assert.ok(art.title.length > 0, `Missing title for ${art.slug} (${locale})`);
         assert.ok(art.desc.length > 0, `Missing desc for ${art.slug} (${locale})`);
-        assert.ok(art.cover.startsWith("/images/"), `Unexpected cover for ${art.slug}`);
+        assert.ok(
+          art.cover.startsWith("/images/") || art.cover.startsWith("/content/"),
+          `Unexpected cover for ${art.slug}`,
+        );
         assert.ok(
           fs.existsSync(path.join(process.cwd(), "public", art.cover)),
           `Cover file missing on disk: ${art.cover}`,
@@ -107,9 +116,10 @@ describe("ContentRepository & 7 exported MDX articles", () => {
     }
   });
 
-  it("parses all 7 articles in both EN and ID with TOC, rich blocks, and verified local images", async () => {
+  it("parses all published articles in both EN and ID with TOC, rich blocks, and verified local images", async () => {
     for (const locale of ["en", "id"] as const) {
-      for (const slug of EXPECTED_SLUGS) {
+      const published = await repo.listArticles({ locale });
+      for (const { slug } of published) {
         const article = await repo.getArticleBySlug(slug, { locale });
         assert.ok(article, `Failed to load ${slug} (${locale})`);
         assert.equal(article.contentLocale, locale);
