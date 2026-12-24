@@ -24,22 +24,30 @@ export function isUploadTooLarge(contentLength: string | null): boolean {
   return Number.isFinite(n) && n > MAX_UPLOAD_REQUEST_BYTES;
 }
 
-/** Validates a studio media path like /content/foo.png → public/content/foo.png. */
+/** Validates a studio media path like /content/foo.png or /images/foo.webp → public/... */
 export function validateStudioMediaPath(
   mediaPath: string | null | undefined,
-): { ok: true; repoPath: string } | { ok: false; error: string } {
-  if (typeof mediaPath !== "string" || !/^\/content\/[A-Za-z0-9._-]+$/.test(mediaPath)) {
+):
+  | { ok: true; repoPath: string; allowedPrefix: "public/content/" | "public/images/" }
+  | { ok: false; error: string } {
+  if (
+    typeof mediaPath !== "string" ||
+    !/^\/(content|images)\/[A-Za-z0-9._-]+$/.test(mediaPath)
+  ) {
     return { ok: false, error: "Invalid media path" };
   }
   if (mediaPath.includes("..") || !/\.(png|jpe?g|webp|gif)$/i.test(mediaPath)) {
     return { ok: false, error: "Invalid media path" };
   }
+  const allowedPrefix = mediaPath.startsWith("/images/")
+    ? "public/images/"
+    : "public/content/";
   const repoPath = `public${mediaPath}`;
-  const check = validateSafeRepoPath(repoPath, "public/content/");
+  const check = validateSafeRepoPath(repoPath, allowedPrefix);
   if (!check.ok || !check.normalized) {
     return { ok: false, error: "Invalid media path" };
   }
-  return { ok: true, repoPath: check.normalized };
+  return { ok: true, repoPath: check.normalized, allowedPrefix };
 }
 
 export type AllowedImageMime =
