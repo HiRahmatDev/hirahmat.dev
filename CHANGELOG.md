@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-24
+
 ### Added
 
 - Dedicated `brain.hirahmat.dev` host proxy in `proxy.ts` (`app/lib/brain-host.ts`) forwarding MCP and OAuth traffic to the private `hirahmat-brain` Cloudflare Worker with `x-brain-public-origin: https://brain.hirahmat.dev`, leaving public `hirahmat.dev` pages and `studio.hirahmat.dev` untouched
