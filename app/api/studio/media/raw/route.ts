@@ -13,8 +13,8 @@ import {
 } from "@/app/lib/studio/validation";
 
 /**
- * Authenticated image bytes for /content/* assets so Studio previews work for
- * uploads that are committed but not deployed yet.
+ * Authenticated image bytes for /content/* and /images/* assets so Studio
+ * previews work for images that are committed to main but not deployed yet.
  */
 export async function GET(request: NextRequest) {
   const auth = requireStudioSession(request);
@@ -28,8 +28,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const bytes = await readRepoBinaryFile(pathCheck.repoPath,
-      "public/content/",
+    const bytes = await readRepoBinaryFile(
+      pathCheck.repoPath,
+      pathCheck.allowedPrefix,
     );
     if (!bytes) {
       return studioJson({ error: "Media not found" }, { status: 404 });

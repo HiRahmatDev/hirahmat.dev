@@ -725,14 +725,23 @@ describe("L2/L8: upload size guard and media preview path", () => {
     assert.equal(isUploadTooLarge(String(MAX_UPLOAD_REQUEST_BYTES + 1)), true);
   });
 
-  it("only accepts safe /content image paths for the raw preview route", () => {
-    const ok = validateStudioMediaPath("/content/cover-ab12.png");
-    assert.equal(ok.ok && ok.repoPath, "public/content/cover-ab12.png");
+  it("only accepts safe /content and /images image paths for the raw preview route", () => {
+    const okContent = validateStudioMediaPath("/content/cover-ab12.png");
+    assert.equal(okContent.ok && okContent.repoPath, "public/content/cover-ab12.png");
+    assert.equal(okContent.ok && okContent.allowedPrefix, "public/content/");
+
+    const okImages = validateStudioMediaPath("/images/diagram-1.webp");
+    assert.equal(okImages.ok && okImages.repoPath, "public/images/diagram-1.webp");
+    assert.equal(okImages.ok && okImages.allowedPrefix, "public/images/");
+
     for (const bad of [
       "/content/../.env",
       "/content/a/b.png",
-      "/images/a.png",
+      "/images/../.env",
+      "/images/a/b.png",
+      "/svgs/logo.svg",
       "/content/a.svg",
+      "/images/a.svg",
       "content/a.png",
       null,
     ]) {
@@ -742,7 +751,11 @@ describe("L2/L8: upload size guard and media preview path", () => {
       toStudioPreviewSrc("/content/a.png"),
       "/api/studio/media/raw?path=%2Fcontent%2Fa.png",
     );
-    assert.equal(toStudioPreviewSrc("/images/a.png"), "/images/a.png");
+    assert.equal(
+      toStudioPreviewSrc("/images/a.webp"),
+      "/api/studio/media/raw?path=%2Fimages%2Fa.webp",
+    );
+    assert.equal(toStudioPreviewSrc("/svgs/logo.svg"), "/svgs/logo.svg");
   });
 });
 

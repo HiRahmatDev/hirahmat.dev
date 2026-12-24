@@ -1,11 +1,11 @@
 /* Client-safe helpers (no Node imports). */
 
 /**
- * Studio previews resolve /content/* through the authenticated raw route so
- * freshly uploaded (committed, not yet deployed) images render immediately.
+ * Studio previews resolve /content/* and /images/* through the authenticated
+ * raw route so freshly committed (not yet deployed) images render immediately.
  */
 export function toStudioPreviewSrc(src: string): string {
-  if (/^\/content\/[A-Za-z0-9._-]+$/.test(src)) {
+  if (/^\/(content|images)\/[A-Za-z0-9._-]+\.(png|jpe?g|webp|gif)$/i.test(src)) {
     return `/api/studio/media/raw?path=${encodeURIComponent(src)}`;
   }
   return src;
