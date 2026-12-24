@@ -73,7 +73,11 @@ export function ContactCTASection() {
   }, []);
 
   return (
-    <section id="contact" className="container py-6 scroll-mt-24 cta-surface">
+    <section
+      id="contact"
+      data-nosnippet=""
+      className="container py-6 scroll-mt-24 cta-surface"
+    >
       <div
         ref={ctaRef}
         className="reveal-on-scroll p-6 sm:p-7 bg-accent text-white rounded-[20px] relative overflow-hidden"

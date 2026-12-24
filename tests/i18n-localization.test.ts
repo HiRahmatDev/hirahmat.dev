@@ -28,6 +28,7 @@ import {
   getRootMetadata,
 } from "../app/lib/i18n/metadata";
 import { resolveSelectedProjects } from "../app/lib/i18n/projects";
+import { buildRobotsForHost } from "../app/lib/seo/robots";
 import sitemap from "../app/sitemap";
 
 const ROOT = process.cwd();
@@ -249,6 +250,50 @@ describe("<html lang>, hreflang alternates, and localized sitemap", () => {
       id: "https://hirahmat.dev/id",
       "x-default": "https://hirahmat.dev",
     });
+  });
+
+  it("provides descriptive SEO meta descriptions, data-nosnippet on ContactCTASection, and host-aware robots.txt", () => {
+    for (const meta of [
+      getArticlesMetadata("en"),
+      getArticlesMetadata("id"),
+      getLabsMetadata("en"),
+      getLabsMetadata("id"),
+    ]) {
+      const desc = typeof meta.description === "string" ? meta.description : "";
+      assert.ok(
+        desc.length >= 100 && desc.length <= 165,
+        `Expected descriptive meta length (100-165), got ${desc.length}: "${desc}"`,
+      );
+    }
+
+    const ctaSource = readRepoFile(
+      "app/(main)/components/sections/ContactCTASection.tsx",
+    );
+    assert.match(ctaSource, /data-nosnippet/);
+    assert.match(ctaSource, /alt=""/);
+    assert.match(ctaSource, /aria-hidden="true"/);
+
+    assert.deepEqual(buildRobotsForHost("hirahmat.dev"), {
+      rules: {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/api/", "/studio/"],
+      },
+      sitemap: "https://hirahmat.dev/sitemap.xml",
+    });
+
+    for (const privateHost of [
+      "preview.hirahmat.dev",
+      "studio.hirahmat.dev",
+      "brain.hirahmat.dev",
+    ]) {
+      assert.deepEqual(buildRobotsForHost(privateHost), {
+        rules: {
+          userAgent: "*",
+          disallow: "/",
+        },
+      });
+    }
   });
 });
 
