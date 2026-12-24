@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
+  BRAIN_PUBLIC_ORIGIN,
+  buildBrainUpstreamUrl,
+  isBrainHostname,
+} from "@/app/lib/brain-host";
+import {
   LOCALE_COOKIE_NAME,
   resolveLocaleRedirect,
 } from "@/app/lib/i18n/config";
@@ -32,6 +37,17 @@ export function proxy(request: NextRequest) {
   const host = request.headers.get("host");
   const { pathname } = request.nextUrl;
   const securityHeaders = getStudioSecurityHeaders();
+
+  // 0. Dedicated MCP brain hostname (brain.hirahmat.dev -> Cloudflare Worker)
+  if (isBrainHostname(host)) {
+    const upstreamUrl = buildBrainUpstreamUrl(pathname, request.nextUrl.search);
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete("host");
+    requestHeaders.set("x-brain-public-origin", BRAIN_PUBLIC_ORIGIN);
+    return NextResponse.rewrite(upstreamUrl, {
+      request: { headers: requestHeaders },
+    });
+  }
 
   // 1. Dedicated studio hostname (studio.hirahmat.dev / studio.localhost)
   if (isStudioHostname(host)) {
