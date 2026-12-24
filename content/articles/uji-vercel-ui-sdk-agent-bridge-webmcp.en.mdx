@@ -1,0 +1,108 @@
+---
+slug: "uji-vercel-ui-sdk-agent-bridge-webmcp"
+title: "Testing Vercel UI SDK's Agent Bridge & WebMCP on a Real Next.js 16 CMS"
+desc: "I ran an isolated pilot of @ui-sdk/react@0.1.0-beta.26 on my Next.js 16 CMS to test its Agent Bridge (snapshot/act) and WebMCP. Here are the bundle numbers, beta gotchas, and why I dropped the branch."
+cover: ""
+coverAlt: "Articles dashboard and command palette running on studio.hirahmat.dev during the Vercel UI SDK pilot"
+category: "Blog"
+status: "draft"
+publishedOn: "2026-12-24"
+updatedOn: "2026-12-24T05:20:00.000Z"
+---
+Most UI library evaluations stop at how clean a dialog or button looks. For me, that problem is already solved — my self-hosted CMS (`studio.hirahmat.dev`) runs cleanly on `@base-ui/react` and Tiptap without getting in my way.
+
+What actually made me spin up a pilot for Vercel's new UI SDK (`@ui-sdk/react`, currently in public beta at `0.1.0-beta.26`) was a different entry point: **`@ui-sdk/react/agent`**. Instead of leaving browser agents to scrape brittle CSS selectors, the primitives themselves expose a structured `snapshot()`, a multi-step `act()` API, and a WebMCP bridge (`registerTools`).
+
+Rather than testing it on a toy counter app, I wanted to see how it behaves inside a real production codebase. I created an isolated worktree branch on `studio.hirahmat.dev` (Next.js 16.5.3, React 19.3.1, Tailwind v4, Turbopack), pinned `@ui-sdk/react` to exact version `0.1.0-beta.26`, and kept every public page on `hirahmat.dev` completely untouched.
+
+## What I Actually Wired Up
+
+I picked one concrete daily workflow: the **Articles & Drafts** dashboard inside Studio.
+
+On the UI side, I isolated five primitives inside dedicated Studio components:
+- `SegmentedControl` for the `All | Published | Draft` status filter
+- `Input` with `InputClear` for searching by title, slug, or category
+- `Button` for a Promise-aware Refresh trigger and dismissible category chip
+- `Dialog` (`shortcut="mod+k"`) + `Command` for a top-anchored `⌘K` Quick Actions palette that filters articles or jumps straight to edit any post
+
+On the agent side, I wired `createAgent({ allow })` with an explicit permission allowlist, attached `registerTools()` for WebMCP, and bound the lifecycle strictly to authenticated Studio sessions so signing out tears everything down immediately.
+
+```ts
+import { createAgent, registerTools } from "@ui-sdk/react/agent";
+
+const agent = createAgent({
+  allow: [
+    "dialog",
+    "command",
+    "segmented-control",
+    "input",
+    "button",
+  ],
+});
+
+// Inspect live interactive controls and current state
+const state = agent.snapshot();
+
+// Drive a real multi-step workflow without fragile CSS selectors
+await agent.act({
+  steps: [
+    { control: "c3", action: "select", value: "published" },
+    { control: "c4", action: "setValue", value: "nextjs" },
+  ],
+});
+
+// Expose snapshot/query/act to WebMCP when the browser supports it
+const disposeWebMcp = registerTools(agent, { allow: ["snapshot", "query", "act"] });
+```
+
+## Where the Agent Bridge Genuinely Shines
+
+Driving the live page in headless Chrome through `snapshot()` and multi-step `act()` felt noticeably more reliable than conventional DOM automation.
+
+In one automated browser pass, the agent filtered 8 articles down to 1 (`nextjs-v16-sudah-rilis-gan`), opened the `⌘K` command palette, executed a category filter command (`Blog`), cleared the active filters, and triggered a live refresh back to 8 items. Every state change came through with `source: "agent"` attribution, and the top-anchored palette stayed locked in place (`Δy = 0`).
+
+The standout detail was **automatic modal-inert awareness**. The moment the `⌘K` dialog opened, `agent.snapshot()` automatically reported `actions: []` for every background control sitting behind the backdrop. In typical browser-agent runs, clicking an obscured button behind an open modal is a classic failure mode. Having the UI primitives communicate modal inertness natively to the agent removes an entire class of flaky timing hacks.
+
+Framework compatibility was also surprisingly smooth: `@ui-sdk/react` ships `"use client"` boundaries inside its compiled modules, strict TypeScript types worked cleanly with TypeScript 5.9, and Next.js 16.5 Turbopack built all 58 pages without RSC workarounds.
+
+## The Bundle Cost & 4 Beta Rough Edges
+
+Testing inside a real repo also surfaced costs and rough edges that are easy to miss in docs.
+
+### 1. Bundle weight (`+89.8 KB` gzip)
+
+In Next.js 16.5 Turbopack, adding the five primitives plus the agent bridge added **258.4 KB raw (89.8 KB gzip)** to the Studio client chunk. `@ui-sdk/core/dist/page/agent/agent.js` alone accounted for **105.3 KB raw (27.1 KB gzip)**.
+
+Because the pilot stayed strictly inside `app/studio/`, the public `hirahmat.dev` client manifest stayed at **0 bytes** of `@ui-sdk`. Route-level isolation works well — yet ~90 KB gzip is still heavy to carry in production for one dashboard when nothing is actively consuming the bridge.
+
+### 2. The `CommandEmpty` 64px blank-gap trap
+
+`CommandEmpty` deliberately stays mounted (`hidden: false`, `role="status"`, `aria-live="polite"`) with empty inner HTML even when matches exist, so screen readers can announce transitions to an empty state reliably.
+
+If you put static vertical padding like `py-8` directly on `CommandEmpty`, it renders a 64px blank gap right above your command items whenever results are present. I caught it during visual screenshot verification and fixed it by gating padding on `data-empty:` (`data-empty:px-4 data-empty:py-8`), which collapsed it back to `0px` when matches exist and `84px` when empty.
+
+### 3. Tailwind v4 `@layer ui-sdk` & `@experimental` controls
+
+`@ui-sdk/core` injects popup resets inside `@layer ui-sdk`. To avoid touching `app/globals.css` (and risking side effects on public pages), I kept the Studio pilot styles unlayered inside `app/studio/studio.css`.
+
+Also worth noting for production planning: while `Dialog`, `Command`, `Input`, `Button`, and `agent` carry `@stable` JSDoc tags in `0.1.0-beta.26`, `SegmentedControl` is still marked `@experimental`.
+
+### 4. WebMCP reality check (`document.modelContext`)
+
+`registerTools` registers `snapshot`, `query`, and `act` onto `document.modelContext.registerTool` with `AbortController` teardown and safety annotations (`readOnlyHint`, `consequentialHint`, `untrustedContentHint`).
+
+In current standard and headless Chrome, both `document.modelContext` and `navigator.modelContext` are still `undefined`. `registerTools` handles that gracefully with a clean no-op, which is good defensive behavior — though it meant I had to verify the WebMCP registration, allowlist gating, and cleanup lifecycle against a simulated `document.modelContext` host in Node tests rather than a live browser host.
+
+## Why I Deleted the Branch Anyway
+
+After all 94 tests, `next build`, visual desktop/mobile checks, and live Chrome runs came back green, I still decided to delete the pilot branch and worktree.
+
+A good pilot should make the keep-or-drop call obvious. Right now, `studio.hirahmat.dev` already runs smoothly on `@base-ui/react`, has no in-app AI agent calling `snapshot()`/`act()` yet, and standard Chrome doesn't expose `document.modelContext` yet. Maintaining a second beta headless UI library and shipping an extra 89.8 KB gzip into Studio today would add maintenance weight without an active consumer.
+
+## When I'll Revisit It
+
+Two concrete shifts would flip that decision immediately:
+1. `@ui-sdk/react` reaches `1.0` with stable primitives and settled CSS layering.
+2. I add a real in-app AI writing/editing assistant inside Studio that drives UI state through `snapshot()` and `act()` instead of brittle DOM selectors.
+
+Even though the branch didn't merge, the pilot was worth every minute. Seeing UI primitives declare structured state, explicit allowlists, and modal-inert rules straight to an agent gives a very concrete preview of where frontend craft and AI orchestration are headed next.
