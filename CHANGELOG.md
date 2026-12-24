@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.4] - 2026-12-24
+
 ### Added
 
 - Read-only server-to-server Bearer token authentication (`STUDIO_BRAIN_API_TOKEN`) scoped strictly to `GET /api/studio/analytics` on `studio.hirahmat.dev` so `hirahmat-brain` MCP can expose site statistics without loosening Studio session auth or host isolation
