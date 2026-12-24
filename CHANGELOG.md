@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Added `data-nosnippet` on `ContactCTASection` so Google Search snippets no longer pull footer CTA copy on `/labs` and `/articles`
+- Expanded `/articles`, `/id/articles`, `/labs`, and `/id/labs` meta descriptions (~149–154 chars) to prevent search engines from replacing overly short descriptions with body text
+- Added host-aware `app/robots.ts` (`Allow: /` + `Sitemap: https://hirahmat.dev/sitemap.xml` on `hirahmat.dev`; `Disallow: /` on `preview`, `studio`, and `brain` hosts)
+
 ## [0.27.4] - 2026-12-24
 
 ### Added
