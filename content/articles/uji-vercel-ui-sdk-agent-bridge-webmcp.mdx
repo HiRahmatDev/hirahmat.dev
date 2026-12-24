@@ -2,8 +2,8 @@
 slug: "uji-vercel-ui-sdk-agent-bridge-webmcp"
 title: "Menguji Agent Bridge & WebMCP di Vercel UI SDK pada CMS Next.js 16"
 desc: "Saya menjalankan pilot terisolasi @ui-sdk/react@0.1.0-beta.26 di CMS Next.js 16 sendiri untuk menguji Agent Bridge (snapshot/act) dan WebMCP. Ini angka bundle, gotcha beta, dan alasan saya tetap menghapus cabangnya."
-cover: ""
-coverAlt: "Dashboard Articles dan command palette di studio.hirahmat.dev selama pilot Vercel UI SDK"
+cover: "/images/uji-vercel-ui-sdk-agent-bridge-webmcp.webp"
+coverAlt: "Diagram arsitektur pilot Vercel UI SDK Agent Bridge & WebMCP pada studio.hirahmat.dev"
 category: "Blog"
 status: "draft"
 publishedOn: "2026-12-24"
@@ -63,7 +63,7 @@ Menggerakkan halaman asli di headless Chrome lewat `snapshot()` dan `act()` mult
 
 Dalam satu skenario uji browser, agen menyaring 8 artikel menjadi 1 (`nextjs-v16-sudah-rilis-gan`), membuka command palette `⌘K`, menjalankan perintah filter kategori (`Blog`), mereset filter aktif, lalu memicu refresh hingga 8 artikel muncul lagi. Setiap perubahan state datang dengan penanda `source: "agent"`, sementara posisi command palette tetap terkunci rapi di atas (`Δy = 0`).
 
-{/* VISUAL 1: /images/uji-vercel-ui-sdk-diagram-modal-inert.webp — Diagram alur snapshot() -> act() dan momen modal-inert saat dialog ⌘K terbuka sehingga kontrol latar belakang otomatis terkunci actions: [] */}
+<LocalImage src="/images/uji-vercel-ui-sdk-diagram-modal-inert.webp" alt="Diagram alur snapshot() dan act() serta perlindungan modal-inert saat dialog Command ⌘K terbuka sehingga kontrol latar belakang otomatis mengembalikan actions: []" />
 
 Detail yang paling berkesan buat saya adalah **perlindungan modal-inert otomatis**. Begitu dialog `⌘K` terbuka, `agent.snapshot()` otomatis mengembalikan `actions: []` untuk semua kontrol yang berada di belakang backdrop.
 
@@ -79,7 +79,7 @@ Menguji di repo asli selalu punya bonus: biaya tersembunyi dan celah kecil yang 
 
 Di Turbopack Next.js `16.5`, memasang lima primitif plus Agent Bridge menambah **258,4 KB raw (89,8 KB gzip)** pada chunk klien Studio. Berkas `@ui-sdk/core/dist/page/agent/agent.js` sendiri sudah memakan **105,3 KB raw (27,1 KB gzip)**.
 
-{/* VISUAL 2: /images/uji-vercel-ui-sdk-bundle-comparison.webp — Grafik batang perbandingan beban bundle: Studio (+258,4 KB raw / +89,8 KB gzip, termasuk agent.js 105,3 KB / 27,1 KB gzip) vs Halaman publik hirahmat.dev (0 byte) */}
+<LocalImage src="/images/uji-vercel-ui-sdk-bundle-comparison.webp" alt="Grafik perbandingan beban bundle klien di Turbopack Next.js 16.5: chunk Studio bertambah 258,4 KB raw (89,8 KB gzip) termasuk agent.js 105,3 KB raw (27,1 KB gzip), sedangkan halaman publik hirahmat.dev tetap 0 byte" />
 
 Karena pilotnya terkurung rapat di `app/studio/`, manifest klien publik `hirahmat.dev` tetap mencatat **0 byte** `@ui-sdk`. Isolasi per rute berjalan persis seperti harapan — tapi angka hampir 90 KB gzip tetap terasa berat dibawa ke produksi hanya demi satu dashboard ketika belum ada konsumen agen yang aktif memakainya.
 
@@ -89,7 +89,7 @@ Karena pilotnya terkurung rapat di `app/studio/`, manifest klien publik `hirahma
 
 Masalahnya, kalau kita menaruh padding vertikal statis seperti `py-8` langsung di `CommandEmpty`, muncul celah kosong setinggi **`64px`** tepat di atas daftar perintah setiap kali ada hasil. Ini baru ketahuan pas saya ngecek screenshot visualnya — dan langsung beres setelah padding-nya dikunci di `data-empty:` (`data-empty:px-4 data-empty:py-8`), kembali ke `0px` saat ada hasil dan `84px` saat kosong.
 
-{/* VISUAL 3: /images/uji-vercel-ui-sdk-command-empty-fix.webp — Perbandingan before/after celah kosong 64px di CommandEmpty sebelum dan sesudah patch data-empty:px-4 data-empty:py-8 */}
+<LocalImage src="/images/uji-vercel-ui-sdk-command-empty-fix.webp" alt="Perbandingan before dan after jebakan celah kosong 64px di CommandEmpty sebelum dan sesudah padding dikunci dengan data-empty:px-4 data-empty:py-8" />
 
 ### 3. Tailwind v4 `@layer ui-sdk` & primitif `@experimental`
 

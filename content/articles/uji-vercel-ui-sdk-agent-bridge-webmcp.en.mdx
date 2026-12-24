@@ -2,8 +2,8 @@
 slug: "uji-vercel-ui-sdk-agent-bridge-webmcp"
 title: "Testing Vercel UI SDK's Agent Bridge & WebMCP on a Real Next.js 16 CMS"
 desc: "I ran an isolated pilot of @ui-sdk/react@0.1.0-beta.26 on my Next.js 16 CMS to test its Agent Bridge (snapshot/act) and WebMCP. Here are the bundle numbers, beta gotchas, and why I dropped the branch."
-cover: ""
-coverAlt: "Articles dashboard and command palette running on studio.hirahmat.dev during the Vercel UI SDK pilot"
+cover: "/images/uji-vercel-ui-sdk-agent-bridge-webmcp.webp"
+coverAlt: "Architecture diagram of the Vercel UI SDK Agent Bridge & WebMCP pilot inside studio.hirahmat.dev"
 category: "Blog"
 status: "draft"
 publishedOn: "2026-12-24"
@@ -63,7 +63,7 @@ Driving the live page in headless Chrome through `snapshot()` and multi-step `ac
 
 In one automated browser pass, the agent filtered 8 articles down to 1 (`nextjs-v16-sudah-rilis-gan`), opened the `⌘K` command palette, ran a category filter command (`Blog`), cleared the active filters, and triggered a live refresh back to 8 items. Every state change carried `source: "agent"` attribution, and the top-anchored palette stayed locked in place (`Δy = 0`).
 
-{/* VISUAL 1: /images/uji-vercel-ui-sdk-diagram-modal-inert.webp — Flow diagram of snapshot() -> act() and the modal-inert lock when the ⌘K dialog opens, reporting actions: [] for background controls */}
+<LocalImage src="/images/uji-vercel-ui-sdk-diagram-modal-inert.webp" alt="Flow diagram of agent.snapshot() and agent.act() showing automatic modal-inert locking when the ⌘K dialog opens, reporting actions: [] for background controls" />
 
 The standout detail was **automatic modal-inert awareness**. The moment the `⌘K` dialog opened, `agent.snapshot()` automatically reported `actions: []` for every background control sitting behind the backdrop.
 
@@ -79,7 +79,7 @@ Testing inside a real repo always surfaces the trade-offs and small bugs that ar
 
 In Next.js `16.5` Turbopack, adding the five primitives plus the agent bridge added **258.4 KB raw (89.8 KB gzip)** to the Studio client chunk. `@ui-sdk/core/dist/page/agent/agent.js` alone accounted for **105.3 KB raw (27.1 KB gzip)**.
 
-{/* VISUAL 2: /images/uji-vercel-ui-sdk-bundle-comparison.webp — Bar chart comparing Studio chunk impact (+258.4 KB raw / +89.8 KB gzip, incl. agent.js 105.3 KB / 27.1 KB gzip) vs public hirahmat.dev (0 bytes) */}
+<LocalImage src="/images/uji-vercel-ui-sdk-bundle-comparison.webp" alt="Bar chart comparing Next.js 16.5 Turbopack client bundle impact: Studio chunk adds 258.4 KB raw (89.8 KB gzip), including 105.3 KB raw (27.1 KB gzip) for agent.js, while public hirahmat.dev stays at 0 bytes" />
 
 Because the pilot stayed strictly inside `app/studio/`, the public `hirahmat.dev` client manifest stayed at **0 bytes** of `@ui-sdk`. Route-level isolation works well — yet ~90 KB gzip is still heavy to carry in production for one dashboard when nothing is actively consuming the bridge.
 
@@ -89,7 +89,7 @@ Because the pilot stayed strictly inside `app/studio/`, the public `hirahmat.dev
 
 If you put static vertical padding like `py-8` directly on `CommandEmpty`, it renders a **`64px`** blank gap right above your command items whenever results are present. I caught it during visual screenshot verification and fixed it by gating padding on `data-empty:` (`data-empty:px-4 data-empty:py-8`), collapsing it back to `0px` when matches exist and `84px` when empty.
 
-{/* VISUAL 3: /images/uji-vercel-ui-sdk-command-empty-fix.webp — Before/after visual comparison showing the 64px CommandEmpty blank gap fixed via data-empty:px-4 data-empty:py-8 */}
+<LocalImage src="/images/uji-vercel-ui-sdk-command-empty-fix.webp" alt="Before and after comparison of the 64px blank-gap trap in CommandEmpty before and after gating padding with data-empty:px-4 data-empty:py-8" />
 
 ### 3. Tailwind v4 `@layer ui-sdk` & `@experimental` controls
 
