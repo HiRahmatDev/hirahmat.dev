@@ -45,7 +45,16 @@ export function isTelemetryHostAllowed(
   const normalized = extractHostname(hostname);
   if (!normalized) return false;
   if (normalized.startsWith("studio.")) return false;
+  if (normalized.startsWith("ngopi.")) return false;
+  if (normalized.startsWith("brain.")) return false;
   if (isPreviewClientHostname(normalized)) return false;
+  if (
+    normalized.endsWith(".hirahmat.dev") &&
+    normalized !== "www.hirahmat.dev"
+  ) {
+    return false;
+  }
+  if (normalized.endsWith(".localhost")) return false;
   return true;
 }
 

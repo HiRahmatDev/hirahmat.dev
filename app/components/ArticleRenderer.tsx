@@ -30,7 +30,11 @@ const CALLOUT_COLOR_MAP: Record<string, string> = {
   red: "bg-red-100",
 };
 
-function renderInlineNodes(nodes: InlineNode[], keyPrefix = "in"): ReactNode[] {
+function renderInlineNodes(
+  nodes: InlineNode[],
+  keyPrefix = "in",
+  variant: "default" | "ngopi" = "default",
+): ReactNode[] {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`;
     switch (node.type) {
@@ -50,27 +54,31 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix = "in"): ReactNode[] {
       case "bold":
         return (
           <strong key={key}>
-            {renderInlineNodes(node.children, `${key}-b`)}
+            {renderInlineNodes(node.children, `${key}-b`, variant)}
           </strong>
         );
       case "italic":
         return (
-          <em key={key}>{renderInlineNodes(node.children, `${key}-i`)}</em>
+          <em key={key}>
+            {renderInlineNodes(node.children, `${key}-i`, variant)}
+          </em>
         );
       case "strikethrough":
         return (
-          <del key={key}>{renderInlineNodes(node.children, `${key}-s`)}</del>
+          <del key={key}>
+            {renderInlineNodes(node.children, `${key}-s`, variant)}
+          </del>
         );
       case "highlight":
         return (
           <mark key={key} className="bg-yellow-100 text-inherit rounded-xs px-0.5">
-            {renderInlineNodes(node.children, `${key}-hl`)}
+            {renderInlineNodes(node.children, `${key}-hl`, variant)}
           </mark>
         );
       case "muted":
         return (
           <span key={key} className="text-gray-500">
-            {renderInlineNodes(node.children, `${key}-m`)}
+            {renderInlineNodes(node.children, `${key}-m`, variant)}
           </span>
         );
       case "link": {
@@ -81,9 +89,13 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix = "in"): ReactNode[] {
             href={node.href}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
-            className="text-text-accent hover:text-accent-hover underline transition animate-hover inline"
+            className={
+              variant === "ngopi"
+                ? "text-(--ngopi-green) hover:opacity-80 underline underline-offset-4 transition-opacity inline"
+                : "text-text-accent hover:text-accent-hover underline transition animate-hover inline"
+            }
           >
-            {renderInlineNodes(node.children, `${key}-a`)}
+            {renderInlineNodes(node.children, `${key}-a`, variant)}
           </a>
         );
       }
@@ -107,11 +119,18 @@ function resolveArticleImageSizes(maxWidth?: string): string {
   return "(max-width: 768px) calc(100vw - 48px), 680px";
 }
 
-function renderList(node: ListBlockNode, key: string, depth = 0): ReactNode {
+function renderList(
+  node: ListBlockNode,
+  key: string,
+  depth = 0,
+  variant: "default" | "ngopi" = "default",
+): ReactNode {
   const Tag = node.ordered ? "ol" : "ul";
   const listClass = clsx(
     node.ordered ? "list-decimal" : "list-disc",
-    "pl-8 text-base/relaxed sm:text-lg/relaxed -tracking-[.2px]",
+    variant === "ngopi"
+      ? "pl-8 text-[16.5px]/[1.8] sm:text-lg/[1.75]"
+      : "pl-8 text-base/relaxed sm:text-lg/relaxed -tracking-[.2px]",
     depth === 0 ? "mb-7 sm:mb-9 space-y-1.5" : "mt-2 space-y-1",
   );
 
@@ -119,9 +138,14 @@ function renderList(node: ListBlockNode, key: string, depth = 0): ReactNode {
     <Tag key={key} className={listClass}>
       {node.items.map((item, idx) => (
         <li key={`${key}-li-${idx}`}>
-          {renderInlineNodes(item.inlines, `${key}-li-${idx}`)}
+          {renderInlineNodes(item.inlines, `${key}-li-${idx}`, variant)}
           {item.children?.map((childList, childIdx) =>
-            renderList(childList, `${key}-li-${idx}-sub-${childIdx}`, depth + 1),
+            renderList(
+              childList,
+              `${key}-li-${idx}-sub-${childIdx}`,
+              depth + 1,
+              variant,
+            ),
           )}
         </li>
       ))}
@@ -135,6 +159,7 @@ function renderBlock(
   previewMode: boolean,
   resolveImageSrc?: (src: string) => string,
   galleryIndex?: number,
+  variant: "default" | "ngopi" = "default",
 ): ReactNode {
   const key = `blk-${index}`;
 
@@ -147,7 +172,7 @@ function renderBlock(
             id={block.plainText}
             className="font-bold text-2xl/normal sm:text-3xl/normal -tracking-[.2px] mt-12 mb-5"
           >
-            {renderInlineNodes(block.inlines, key)}
+            {renderInlineNodes(block.inlines, key, variant)}
           </h2>
         );
       }
@@ -158,7 +183,7 @@ function renderBlock(
             id={block.plainText}
             className="font-bold text-xl/normal sm:text-2xl/normal -tracking-[.2px] mt-12 mb-5"
           >
-            {renderInlineNodes(block.inlines, key)}
+            {renderInlineNodes(block.inlines, key, variant)}
           </h3>
         );
       }
@@ -166,9 +191,13 @@ function renderBlock(
         <h3
           key={key}
           id={block.plainText}
-          className="font-bold text-lg/normal sm:text-xl/normal -tracking-[.2px] mt-12 mb-5"
+          className={
+            variant === "ngopi"
+              ? "font-bold text-lg/relaxed sm:text-xl/relaxed mt-11 sm:mt-12 mb-5 sm:mb-6"
+              : "font-bold text-lg/normal sm:text-xl/normal -tracking-[.2px] mt-12 mb-5"
+          }
         >
-          {renderInlineNodes(block.inlines, key)}
+          {renderInlineNodes(block.inlines, key, variant)}
         </h3>
       );
     }
@@ -177,20 +206,29 @@ function renderBlock(
       return (
         <p
           key={key}
-          className="text-base/relaxed sm:text-lg/relaxed -tracking-[.2px] mb-7 sm:mb-9"
+          className={
+            variant === "ngopi"
+              ? "text-[16.5px]/[1.8] sm:text-lg/[1.75] mb-8 sm:mb-9"
+              : "text-base/relaxed sm:text-lg/relaxed -tracking-[.2px] mb-7 sm:mb-9"
+          }
         >
-          {renderInlineNodes(block.inlines, key)}
+          {renderInlineNodes(block.inlines, key, variant)}
         </p>
       );
 
     case "local_image": {
       const style = block.maxWidth ? { maxWidth: block.maxWidth } : undefined;
       const imageClass = clsx(
-        "rounded-xl overflow-hidden mx-auto w-full border border-gray-200",
-        galleryIndex === undefined && "mb-7",
+        variant === "ngopi"
+          ? "rounded-xl sm:rounded-2xl overflow-hidden mx-auto w-full h-auto"
+          : "rounded-xl overflow-hidden mx-auto w-full border border-gray-200",
+        galleryIndex === undefined && variant !== "ngopi" && "mb-7",
       );
       const useRawImg =
-        previewMode || block.src.endsWith(".gif") || !block.src.startsWith("/");
+        previewMode ||
+        block.src.endsWith(".gif") ||
+        block.src.startsWith("/ngopi/media/") ||
+        !block.src.startsWith("/");
       const image = useRawImg ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -206,8 +244,8 @@ function renderBlock(
       ) : (
         <Image
           key={key}
-          width={680}
-          height={382}
+          width={720}
+          height={480}
           src={block.src}
           alt={block.alt}
           priority={false}
@@ -218,11 +256,50 @@ function renderBlock(
           style={style}
         />
       );
-      if (galleryIndex === undefined) return image;
+      const triggered =
+        galleryIndex === undefined ? (
+          image
+        ) : (
+          <GalleryTrigger
+            key={key}
+            index={galleryIndex}
+            className={variant === "ngopi" ? undefined : "mb-7"}
+          >
+            {image}
+          </GalleryTrigger>
+        );
+      if (variant === "ngopi") {
+        return (
+          <figure key={key} className="mb-8 sm:mb-9">
+            {triggered}
+            {block.alt ? (
+              <figcaption className="mt-4 text-xs text-center text-(--ngopi-ink)/65 font-medium">
+                {block.alt}
+              </figcaption>
+            ) : null}
+          </figure>
+        );
+      }
+      return triggered;
+    }
+
+    case "youtube": {
+      const src = `https://www.youtube.com/embed/${block.videoId}${block.start > 0 ? `?start=${block.start}` : ""}`;
       return (
-        <GalleryTrigger key={key} index={galleryIndex} className="mb-7">
-          {image}
-        </GalleryTrigger>
+        <div
+          key={key}
+          className="relative aspect-video w-[calc(100%+56px)] sm:w-full mb-8 rounded-none sm:rounded-2xl overflow-hidden -mx-7 sm:mx-0 bg-black/5"
+        >
+          <iframe
+            src={src}
+            title="YouTube video player"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            loading="lazy"
+            className="absolute inset-0 size-full border-0"
+          />
+        </div>
       );
     }
 
@@ -245,7 +322,7 @@ function renderBlock(
           <div className="space-y-3 text-sm/[22px] sm:text-base/[26px] tracking-[-0.35px] [&>p:first-of-type>strong:first-of-type]:text-lg sm:[&>p:first-of-type>strong:first-of-type]:text-xl">
             {block.paragraphs.map((para, pIdx) => (
               <p key={`${key}-p-${pIdx}`}>
-                {renderInlineNodes(para, `${key}-p-${pIdx}`)}
+                {renderInlineNodes(para, `${key}-p-${pIdx}`, variant)}
               </p>
             ))}
           </div>
@@ -262,14 +339,14 @@ function renderBlock(
           {block.lines.map((line, lIdx) => (
             <Fragment key={`${key}-ql-${lIdx}`}>
               {lIdx > 0 ? <br /> : null}
-              {renderInlineNodes(line, `${key}-ql-${lIdx}`)}
+              {renderInlineNodes(line, `${key}-ql-${lIdx}`, variant)}
             </Fragment>
           ))}
         </blockquote>
       );
 
     case "list":
-      return renderList(block, key, 0);
+      return renderList(block, key, 0, variant);
 
     case "code": {
       const highlighted = highlightCode(block.code, block.language);
@@ -305,6 +382,7 @@ export function ArticleRenderer({
   previewMode = false,
   resolveImageSrc,
   galleryStartIndex,
+  variant = "default",
 }: {
   markdown: string;
   previewMode?: boolean;
@@ -315,6 +393,7 @@ export function ArticleRenderer({
    * mode), every inline image becomes a trigger for the article gallery.
    */
   galleryStartIndex?: number;
+  variant?: "default" | "ngopi";
 }) {
   const blocks = parseMarkdownBlocks(markdown);
   const galleryEnabled = !previewMode && galleryStartIndex !== undefined;
@@ -331,6 +410,7 @@ export function ArticleRenderer({
           galleryEnabled && block.type === "local_image"
             ? nextGalleryIndex++
             : undefined,
+          variant,
         ),
       )}
     </div>

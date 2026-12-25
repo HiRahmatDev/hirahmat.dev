@@ -13,8 +13,8 @@ import {
 } from "@/app/lib/studio/validation";
 
 /**
- * Authenticated image bytes for /content/* and /images/* assets so Studio
- * previews work for images that are committed to main but not deployed yet.
+ * Authenticated image bytes for /content/*, /images/*, and private /ngopi/media/*
+ * assets so Studio previews work for images committed to main or stored outside public/.
  */
 export async function GET(request: NextRequest) {
   const auth = requireStudioSession(request);

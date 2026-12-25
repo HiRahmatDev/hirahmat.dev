@@ -137,9 +137,15 @@ export function shouldDismiss(dy: number, velocityY: number): boolean {
   return Math.abs(dy) > 120 || (Math.abs(velocityY) > 0.6 && Math.abs(dy) > 30);
 }
 
-/** Cheap optimized thumbnail URL for the filmstrip (animated gifs stay raw). */
+/** Cheap optimized thumbnail URL for the filmstrip (animated gifs & private ngopi media stay raw). */
 export function galleryThumbSrc(src: string): string {
-  if (!src.startsWith("/") || src.endsWith(".gif")) return src;
+  if (
+    !src.startsWith("/") ||
+    src.endsWith(".gif") ||
+    src.startsWith("/ngopi/media/")
+  ) {
+    return src;
+  }
   return `/_next/image?url=${encodeURIComponent(src)}&w=256&q=50`;
 }
 

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Brain,
+  Coffee,
   FileText,
   FolderKanban,
   LogOut,
@@ -17,6 +19,8 @@ import { useStudio } from "./StudioContext";
 
 const NAV_ITEMS = [
   { path: "/", label: "Articles", icon: FileText },
+  { path: "/notes", label: "Catatan", icon: Coffee },
+  { path: "/brain", label: "Brain", icon: Brain },
   { path: "/projects", label: "Projects", icon: FolderKanban },
   { path: "/resume", label: "Resume", icon: UserRound },
   { path: "/analytics", label: "Statistik", icon: BarChart3 },
@@ -172,10 +176,10 @@ export function StudioShell({
           </div>
         </div>
 
-        {/* Mobile segmented navigation bar */}
+        {/* Mobile segmented navigation bar (2 rows of 3, >=44px tap targets, 0px overflow at 390px) */}
         <nav
           aria-label="Studio navigation"
-          className="md:hidden border-t border-zinc-100 px-2.5 py-1.5 grid grid-cols-4 gap-1"
+          className="md:hidden border-t border-zinc-100 px-2 py-1.5 grid grid-cols-3 gap-1"
         >
           {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
             const target = href(path);

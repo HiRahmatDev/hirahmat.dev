@@ -113,14 +113,18 @@ Do:
 - Do keep `.cta-button` on `@apply transition` so background color and hover lift animate smoothly together.
 - Do keep the article gallery calm: quiet `.gallery-trigger` buttons only and FLIP morph on `transform` + `opacity`.
 - (+3 more)
-Components (9): Studio Workspace (`studio.hirahmat.dev`), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Compact Contact Banner, Article Image Gallery
+Components (10): Studio Workspace (`studio.hirahmat.dev`), Secret Notes (`ngopi.hirahmat.dev` & Easter-Egg Gate), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Compact Contact Banner, Article Image Gallery
 Map: app/styles/utilities.css
 Map: app/styles/resume-print.css
 Map: app/globals.css
 Map: app/studio/studio.css
+Map: app/ngopi/ngopi.css
+Map: app/(main)/components/sections/HeroSection/ngopi-gate.css
 Map: app/components/article-gallery/GalleryLightbox.tsx
 Map: app/lib/article-gallery.ts
 Map: app/studio/components/ArticleEditor.tsx
+Map: app/studio/components/NoteEditor.tsx
+Map: app/studio/brain/page.tsx
 Map: app/(main)/components/cta/cta-popover.css
 Map: content/resume.json
 Map: app/studio/analytics/page.tsx

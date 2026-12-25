@@ -198,6 +198,18 @@ function blockToTiptap(block: BlockNode): TiptapNode {
           maxWidth: block.maxWidth ?? null,
         },
       };
+    case "youtube": {
+      const startAttr = block.start > 0 ? ` start="${block.start}"` : "";
+      return {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: `<YouTube id="${block.videoId}"${startAttr} />`,
+          },
+        ],
+      };
+    }
     case "callout": {
       const paragraphs =
         block.paragraphs.length > 0
