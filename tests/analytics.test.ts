@@ -12,11 +12,13 @@ import {
   D1_READ_TIMEOUT_MS,
   D1_WRITE_TIMEOUT_MS,
   DailySaltManager,
+  extractCampaignSource,
   extractClientIp,
   getAnalyticsRepository,
   HashedClientRateLimiter,
   LocalJsonlAnalyticsRepository,
   MAX_COLLECT_BYTES,
+  normalizeCampaignSource,
   normalizeReferrer,
   normalizeTrackedPath,
   OTHER_ANALYTICS_PATH,
@@ -489,6 +491,67 @@ describe("First-party analytics: POST /api/collect security & privacy", () => {
     assert.equal(normalizeReferrer("https://github.com/HiRahmatDev", hosts), "GitHub");
     assert.equal(normalizeReferrer("javascript:alert(1)", hosts), "Direct");
     assert.equal(normalizeReferrer("", hosts), "Direct");
+  });
+
+  it("extracts and normalizes utm_source and ref campaign sources and persists them when referrer is empty", async () => {
+    assert.equal(extractCampaignSource("?ref=ig"), "ig");
+    assert.equal(extractCampaignSource("?utm_source=linkedin&ref=ig"), "linkedin");
+    assert.equal(extractCampaignSource("?foo=bar"), undefined);
+
+    assert.equal(normalizeCampaignSource("ig"), "Instagram");
+    assert.equal(normalizeCampaignSource("Instagram"), "Instagram");
+    assert.equal(normalizeCampaignSource("linkedin"), "LinkedIn");
+    assert.equal(normalizeCampaignSource("wa"), "WhatsApp");
+    assert.equal(normalizeCampaignSource("tg"), "Telegram");
+    assert.equal(normalizeCampaignSource("dc"), "Discord");
+    assert.equal(normalizeCampaignSource("cv"), "Resume / CV");
+    assert.equal(normalizeCampaignSource("qr-card_2026"), "qr-card_2026");
+    assert.equal(normalizeCampaignSource("https://evil.com/x"), null);
+    assert.equal(normalizeCampaignSource("bad source!"), null);
+
+    const dir = createTempAnalyticsDir("campaign-source");
+    try {
+      const repo = new LocalJsonlAnalyticsRepository(dir);
+      const limiter = new HashedClientRateLimiter();
+      const fixedNow = () => new Date("2026-12-25T09:30:00.000Z");
+
+      // Empty document.referrer + explicit ?ref=ig -> attributed to Instagram
+      const igRes = await handleCollectRequest(
+        makeCollectRequest({ type: "pageview", path: "/", source: "ig" }),
+        { repository: repo, env: prodEnv, rateLimiter: limiter, now: fixedNow },
+      );
+      assert.equal(igRes.status, 204);
+
+      // Invalid source falls back cleanly to document.referrer
+      const fallbackRes = await handleCollectRequest(
+        makeCollectRequest({
+          type: "pageview",
+          path: "/",
+          source: "not valid!!",
+          referrer: "https://www.linkedin.com/feed/",
+        }),
+        { repository: repo, env: prodEnv, rateLimiter: limiter, now: fixedNow },
+      );
+      assert.equal(fallbackRes.status, 204);
+
+      // Oversized source rejected with 400
+      const oversizedRes = await handleCollectRequest(
+        makeCollectRequest({
+          type: "pageview",
+          path: "/",
+          source: "a".repeat(80),
+        }),
+        { repository: repo, env: prodEnv, rateLimiter: limiter, now: fixedNow },
+      );
+      assert.equal(oversizedRes.status, 400);
+
+      const summary = await repo.getSummary(7, { now: fixedNow() });
+      const sources = new Map(summary.referrers.map((r) => [r.source, r.visits]));
+      assert.equal(sources.get("Instagram"), 1);
+      assert.equal(sources.get("LinkedIn"), 1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

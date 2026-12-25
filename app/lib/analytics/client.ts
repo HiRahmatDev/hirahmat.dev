@@ -7,6 +7,7 @@ import type {
   AnalyticsEventName,
   CollectPayload,
 } from "./types";
+import { extractCampaignSource } from "./validation";
 
 const COLLECT_ENDPOINT = "/api/collect";
 
@@ -89,10 +90,13 @@ export function trackPageview(pathname?: string): void {
   const path = pathname ?? window.location.pathname;
   if (!path || path === "/studio" || path.startsWith("/studio/")) return;
 
+  const source = extractCampaignSource(window.location.search);
+
   dispatchCollect({
     type: "pageview",
     path,
     ...(document.referrer ? { referrer: document.referrer } : {}),
+    ...(source ? { source } : {}),
   });
 }
 
@@ -105,11 +109,14 @@ export function trackEvent(
   const path = pathname ?? window.location.pathname;
   if (!path || path === "/studio" || path.startsWith("/studio/")) return;
 
+  const source = extractCampaignSource(window.location.search);
+
   dispatchCollect({
     type: "event",
     name,
     path,
     ...(document.referrer ? { referrer: document.referrer } : {}),
+    ...(source ? { source } : {}),
     ...(meta ? { meta } : {}),
   });
 }
