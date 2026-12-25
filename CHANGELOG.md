@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-26
+
+### Added
+
+- 4-beat `1600×900` 30fps H.264 `+faststart` motion graphics explainer MP4 (`migrasi-notion-ke-cms-brain-mcp-flow.mp4`) and matching `1600×900` 4-stage static poster WebP for the HiRahmat Brain 1-door MCP workflow diagram, while reverting the 2-column workflow comparison visual to static WebP and removing the unused comparison MP4
+
+### Fixed
+
+- Studio Visual Editor media node scroll-snap and inconsistent controls toggle in `LocalImageView` and `LocalVideoView`: unified visibility on `controlsOpen`, prevented ProseMirror focus/scroll jumps via `onMouseDown` `preventDefault` and non-drag `stopEvent` in `extensions.ts`, added outside-click and `Escape` dismissal (preserving open dialogs), and kept `Alt` input caret position intact during edits
+
 ## [0.30.0] - 2026-12-26
 
 ### Added
