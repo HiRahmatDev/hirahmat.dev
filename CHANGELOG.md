@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-25
+
 ### Added
 
 - Secret personal notes space at `ngopi.hirahmat.dev` (`#NulisAjaDulu`) migrating all 8 posts from `rahmat-hidayatullah` into local MDX (`content/notes/*.mdx`, zero Notion dependency) with cookie-gated WebP media (`content/notes-media/` via `/ngopi/media/[filename]`), safe `<YouTube />` embed support, `noindex, nofollow`, `robots.txt: Disallow: /`, and zero public analytics
