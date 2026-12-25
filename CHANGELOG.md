@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- First-party analytics support for `?utm_source=` and `?ref=` query parameters with alias normalization (`ig`/`instagram`, `li`/`linkedin`, `wa`/`whatsapp`, `tg`/`telegram`, `x`/`twitter`, `gh`/`github`, `yt`/`youtube`, `threads`, `tiktok`, `fb`, `dc`/`discord`, `cv`/`resume`, `email`, etc.) plus clean custom slugs so visits from in-app browsers that strip `document.referrer` still attribute accurately in Studio Analytics
+
 ## [0.28.0] - 2026-12-25
 
 ### Added
