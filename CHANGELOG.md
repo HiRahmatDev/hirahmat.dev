@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-25
+
 ### Added
 
 - Auto-Gallery Image Previewer on `/articles/[slug]` and `/id/articles/[slug]`: automatically collects the article cover and all inline `<LocalImage>` items in reading order without changing any MDX files
