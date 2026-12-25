@@ -1223,4 +1223,45 @@ describe("Wildcard unknown subdomain (*.hirahmat.dev) anti-fingerprinting", () =
       "https://ngopi.hirahmat.dev/",
     );
   });
+
+  it("points global 404 Back to Home to absolute BASE_URL while keeping (main)/(id) relative", () => {
+    const rootDir = process.cwd();
+    const globalNotFoundSrc = fs.readFileSync(
+      path.join(rootDir, "app/global-not-found.tsx"),
+      "utf8",
+    );
+    const notFoundViewSrc = fs.readFileSync(
+      path.join(rootDir, "app/components/NotFoundView.tsx"),
+      "utf8",
+    );
+    const mainNotFoundSrc = fs.readFileSync(
+      path.join(rootDir, "app/(main)/not-found.tsx"),
+      "utf8",
+    );
+    const idNotFoundSrc = fs.readFileSync(
+      path.join(rootDir, "app/(id)/id/not-found.tsx"),
+      "utf8",
+    );
+
+    assert.match(
+      globalNotFoundSrc,
+      /<NotFoundView\s+locale="en"\s+homeHref=\{BASE_URL\}\s*\/>/,
+      "app/global-not-found.tsx must pass homeHref={BASE_URL} so wildcard/locked-ngopi 404s return to https://hirahmat.dev",
+    );
+    assert.match(
+      notFoundViewSrc,
+      /<a\s+href=\{href\}\s+className=\{ctaClassName\}>/,
+      "NotFoundView must render an anchor tag for external absolute homeHref",
+    );
+    assert.doesNotMatch(
+      mainNotFoundSrc,
+      /homeHref/,
+      "app/(main)/not-found.tsx should keep relative home link for apex and preview hosts",
+    );
+    assert.doesNotMatch(
+      idNotFoundSrc,
+      /homeHref/,
+      "app/(id)/id/not-found.tsx should keep relative /id home link",
+    );
+  });
 });
