@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T19:20:00+07:00",
+  "generatedAt": "2026-12-25T12:42:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -146,6 +146,14 @@
       "description": "Calm emerald footer callout paired with an inverted white CTA trigger for SmartContactPopover.",
       "html": "<div class=\"ds-contact-banner\"><div class=\"ds-contact-lead\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg><div><h4>Have a project or idea in mind?</h4><p>Open for frontend engineering and AI workflow collaborations.</p></div></div><button class=\"ds-contact-btn\" type=\"button\">Discuss a Project</button></div>",
       "css": ".ds-contact-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 28px; border-radius: 20px; background: var(--accent, #028141); color: #ffffff; font-family: Inter, system-ui, sans-serif; } .ds-contact-lead { display: flex; align-items: flex-start; gap: 12px; max-width: 420px; } .ds-contact-banner h4 { margin: 0 0 4px; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.35px; } .ds-contact-banner p { margin: 0; font-size: 15px; line-height: 22px; color: rgba(255, 255, 255, 0.9); } .ds-contact-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border: none; border-radius: 22px; background: #ffffff; color: var(--accent, #028141); font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; flex-shrink: 0; translate: 0 0; transition: background-color 150ms ease, translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-contact-btn:hover { background: rgba(255, 255, 255, 0.95); translate: 0 -2px; } .ds-contact-btn:active { translate: 0 1px; } .ds-contact-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Article Image Gallery",
+      "kind": "overlay",
+      "refersTo": "article-gallery",
+      "description": "Auto-collected cover + inline article images opened in an @base-ui Dialog lightbox with FLIP morph, filmstrip, caption, zoom and touch gestures.",
+      "html": "<div class=\"ds-gallery\"><div class=\"ds-gallery-top\"><span class=\"ds-mono\">3 / 12</span><span class=\"ds-gallery-zoom\">− 1× +</span></div><div class=\"ds-gallery-stage\"></div><p class=\"ds-gallery-caption\">Screenshot of the Select Components step in Git Setup.</p><div class=\"ds-gallery-rail\"><i></i><i class=\"on\"></i><i></i></div></div>",
+      "css": ".ds-gallery { position: relative; width: 320px; height: 220px; border-radius: 12px; background: rgba(0,0,0,.85); color: #fff; font-family: Inter, system-ui, sans-serif; overflow: hidden; } .ds-gallery-top { display: flex; justify-content: space-between; padding: 8px 10px; font-size: 12px; } .ds-mono { font-family: 'Overpass Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-gallery-stage { margin: 4px 24px; height: 100px; border-radius: 12px; background: #fff; } .ds-gallery-caption { margin: 8px 16px 6px; font-size: 11px; text-align: center; color: rgba(255,255,255,.85); } .ds-gallery-rail { display: flex; justify-content: center; gap: 6px; } .ds-gallery-rail i { width: 28px; height: 20px; border-radius: 6px; background: #ddd; opacity: .55; } .ds-gallery-rail i.on { opacity: 1; box-shadow: 0 0 0 2px #028141; }"
     }
   ],
   "narrative": {

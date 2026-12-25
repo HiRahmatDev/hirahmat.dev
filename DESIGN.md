@@ -111,12 +111,15 @@ Don't:
 Do:
 - Do preserve `animate-hover`, `group-animate-hover`, and `group-back-hover` using Tailwind's `translate` utilities (`translate-y-0 hover:-translate-y-0.5 active:translate-y-px transition-transform ease-silky`).
 - Do keep `.cta-button` on `@apply transition` so background color and hover lift animate smoothly together.
+- Do keep the article gallery calm: quiet `.gallery-trigger` buttons only and FLIP morph on `transform` + `opacity`.
 - (+3 more)
-Components (8): Studio Workspace (`studio.hirahmat.dev`), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Compact Contact Banner
+Components (9): Studio Workspace (`studio.hirahmat.dev`), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Compact Contact Banner, Article Image Gallery
 Map: app/styles/utilities.css
 Map: app/styles/resume-print.css
 Map: app/globals.css
 Map: app/studio/studio.css
+Map: app/components/article-gallery/GalleryLightbox.tsx
+Map: app/lib/article-gallery.ts
 Map: app/studio/components/ArticleEditor.tsx
 Map: app/(main)/components/cta/cta-popover.css
 Map: content/resume.json

@@ -3,6 +3,7 @@ import clsx from "clsx";
 import Image from "next/image";
 
 import { CopyButton } from "@/app/(main)/components/CopyButton";
+import { GalleryTrigger } from "@/app/components/article-gallery/ArticleGallery";
 import {
   type BlockNode,
   type InlineNode,
@@ -133,6 +134,7 @@ function renderBlock(
   index: number,
   previewMode: boolean,
   resolveImageSrc?: (src: string) => string,
+  galleryIndex?: number,
 ): ReactNode {
   const key = `blk-${index}`;
 
@@ -183,22 +185,25 @@ function renderBlock(
 
     case "local_image": {
       const style = block.maxWidth ? { maxWidth: block.maxWidth } : undefined;
-      if (previewMode || block.src.endsWith(".gif") || !block.src.startsWith("/")) {
-        return (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={key}
-            width={680}
-            height={382}
-            src={resolveImageSrc ? resolveImageSrc(block.src) : block.src}
-            alt={block.alt}
-            loading="lazy"
-            className="mb-7 rounded-xl overflow-hidden mx-auto w-full border border-gray-200"
-            style={style}
-          />
-        );
-      }
-      return (
+      const imageClass = clsx(
+        "rounded-xl overflow-hidden mx-auto w-full border border-gray-200",
+        galleryIndex === undefined && "mb-7",
+      );
+      const useRawImg =
+        previewMode || block.src.endsWith(".gif") || !block.src.startsWith("/");
+      const image = useRawImg ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={key}
+          width={680}
+          height={382}
+          src={resolveImageSrc ? resolveImageSrc(block.src) : block.src}
+          alt={block.alt}
+          loading="lazy"
+          className={imageClass}
+          style={style}
+        />
+      ) : (
         <Image
           key={key}
           width={680}
@@ -209,9 +214,15 @@ function renderBlock(
           loading="lazy"
           quality={85}
           sizes={resolveArticleImageSizes(block.maxWidth)}
-          className="mb-7 rounded-xl overflow-hidden mx-auto w-full border border-gray-200"
+          className={imageClass}
           style={style}
         />
+      );
+      if (galleryIndex === undefined) return image;
+      return (
+        <GalleryTrigger key={key} index={galleryIndex} className="mb-7">
+          {image}
+        </GalleryTrigger>
       );
     }
 
@@ -293,17 +304,35 @@ export function ArticleRenderer({
   markdown,
   previewMode = false,
   resolveImageSrc,
+  galleryStartIndex,
 }: {
   markdown: string;
   previewMode?: boolean;
   /** Preview-only hook to rewrite image URLs (e.g. Studio raw media route). */
   resolveImageSrc?: (src: string) => string;
+  /**
+   * Gallery index of the first inline image. When set (and not in preview
+   * mode), every inline image becomes a trigger for the article gallery.
+   */
+  galleryStartIndex?: number;
 }) {
   const blocks = parseMarkdownBlocks(markdown);
+  const galleryEnabled = !previewMode && galleryStartIndex !== undefined;
+  let nextGalleryIndex = galleryStartIndex ?? 0;
 
   return (
     <div className="[&>h2,&>h3]:scroll-mt-20">
-      {blocks.map((block, index) => renderBlock(block, index, previewMode, resolveImageSrc))}
+      {blocks.map((block, index) =>
+        renderBlock(
+          block,
+          index,
+          previewMode,
+          resolveImageSrc,
+          galleryEnabled && block.type === "local_image"
+            ? nextGalleryIndex++
+            : undefined,
+        ),
+      )}
     </div>
   );
 }
