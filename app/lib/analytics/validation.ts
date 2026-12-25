@@ -12,12 +12,20 @@ import type { HeaderReader } from "./privacy";
 export const MAX_COLLECT_BYTES = 4096; // 4 KB strict payload cap
 const MAX_PATH_LENGTH = 300;
 const MAX_REFERRER_LENGTH = 512;
+const MAX_SOURCE_LENGTH = 64;
 const MAX_META_STRING_LENGTH = 120;
 
 const PRODUCTION_COLLECT_HOSTS = ["hirahmat.dev", "www.hirahmat.dev"];
 const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const ALLOWED_EVENT_NAME_SET = new Set<string>(ANALYTICS_EVENT_NAMES);
-const ALLOWED_PAYLOAD_KEYS = new Set(["type", "path", "name", "referrer", "meta"]);
+const ALLOWED_PAYLOAD_KEYS = new Set([
+  "type",
+  "path",
+  "name",
+  "referrer",
+  "source",
+  "meta",
+]);
 const ALLOWED_META_KEYS = new Set([
   "target",
   "location",
@@ -249,6 +257,80 @@ const REFERRER_ALIASES: Record<string, string> = {
   "youtu.be": "YouTube",
 };
 
+const CAMPAIGN_SOURCE_ALIASES: Record<string, string> = {
+  ig: "Instagram",
+  instagram: "Instagram",
+  li: "LinkedIn",
+  linkedin: "LinkedIn",
+  lnkd: "LinkedIn",
+  wa: "WhatsApp",
+  whatsapp: "WhatsApp",
+  tg: "Telegram",
+  telegram: "Telegram",
+  x: "X / Twitter",
+  twitter: "X / Twitter",
+  gh: "GitHub",
+  github: "GitHub",
+  yt: "YouTube",
+  youtube: "YouTube",
+  google: "Google",
+  threads: "Threads",
+  tiktok: "TikTok",
+  fb: "Facebook",
+  facebook: "Facebook",
+  dc: "Discord",
+  discord: "Discord",
+  medium: "Medium",
+  cv: "Resume / CV",
+  resume: "Resume / CV",
+  email: "Email",
+  mail: "Email",
+  newsletter: "Email",
+  reddit: "Reddit",
+  hn: "Hacker News",
+  hackernews: "Hacker News",
+  "hacker-news": "Hacker News",
+  chatgpt: "ChatGPT",
+  perplexity: "Perplexity",
+};
+
+const SAFE_CAMPAIGN_SOURCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+
+/**
+ * Normalizes an explicit campaign query parameter (`utm_source` or `ref`)
+ * into a clean source label matching `REFERRER_ALIASES` where applicable.
+ * Returns null if empty or invalid.
+ */
+export function normalizeCampaignSource(rawSource: unknown): string | null {
+  if (typeof rawSource !== "string") return null;
+  const trimmed = rawSource.trim().toLowerCase();
+  if (!trimmed || trimmed.length > MAX_SOURCE_LENGTH) return null;
+  if (CONTROL_CHAR_PATTERN.test(trimmed)) return null;
+
+  if (CAMPAIGN_SOURCE_ALIASES[trimmed]) {
+    return CAMPAIGN_SOURCE_ALIASES[trimmed];
+  }
+
+  if (!SAFE_CAMPAIGN_SOURCE_PATTERN.test(trimmed)) {
+    return null;
+  }
+
+  return trimmed;
+}
+
+/**
+ * Extracts explicit campaign source (`utm_source` preferred, then `ref`)
+ * from a URL search string.
+ */
+export function extractCampaignSource(search: string): string | undefined {
+  if (!search) return undefined;
+  const params = new URLSearchParams(search);
+  const raw = params.get("utm_source") ?? params.get("ref");
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  return trimmed ? trimmed.slice(0, MAX_SOURCE_LENGTH) : undefined;
+}
+
 /**
  * Collapses a raw referrer URL to a clean source label or domain.
  * Self-referrers, empty referrers, and non-HTTP URLs normalize to "Direct".
@@ -434,12 +516,22 @@ export function validateCollectPayload(
     return { ok: false, error: "Invalid referrer" };
   }
 
+  if (
+    record.source !== undefined &&
+    (typeof record.source !== "string" ||
+      record.source.length > MAX_SOURCE_LENGTH)
+  ) {
+    return { ok: false, error: "Invalid source" };
+  }
+
   const metaCheck = validateMeta(record.meta);
   if (!metaCheck.ok) {
     return { ok: false, error: metaCheck.error };
   }
 
-  const referrer = normalizeReferrer(record.referrer, selfHosts);
+  const campaignSource = normalizeCampaignSource(record.source);
+  const referrer =
+    campaignSource ?? normalizeReferrer(record.referrer, selfHosts);
 
   return {
     ok: true,

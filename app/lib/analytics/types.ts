@@ -36,6 +36,7 @@ export interface CollectPayload {
   path: string;
   name?: AnalyticsEventName;
   referrer?: string;
+  source?: string;
   meta?: AnalyticsEventMeta;
 }
 
