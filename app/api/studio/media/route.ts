@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
           name: e.name,
           url: `/ngopi/media/${e.name}`,
           folder: "notes-media" as const,
+          sha: e.sha,
         }));
       return studioJson({ items });
     }
@@ -49,6 +50,7 @@ export async function GET(request: NextRequest) {
           name: e.name,
           url: `/content/${e.name}`,
           folder: "content" as const,
+          sha: e.sha,
         })),
       ...legacyImages
         .filter((e) => e.type === "file" && ALLOWED_EXTENSIONS.test(e.name))
@@ -56,6 +58,7 @@ export async function GET(request: NextRequest) {
           name: e.name,
           url: `/images/${e.name}`,
           folder: "images" as const,
+          sha: e.sha,
         })),
     ];
 

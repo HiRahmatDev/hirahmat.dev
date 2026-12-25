@@ -4,6 +4,8 @@ import {
   type ListBlockNode,
   isSafeHref,
   isSafeImageSrc,
+  isSafeVideoSrc,
+  parseLocalVideoLine,
   parseMarkdownBlocks,
 } from "@/app/lib/content/markdown";
 
@@ -194,6 +196,16 @@ function blockToTiptap(block: BlockNode): TiptapNode {
         type: "localImage",
         attrs: {
           src: block.src,
+          alt: block.alt,
+          maxWidth: block.maxWidth ?? null,
+        },
+      };
+    case "local_video":
+      return {
+        type: "localVideo",
+        attrs: {
+          src: block.src,
+          poster: block.poster ?? null,
           alt: block.alt,
           maxWidth: block.maxWidth ?? null,
         },
@@ -639,6 +651,27 @@ function serializeBlock(node: TiptapNode): string {
       return `<LocalImage ${attrs.join(" ")} />`;
     }
 
+    case "localVideo": {
+      const src =
+        typeof node.attrs?.src === "string" ? node.attrs.src.trim() : "";
+      if (!isSafeVideoSrc(src)) return "";
+      const rawPoster =
+        typeof node.attrs?.poster === "string" ? node.attrs.poster.trim() : "";
+      const poster =
+        rawPoster && isSafeImageSrc(rawPoster) ? rawPoster : undefined;
+      const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
+      const maxWidth = sanitizeMaxWidth(node.attrs?.maxWidth);
+      const attrs = [`src="${escapeJsxAttr(src)}"`];
+      if (poster) {
+        attrs.push(`poster="${escapeJsxAttr(poster)}"`);
+      }
+      attrs.push(`alt="${escapeJsxAttr(alt)}"`);
+      if (maxWidth) {
+        attrs.push(`maxWidth="${escapeJsxAttr(maxWidth)}"`);
+      }
+      return `<LocalVideo ${attrs.join(" ")} />`;
+    }
+
     case "callout": {
       const icon =
         typeof node.attrs?.icon === "string" ? node.attrs.icon.trim() : "";
@@ -783,6 +816,13 @@ function hasUnsupportedOrDroppedSyntax(markdown: string): boolean {
     if (localImg) {
       const src = localImg[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&");
       if (!isSafeImageSrc(src)) return true;
+      continue;
+    }
+
+    // Valid or dropped <LocalVideo>
+    if (trimmed.startsWith("<LocalVideo")) {
+      const localVideo = parseLocalVideoLine(trimmed);
+      if (!localVideo.matched || !localVideo.block) return true;
       continue;
     }
 

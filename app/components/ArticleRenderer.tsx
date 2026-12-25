@@ -3,6 +3,7 @@ import clsx from "clsx";
 import Image from "next/image";
 
 import { CopyButton } from "@/app/(main)/components/CopyButton";
+import { LocalVideoPlayer } from "@/app/components/LocalVideoPlayer";
 import { GalleryTrigger } from "@/app/components/article-gallery/ArticleGallery";
 import {
   type BlockNode,
@@ -281,6 +282,38 @@ function renderBlock(
         );
       }
       return triggered;
+    }
+
+    case "local_video": {
+      const resolvedSrc = resolveImageSrc ? resolveImageSrc(block.src) : block.src;
+      const resolvedPoster = block.poster
+        ? resolveImageSrc
+          ? resolveImageSrc(block.poster)
+          : block.poster
+        : undefined;
+      const player = (
+        <LocalVideoPlayer
+          key={key}
+          src={resolvedSrc}
+          poster={resolvedPoster}
+          alt={block.alt}
+          maxWidth={block.maxWidth}
+          variant={variant}
+        />
+      );
+      if (variant === "ngopi") {
+        return (
+          <figure key={key} className="mb-8 sm:mb-9">
+            {player}
+            {block.alt ? (
+              <figcaption className="mt-4 text-xs text-center text-(--ngopi-ink)/65 font-medium">
+                {block.alt}
+              </figcaption>
+            ) : null}
+          </figure>
+        );
+      }
+      return player;
     }
 
     case "youtube": {

@@ -148,8 +148,32 @@ html:has(.studio-root) {
   }
 }
 
+/* Composite-only indeterminate progress bar for Phase 2 GitHub commit feedback */
+@keyframes studio-progress-slide {
+  0% {
+    transform: translateX(-100%) scaleX(0.45);
+  }
+  50% {
+    transform: translateX(45%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(180%) scaleX(0.45);
+  }
+}
+
+.studio-progress-indeterminate {
+  transform-origin: left center;
+  animation: studio-progress-slide 1.35s var(--studio-ease-out) infinite;
+  will-change: transform;
+}
+
 /* Reduced motion: drop non-gesture movement, keep 1:1 finger tracking during swipe */
 @media (prefers-reduced-motion: reduce) {
+  .studio-progress-indeterminate {
+    animation: none;
+    transform: scaleX(1);
+  }
+
   .studio-pressable:active:not(:disabled):not([aria-disabled="true"]) {
     transform: none;
   }

@@ -18,6 +18,7 @@ import { isSafeHref } from "@/app/lib/content/markdown";
 import { CalloutView } from "./CalloutView";
 import { CodeBlockView } from "./CodeBlockView";
 import { LocalImageView } from "./LocalImageView";
+import { LocalVideoView } from "./LocalVideoView";
 
 const CODE_INPUT_REGEX = /(?:^|\s)(`(?!\s+`)((?:[^`]+))`(?!\s+`))$/;
 const CODE_PASTE_REGEX = /(?:^|\s)(`(?!\s+`)((?:[^`]+))`(?!\s+`))/g;
@@ -117,6 +118,38 @@ export const LocalImageNode = Node.create({
 
   addNodeView() {
     return ReactNodeViewRenderer(LocalImageView);
+  },
+});
+
+export const LocalVideoNode = Node.create({
+  name: "localVideo",
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      src: { default: "" },
+      poster: { default: null },
+      alt: { default: "" },
+      maxWidth: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'figure[data-local-video="true"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "figure",
+      mergeAttributes(HTMLAttributes, { "data-local-video": "true" }),
+    ];
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(LocalVideoView);
   },
 });
 
@@ -237,6 +270,7 @@ export function createArticleExtensions(placeholder: string) {
       },
     }),
     LocalImageNode,
+    LocalVideoNode,
     CalloutNode,
     CodeBlockNode,
     Placeholder.configure({
