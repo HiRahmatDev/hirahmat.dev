@@ -193,6 +193,13 @@ Single-column `780px` ATS sheet (`content/resume.json`) with a print-hidden util
 ### Staggered Reading Header & TOC (`reveal-in`)
 Article entrance sliding `20px → 0` over `600ms` (`cubic-bezier(0.215, 0.61, 0.355, 1)`) in `70ms` `--reveal-order` slots, paired with `group-back-hover` and GSAP `.reveal-on-scroll` (3s CSS failsafe + `<noscript>`).
 
+### Article Image Gallery (`ArticleGalleryProvider` / `GalleryLightbox`)
+Zero-clutter auto-gallery on `/articles/[slug]` and `/id/articles/[slug]`. The cover (index 0) and every inline `<LocalImage>` register in reading order through `collectArticleGalleryImages`; no MDX changes. Triggers are quiet `.gallery-trigger` buttons around the existing image (`cursor: zoom-in`, border darkens on hover, emerald `:focus-visible` outline, bilingual `aria-label`); never permanent badges or zoom icons. Studio `previewMode` renders plain images with no triggers.
+- Lightbox is `@base-ui/react` Dialog on a dark blurred backdrop (`bg-black/85 backdrop-blur-md`, 12px). Chrome: Overpass Mono counter (`3 / 12`), zoom group (`-`, `1×`, `+`), Close; desktop prev/next; filmstrip rail with the active thumb in emerald `ring-2`; caption from `alt` (3-line clamp, fades above 1×).
+- Motion: FLIP shared-element morph on `transform` + `opacity` (open 300ms, close 240ms, `--ease-silky`); close morphs to the active slide's source if it is on screen, otherwise 190ms fade + `scale(0.96)`. Slide change 300ms (180ms from keyboard), CSS transitions so drags retarget. Reduced motion: 150ms fade only, no travel, drags still track 1:1.
+- Gestures: 1:1 horizontal swipe with edge resistance, vertical drag-to-dismiss with backdrop tracking, double-tap/double-click zoom, pinch, Ctrl/meta wheel, bounded pan; `touch-action: none` on the stage. Keys: arrows, Home, End, `+`/`=`, `-`, `0`, Esc.
+- Full-resolution files load in the stage (cached thumbnail underneath); adjacent slides stay mounted so they preload; `.gif` stays animated.
+
 ### Studio Workspace (`studio.hirahmat.dev`)
 Isolated operate-mode CMS (`app/studio/studio.css`, `--studio-ease-out`, `--studio-ease-drawer`) built on `@base-ui/react` + `sonner`, featuring a single-column Tiptap (ProseMirror) live visual WYSIWYG `ArticleEditor` (full `max-w-7xl` Studio chrome, action bar, collapsible `Details` panel, card container, and sticky formatting toolbar + `Visual | MDX` source switch, with only the inline title/description/cover and prose reading column centered at `max-w-[780px]`, plus selection bubble menu, custom interactive `LocalImage`, `Callout`, and `CodeBlock` node views, and compact `EN | ID` `Tabs` strictly isolated from public bundles), 1:1 swipe drawers on mobile, and `Statistik` (`app/studio/analytics/page.tsx`, `TrafficChart`) with emerald/neutral SVG bar-and-line trends.
 
@@ -206,6 +213,7 @@ Isolated operate-mode CMS (`app/studio/studio.css`, `--studio-ease-out`, `--stud
 - **Do** preserve the Hero's three emerald highlights (`<GreenText>Hi</GreenText>`, `<GreenText>Rahmat</GreenText>`, `Frontend <GreenText>Dev</GreenText>eloper`) as the subliminal **`Hi · Rahmat · Dev`** callback to `<HiRahmat.Dev/>`, carrying `AI Orchestrator` in the subtitle.
 
 ### Don't:
+- Don't add permanent zoom badges or icons over article images, and don't animate `width`/`height`/`top`/`left` in the gallery morph (transform + opacity only).
 - **Don't** mix CSS `translate` (`translate-y-0` / `active:translate-y-px`) with `transform: translateY(...)` inside hover utilities, or gate `animate-hover` behind `@media (hover: hover) and (pointer: fine)` (which disables hover on Windows/hybrid pointer devices).
 - **Don't** combine `animate-hover` with `transition-colors` on the same element (it overrides `transition-transform` and kills the silky lift).
 - **Don't** add filter tabs with counters, multi-badge card grids, tech-stack chip walls, or extra navbar pills onto the homepage without explicit approval.

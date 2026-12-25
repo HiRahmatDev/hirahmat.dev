@@ -10,6 +10,11 @@ import {
   ArticleRenderer,
   InlineMarkdown,
 } from "@/app/components/ArticleRenderer";
+import {
+  ArticleGalleryProvider,
+  GalleryTrigger,
+} from "@/app/components/article-gallery/ArticleGallery";
+import { collectArticleGalleryImages } from "@/app/lib/article-gallery";
 import { contentRepo } from "@/app/lib/content";
 import { formatDate } from "@/app/lib/dayjs";
 import { type Locale, localizePath } from "@/app/lib/i18n/config";
@@ -42,6 +47,12 @@ export async function ArticleDetailView({
   const showLanguageNote = Boolean(
     dict.languageNote && locale === "en" && article.contentLocale === "id",
   );
+  const galleryImages = collectArticleGalleryImages({
+    cover: article.cover,
+    coverAlt: article.coverAlt,
+    body: article.body,
+  });
+  const hasCoverInGallery = galleryImages[0]?.kind === "cover";
   const toc = article.toc;
   const isTocEmpty = toc.length === 0;
   // Content starts together with the last header element, like the old GSAP "-=0.6".
@@ -51,7 +62,7 @@ export async function ArticleDetailView({
     revealOrder(Math.min(++tocOrder, TOC_STAGGER_CAP));
 
   return (
-    <>
+    <ArticleGalleryProvider items={galleryImages} labels={dict.gallery}>
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] container-wider px-0 overflow-x-clip">
         <article lang={article.contentLocale}>
           <header className="pt-2 space-y-6 mb-8 md:mb-10">
@@ -146,17 +157,19 @@ export async function ArticleDetailView({
                   "container reveal-in" + (isTocEmpty ? "" : " mx-[unset]")
                 }
               >
-                <Image
-                  src={article.cover}
-                  alt={article.coverAlt}
-                  width={1280}
-                  height={720}
-                  loading="eager"
-                  fetchPriority="high"
-                  quality={85}
-                  sizes="(max-width: 768px) calc(100vw - 48px), 880px"
-                  className="object-cover top-0 right-0 left-0 rounded-2xl border border-gray-200"
-                />
+                <GalleryTrigger index={0}>
+                  <Image
+                    src={article.cover}
+                    alt={article.coverAlt}
+                    width={1280}
+                    height={720}
+                    loading="eager"
+                    fetchPriority="high"
+                    quality={85}
+                    sizes="(max-width: 768px) calc(100vw - 48px), 880px"
+                    className="object-cover top-0 right-0 left-0 rounded-2xl border border-gray-200"
+                  />
+                </GalleryTrigger>
               </div>
             ) : null}
           </header>
@@ -165,7 +178,10 @@ export async function ArticleDetailView({
             className="reveal-in pb-8 sm:pb-12"
           >
             <div className="container-for-reading">
-              <ArticleRenderer markdown={article.body} />
+              <ArticleRenderer
+                markdown={article.body}
+                galleryStartIndex={hasCoverInGallery ? 1 : 0}
+              />
             </div>
           </section>
         </article>
@@ -219,6 +235,6 @@ export async function ArticleDetailView({
         ) : null}
       </div>
       <ContactCTASection />
-    </>
+    </ArticleGalleryProvider>
   );
 }

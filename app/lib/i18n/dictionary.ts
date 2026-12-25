@@ -96,6 +96,22 @@ export interface SiteDictionary {
     copyToClipboard: string;
     openArticlePrefix: string;
     noImage: string;
+    gallery: {
+      openImage: string;
+      openImageSingle: string;
+      dialogLabel: string;
+      counter: string;
+      close: string;
+      previous: string;
+      next: string;
+      zoomIn: string;
+      zoomOut: string;
+      resetZoom: string;
+      zoomLevel: string;
+      thumbnails: string;
+      showImage: string;
+      untitled: string;
+    };
   };
   labs: {
     heading: string;
@@ -188,6 +204,22 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       copyToClipboard: "Copy to clipboard",
       openArticlePrefix: "Open article:",
       noImage: "No image",
+      gallery: {
+        openImage: "View image {index} of {total}: {alt}",
+        openImageSingle: "View image: {alt}",
+        dialogLabel: "Article images",
+        counter: "Image {index} of {total}",
+        close: "Close",
+        previous: "Previous image",
+        next: "Next image",
+        zoomIn: "Zoom in",
+        zoomOut: "Zoom out",
+        resetZoom: "Reset zoom",
+        zoomLevel: "Zoom level",
+        thumbnails: "Image thumbnails",
+        showImage: "Show image {index}",
+        untitled: "Image {index}",
+      },
     },
     labs: {
       heading: "Labs",
@@ -309,6 +341,22 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       copyToClipboard: "Salin ke papan klip",
       openArticlePrefix: "Buka artikel:",
       noImage: "Tidak ada gambar",
+      gallery: {
+        openImage: "Lihat gambar {index} dari {total}: {alt}",
+        openImageSingle: "Lihat gambar: {alt}",
+        dialogLabel: "Gambar artikel",
+        counter: "Gambar {index} dari {total}",
+        close: "Tutup",
+        previous: "Gambar sebelumnya",
+        next: "Gambar berikutnya",
+        zoomIn: "Perbesar",
+        zoomOut: "Perkecil",
+        resetZoom: "Setel ulang zoom",
+        zoomLevel: "Tingkat zoom",
+        thumbnails: "Miniatur gambar",
+        showImage: "Tampilkan gambar {index}",
+        untitled: "Gambar {index}",
+      },
     },
     labs: {
       heading: "Labs",
