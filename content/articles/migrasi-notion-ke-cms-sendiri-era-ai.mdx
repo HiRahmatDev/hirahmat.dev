@@ -1,77 +1,62 @@
 ---
 slug: "migrasi-notion-ke-cms-sendiri-era-ai"
 title: "Migrasi dari Notion ke CMS Sendiri di Era AI"
-desc: "Dulu saya puas pakai Notion untuk CMS Next.js. Di era AI, bangun Studio sendiri berbasis MDX dan GitHub jadi masuk akal—ini alasan dan trade-off-nya."
+desc: "Dulu saya menulis semuanya di Notion. Di era AI, pindah ke CMS sendiri berbasis MDX dan GitHub ternyata jadi masuk akal—ini cerita transisi dan trade-off-nya."
 cover: ""
 coverAlt: ""
 category: "Blog"
 status: "draft"
 publishedOn: "2026-12-25"
-updatedOn: "2026-12-25T10:19:03.944Z"
+updatedOn: "2026-12-25T10:24:38.778Z"
 ---
-Dulu, di tulisan pertama saya soal [di balik layar HiRahmat.Dev](/id/articles/behind-the-scene-hirahmat-dev), saya sempat cukup bangga cerita kalau seluruh blog ini jalan di atas Next.js + Notion sebagai CMS. Semuanya masuk Notion—dari draf artikel sampai papan TODO.
+Di artikel pertama blog ini soal [di balik layar HiRahmat.Dev](/id/articles/behind-the-scene-hirahmat-dev), saya pernah menulis dengan cukup mantap: *semuanya pakai Notion*. Draf artikel, properti publikasi, sampai papan TODO — semua saya taruh di sana, lalu ditarik ke Next.js lewat Official Notion SDK dan `NotionRenderer` buatan sendiri.
 
-Sampai akhirnya saya sadar: cara kerja saya nulis dan ngembangin web pelan-pelan berubah total sejak AI makin sering ikut duduk di sebelah saya.
+Umur kalimat itu ternyata nggak sampai setahun.
 
-Yang tadinya terasa “cukup banget” di Notion, lama-lama mulai sering bikin nyangkut di hal-hal kecil. Akhirnya saya nekat migrasi penuh ke CMS buatan sendiri: **Studio (`studio.hirahmat.dev`)**, berbasis file MDX langsung di repositori GitHub.
+Sekarang seluruh tulisan di `hirahmat.dev` sudah pindah rumah ke CMS buatan sendiri di `studio.hirahmat.dev`, dengan file MDX yang duduk langsung di repositori GitHub. Bukan karena Notion mendadak jadi jelek — di HP saya aplikasinya masih kebuka tiap hari — tapi karena cara saya nulis dan ngoding di era AI pelan-pelan berubah, sementara alur lama di Notion mulai kerasa kayak jalan memutar.
 
-Kalau beberapa tahun lalu ide bikin CMS sendiri buat blog pribadi jelas terdengar kayak *over-engineering* (baca: cari kerjaan sendiri 😅), di era AI hitung-hitungannya ternyata bergeser cukup jauh.
+## Awalnya kerasa cukup, sampai rutinitasnya berubah
 
-## Kenapa dulu betah di Notion, lalu pelan-pelan mulai gerah
+Waktu awal ngeblog, Notion itu penyelamat. Editornya nyaman, bikin *database* tinggal klik, dan saya nggak perlu buang waktu bikin halaman admin dari nol. Memang agak ribet saat menerjemahkan struktur *block* Notion API ke komponen React, tapi waktu itu saya masih menikmatinya sebagai bahan belajar.
 
-Waktu awal bangun `hirahmat.dev`, Notion itu pilihan paling masuk akal. Tinggal bikin *database*, tulis artikel di editor yang enak, lalu tarik kontennya lewat Official Notion SDK. Saya bahkan sempat bikin `NotionRenderer` sendiri supaya punya kontrol penuh atas tampilan *block*-nya.
+Gesekannya baru benar-benar kerasa belakangan, saat AI mulai rutin ikut nemenin proses nulis dan ngembangin situs ini.
 
-Tapi begitu blog mulai rutin diisi—apalagi pas masuk kebutuhan bilingual (`ID` dan `EN`), komponen kustom, dan alur kerja bareng AI—gesekannya mulai kerasa satu per satu:
+Bayangkan alur satu artikel dulu: saya *brainstorming* dan *review* draf bareng AI, lalu salin-tempel teksnya ke Notion, rapikan ulang *heading*, *code block*, dan gambar satu per satu, lalu cek apakah `NotionRenderer` saya sudah mendukung tipe *block* yang baru dipakai. Begitu saya mulai butuh dukungan dua bahasa (`ID` dan `EN`) plus komponen MDX kustom seperti `<LocalImage>` atau potongan demo interaktif, keterbatasan *block* Notion jadi makin sering nongol.
 
-- **Terikat peta *block* Notion API.** Setiap kali pengen nambah variasi tampilan (misalnya komponen interaktif ringan, *callout* tertentu, atau perlakuan gambar khusus), saya harus ngurus penerjemahan struktur *block* Notion dulu. Nggak semua *block* rapi saat dirender ulang.
-- **Konten terpisah dari repositori.** Artikel tinggal di *database* Notion, sedangkan kode, komponen, dan aset gambar tinggal di GitHub. Mau *diff* perubahan tulisan, *rollback* revisi, atau sekadar ngedit bareng *coding agent* rasanya selalu lewat perantara.
-- **Batas kerja bareng AI.** AI jago banget baca-tulis Markdown/MDX langsung di repo, tapi kalau kontennya terkunci di *block* Notion, setiap revisi besar jadi lebih ribet dan rawan format berantakan.
+Di saat yang sama, ada hal lucu yang terjadi di sisi *engineering*: dulu bikin CMS sendiri untuk blog pribadi jelas terasa kayak *over-engineering* (baca: cari kerjaan sendiri 😅). Tapi dengan *coding agent* di sebelah kita sekarang, membangun editor internal yang persis sesuai kebutuhan sendiri ternyata nggak lagi memakan waktu berbulan-bulan.
 
-Lucunya, saya nggak benci Notion. Buat catatan cepat dan manajemen tugas pribadi, Notion tetap enak. Cuma buat rumah utama tulisan teknis yang makin sering digarap bareng AI, ada satu pertanyaan yang mulai nongol: *kalau sekarang bikin UI internal sendiri jauh lebih cepat dibantu AI, kenapa nggak sekalian bikin studio yang pas banget sama cara kerja saya?*
+{/* VISUAL 1: Perbandingan alur nulis 1 artikel — "Dulu (AI -> copy-paste ke Notion -> Notion API -> NotionRenderer)" vs "Sekarang (AI / Studio -> MDX di GitHub -> Live di hirahmat.dev)" */}
 
-{/* VISUAL 1: Diagram alur perbandingan "Sebelum (Notion API + NotionRenderer)" vs "Sesudah (Studio MDX di GitHub + MCP Brain)" bergaya terang The Crisp Craftsman's Desk */}
+## Dari iseng bikin editor, jadi satu sumber kebenaran di GitHub
 
-## Bentuk CMS sendiri yang akhirnya saya bangun
+Saya nggak pernah berniat bikin CMS serbaguna yang bisa dipakai semua orang. Saya cuma pengen satu hal: konten dan kode hidup di rumah yang sama.
 
-Saya sengaja nggak bikin CMS generik yang bisa dipakai semua orang. Tujuannya simpel: bikin ruang kerja yang persis mengikuti kebiasaan saya nulis di `hirahmat.dev`.
+Jadi di `studio.hirahmat.dev`, tidak ada *database* konten terpisah yang harus disinkronkan atau dibayar bulanan. Setiap artikel adalah file `.mdx` (Indonesia) dan `.en.mdx` (Inggris) di dalam folder `content/articles/` pada repositori `hirahmat.dev`.
 
-Hasilnya adalah `studio.hirahmat.dev`, yang arsitekturnya saya jaga tetap ringan:
+Di atas file-file itu, saya bangun editor bilingual `ID` dan `EN` dalam satu layar menggunakan `@base-ui/react` dan Tailwind v4. Ada pratinjau visual lengkap dengan gambar `/images/*` yang diambil langsung dari *branch* `main` (jadi saya bisa cek tampilan artikel plus gambarnya sebelum benar-benar tayang), dan seluruh kode Studio terisolasi penuh sehingga dampaknya ke *bundle* halaman publik `hirahmat.dev` tetap `0 byte`.
 
-- **Satu sumber kebenaran di GitHub (`content/articles/`).** Setiap artikel adalah file `.mdx` (versi Indonesia) dan `.en.mdx` (versi Inggris) langsung di repositori `hirahmat.dev`. Tidak ada *database* terpisah yang harus disinkronkan atau dibayar bulanan.
-- **Editor bilingual `ID` & `EN` dalam satu layar.** Saya bisa pindah tab bahasa, cek pratinjau visual lengkap dengan gambar `/images/*` langsung dari *branch* `main` (bahkan sebelum artikel di-deploy), dan kelola kategori `Blog` atau `Jurnal Proyek` tanpa buka kode tiap mau benerin typo.
-- **UI ringan di atas `@base-ui/react` + Tailwind v4.** Halaman Studio terisolasi penuh dari halaman publik `hirahmat.dev`—jadi tambahan kode editor sebesar apa pun di Studio, dampaknya ke *bundle* pengunjung publik tetap `0 byte`.
+{/* VISUAL 2: Cuplikan tampilan/anatomi editor bilingual studio.hirahmat.dev (tab ID & EN, pratinjau visual + media picker, simpan langsung sebagai commit MDX) */}
 
-{/* VISUAL 2: Cuplikan/ilustrasi arsitektur editor Studio (tab ID/EN, preview visual + media picker, dan commit langsung ke GitHub content/articles/) */}
+## Efek samping yang paling kerasa: konten jadi ramah AI *agent*
 
-## Bagian yang paling kerasa di era AI: konten yang *agent-ready*
+Begitu artikel berubah jadi file MDX di GitHub, alur kerja bareng AI langsung naik kelas dengan sendirinya.
 
-Nah, ini alasan terbesar kenapa migrasi ini terasa jauh lebih masuk akal sekarang dibanding tiga tahun lalu.
+Saya memasang jembatan MCP pribadi (**HiRahmat Brain**) tepat di atas repositori itu. Hasilnya jauh beda dibanding zaman salin-tempel ke Notion dulu. Baik asisten di *cloud* maupun agen lokal di komputer sekarang membaca panduan gaya tulis yang sama, lalu bisa langsung membaca atau memoles draf artikel lewat satu pintu.
 
-Begitu kontennya berupa MDX di GitHub, saya bisa memasang jembatan MCP pribadi (**HiRahmat Brain**) di atas alur yang sama. Efeknya langsung terasa di rutinitas nulis sehari-hari:
+Tentu saja aksesnya saya kunci ketat: agen hanya boleh menyentuh `status: "draft"` dengan pengaman `expected_sha` supaya nggak saling menimpa. Artikel yang sudah tayang nggak bisa disentuh, dan tombol *publish* tetap 100% ada di tangan saya di Studio.
 
-1. **AI baca gaya tulis yang sama.** Panduan gaya bahasa dan strategi konten tersimpan di satu memori bersama, jadi baik asisten di *cloud* maupun agen lokal di komputer mengacu ke standar yang sama sebelum menyentuh draf.
-2. **Kolaborasi draf satu pintu, tapi tetap aman.** Agen bisa baca draf, bantu poles kalimat, atau susun versi bahasa Inggris langsung ke file MDX dengan pengaman `expected_sha`—dan aksesnya dikunci mati di `status: "draft"`. Artikel yang sudah *published* nggak bisa ketimpa, dan tombol *publish* tetap 100% di tangan saya.
-3. **Nggak ada lagi salin-tempel bolak-balik.** Dulu habis *brainstorming* atau *review* draf sama AI, saya masih harus salin manual ke Notion, rapikan ulang *heading*, *code block*, dan gambar. Sekarang drafnya langsung mendarat rapi di Studio, tinggal saya buka, baca ulang, dan klik *publish* kalau sudah sreg.
+{/* VISUAL 3: Diagram ringkas alur 1 pintu HiRahmat Brain MCP — Memori gaya tulis + baca/poles draf terkunci di status draft -> Preview & tombol publish manual di Studio */}
 
-{/* VISUAL 3: Ringkasan alur kerja baru 1 pintu — Ide/Review AI (MCP) -> Draf terkunci di GitHub -> Preview & Publish manual di Studio -> Live di hirahmat.dev */}
+## Sisi nggak enaknya? Ya tetap ada
 
-## Tetap ada harga yang harus dibayar
+Supaya nggak kedengaran kayak semua orang wajib migrasi besok pagi, punya CMS sendiri itu ada ongkos mentalnya.
 
-Supaya adil, pindah ke CMS sendiri tentu nggak semuanya manis. Ada beberapa *trade-off* yang memang harus siap ditanggung:
+Kalau dulu di Notion semua fitur dasar editor — *undo*, unggah gambar, tata letak — sudah beres dari sananya, di Studio setiap ada *bug* kecil ya saya sendiri yang harus turun tangan. Pernah kejadian gambar pratinjau di Studio mendadak kosong (`0×0`) cuma karena rute `/images/*` belum ikut di-proxy dari *branch* `main`. Hal-hal remeh begitu nggak bakal ada kalau masih menumpang di Notion.
 
-- **Semua bug editor jadi urusan sendiri.** Kalau dulu di Notion ada fitur *drag-and-drop* atau *undo* yang tinggal pakai, di Studio ya kalau ada gambar pratinjau yang belum ke-proxy atau *layout* editor kurang nyaman, saya sendiri yang harus membenahinya.
-- **Disiplin jaga ruang lingkup.** Karena bikin fitur baru bareng AI sekarang terasa gampang banget, godaan buat nambah macam-macam fitur di CMS sendiri juga makin besar. Kalau nggak direm, ujung-ujungnya malah sibuk ngurus CMS ketimbang nulis artikelnya 😌.
+Belum lagi godaan klasik *developer*: karena nambah fitur di Studio sekarang terasa cepat dibantu AI, kadang malah keasyikan ngoprek editornya daripada nulis artikelnya 😌. Jadi tetap butuh rem supaya Studio balik lagi ke fungsinya sebagai alat bantu nulis, bukan proyek tanpa akhir.
 
-## Jadi, kapan masuk akal bikin CMS sendiri?
+Kalau besok saya bikin blog baru dari nol yang belum butuh bilingual, komponen kustom, atau integrasi agen AI, jujur saja saya kemungkinan masih akan mulai dari Notion lagi. Studio sendiri baru terasa masuk akal justru karena saya sudah sempat merasakan batas Notion terlebih dulu.
 
-Menurut saya, jawabannya bukan “semua orang harus tinggalin Notion”. Kalau kalian baru mulai ngeblog dan fokus utamanya cuma pengen cepat konsisten nulis, Notion atau *headless CMS* siap pakai masih pilihan yang jauh lebih waras.
+Sekarang Notion saya nggak benar-benar pensiun — masih kepakai buat catatan cepat dan numpuk ide mentah. Bedanya, begitu satu ide mulai serius mau jadi tulisan, rumahnya sekarang sudah pindah ke Studio.
 
-Bikin CMS sendiri baru mulai kerasa masuk akal kalau:
-
-- Kalian sudah cukup sering nulis dan mulai kebentur batas *renderer* atau alur publikasi CMS lama.
-- Kalian memang pengen kontennya hidup di format terbuka (Markdown/MDX + Git) supaya gampang dikerjakan bareng AI *agent* dan nggak terkunci di satu *platform*.
-- Kalian menikmati proses merawat ruang kerja sendiri sebagai bagian dari eksplorasi *frontend engineering*.
-
-Buat saya sendiri, migrasi ini bikin jarak antara “punya ide tulisan” sampai “tayang rapi di dua bahasa” jadi jauh lebih pendek—dan jujur saja, jauh lebih seru dipakai tiap minggu.
-
-Kalau di blog atau proyek pribadi kalian sekarang, masih nyaman pakai Notion/CMS siap pakai, atau sudah mulai kepikiran pindah ke alur berbasis Git dan MDX sendiri?
+<Muted>*Buat sekarang alurnya begini dulu. Nanti kalau Studio-nya berubah lagi, tinggal saya tulis lanjutannya.*</Muted>
