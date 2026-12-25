@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function GlobalNotFound() {
   return (
     <DocumentShell lang="en">
-      <NotFoundView locale="en" />
+      <NotFoundView locale="en" homeHref={BASE_URL} />
     </DocumentShell>
   );
 }

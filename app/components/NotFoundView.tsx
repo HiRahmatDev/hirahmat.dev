@@ -3,8 +3,17 @@ import Link from "next/link";
 import { type Locale, localizePath } from "@/app/lib/i18n/config";
 import { getDictionary } from "@/app/lib/i18n/dictionary";
 
-export function NotFoundView({ locale = "en" }: { locale?: Locale }) {
+export function NotFoundView({
+  locale = "en",
+  homeHref,
+}: {
+  locale?: Locale;
+  homeHref?: string;
+}) {
   const dict = getDictionary(locale).notFound;
+  const href = homeHref ?? localizePath("/", locale);
+  const isExternal = /^https?:\/\//i.test(href);
+  const ctaClassName = "cta-button max-w-fit mx-auto animate-hover";
 
   return (
     <div className="container h-[620px]">
@@ -19,12 +28,15 @@ export function NotFoundView({ locale = "en" }: { locale?: Locale }) {
           </h1>
           <p className="text-base/[24px] tracking-[-0.4px]">{dict.desc}</p>
         </div>
-        <Link
-          href={localizePath("/", locale)}
-          className="cta-button max-w-fit mx-auto animate-hover"
-        >
-          {dict.cta}
-        </Link>
+        {isExternal ? (
+          <a href={href} className={ctaClassName}>
+            {dict.cta}
+          </a>
+        ) : (
+          <Link href={href} className={ctaClassName}>
+            {dict.cta}
+          </Link>
+        )}
       </div>
     </div>
   );
