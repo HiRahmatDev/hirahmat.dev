@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Local looping video embed support (`<LocalVideo />`) across MDX parsing (`isSafeVideoSrc` restricted to `/images/*.{mp4,webm}` & `/content/*.{mp4,webm}`, linear-time parser), public `<LocalVideoPlayer />` (`autoPlay loop muted playsInline`, viewport-aware `IntersectionObserver`, `prefers-reduced-motion: reduce` fallback to static `poster`, excluded from `ArticleGallery`, zero Studio bundle overhead), lossless Tiptap Studio node (`LocalVideoView` with strict attr validation), and RFC 7233 single byte-range (`200`/`206`/`416`) + magic-byte ISO-BMFF/WebM validation in `GET /api/studio/media/raw`
+- Transparent 2-phase upload progress in Studio `MediaPickerModal` (`XMLHttpRequest` `0–100%` file upload progress transitioning to `Saving to GitHub…` commit status, instant local object-URL thumbnail preview, and modal/grid lock during active uploads)
+- Content-addressed `sha` thumbnail caching for Studio media (`GET /api/studio/media` exposes Git blob `sha`, `toStudioPreviewSrc` appends `?v=<sha>` for 40-char hex SHAs, and `GET /api/studio/media/raw` returns `ETag`/`304` + `Cache-Control: private, max-age=31536000, immutable` on exact Git blob SHA-1 match without `proxy.ts` clobbering the header)
+
 ## [0.29.1] - 2026-12-25
 
 ### Fixed
