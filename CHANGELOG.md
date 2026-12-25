@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-26
+
+### Changed
+
+- Redesigned the Visual 3 HiRahmat Brain MCP explainer MP4 (`migrasi-notion-ke-cms-brain-mcp-flow.mp4`) and matching static poster WebP to mobile-friendly `4:3` (`1280×960`, pure content with top header chrome removed, enlarged edge-to-edge layout + 2×2 poster grid) and slowed pacing to `18.0s` (`4.5s`/beat with calmer transitions and longer reading holds)
+
 ## [0.30.1] - 2026-12-26
 
 ### Added
