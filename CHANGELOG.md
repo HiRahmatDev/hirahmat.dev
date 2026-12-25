@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-25
+
+### Added
+
+- Secret personal notes space at `ngopi.hirahmat.dev` (`#NulisAjaDulu`) migrating all 8 posts from `rahmat-hidayatullah` into local MDX (`content/notes/*.mdx`, zero Notion dependency) with cookie-gated WebP media (`content/notes-media/` via `/ngopi/media/[filename]`), safe `<YouTube />` embed support, `noindex, nofollow`, `robots.txt: Disallow: /`, and zero public analytics
+- Subliminal `Hi → Rahmat → Dev` Easter-Egg gate on `HeroSection` (zero added visual controls on the homepage) issuing a 5-minute signed HMAC-SHA256 handoff token into a 30-day host-only `HttpOnly` unlock cookie, plus per-slug HMAC invite links (`?k=`) scoped strictly to the invited note
+- Wildcard unknown subdomain (`*.hirahmat.dev`) custom `404` handling in `proxy.ts` with 100% response, header, and `robots.txt` anti-fingerprinting parity against locked `ngopi.hirahmat.dev`
+- Studio `Catatan` (`/studio/notes`) CRUD with Tiptap WYSIWYG editor, isolated `scope="ngopi"` media uploads, and one-click per-note invite link generator
+- Studio `Brain` (`/studio/brain`) memory viewer and lightweight editor backed by `hirahmat-brain` (`/internal/memories` via `STUDIO_BRAIN_API_TOKEN`) with `Preview | Raw` Markdown rendering, tag/search filtering, and `expected_version` optimistic locking, plus a balanced 3×2 mobile Studio navigation bar
+
 ## [0.28.1] - 2026-12-25
 
 ### Added
