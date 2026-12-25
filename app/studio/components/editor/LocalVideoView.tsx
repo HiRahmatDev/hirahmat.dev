@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Trash2 } from "lucide-react";
 
@@ -35,11 +42,13 @@ function getReducedMotionServerSnapshot(): boolean {
 
 export function LocalVideoView({
   node,
-  selected,
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
   const altInputId = useId();
+  const figureRef = useRef<HTMLElement | null>(null);
+  const altInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingAltSelRef = useRef<{ start: number; end: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const rawSrc = typeof node.attrs.src === "string" ? node.attrs.src.trim() : "";
   const src = isSafeVideoSrc(rawSrc) ? rawSrc : "";
@@ -51,14 +60,56 @@ export function LocalVideoView({
 
   const [controlsOpen, setControlsOpen] = useState(false);
   const [customWidth, setCustomWidth] = useState(maxWidth ?? "");
+  const [altValue, setAltValue] = useState(alt);
+  const [prevAlt, setPrevAlt] = useState(alt);
+
+  if (alt !== prevAlt) {
+    setPrevAlt(alt);
+    setAltValue(alt);
+  }
+
+  useLayoutEffect(() => {
+    const sel = pendingAltSelRef.current;
+    const input = altInputRef.current;
+    if (!sel || !input || document.activeElement !== input) return;
+    pendingAltSelRef.current = null;
+    input.setSelectionRange(sel.start, sel.end);
+  }, [altValue, alt]);
   const prefersReducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
     getReducedMotionServerSnapshot,
   );
 
-  const showControls = selected || controlsOpen;
   const badgeLabel = src.toLowerCase().endsWith(".webm") ? "WEBM" : "MP4";
+
+  useEffect(() => {
+    if (!controlsOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (figureRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[role="dialog"]')) {
+        return;
+      }
+      setControlsOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      setControlsOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [controlsOpen]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -92,58 +143,75 @@ export function LocalVideoView({
       contentEditable={false}
     >
       <figure
+        ref={figureRef}
         className={cn(
           "group/vid relative rounded-xl transition-shadow",
-          selected && "ring-2 ring-accent/50 ring-offset-2",
+          controlsOpen && "ring-2 ring-accent/50 ring-offset-2",
         )}
-        onClick={() => setControlsOpen(true)}
       >
-        {src ? (
-          <div
-            className="relative mx-auto w-full rounded-xl overflow-hidden border border-gray-200"
-            style={maxWidth ? { maxWidth } : undefined}
-          >
-            {prefersReducedMotion && poster ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={toStudioPreviewSrc(poster)}
-                alt={alt}
-                loading="lazy"
-                className="block w-full h-auto"
-              />
-            ) : (
-              <video
-                ref={videoRef}
-                src={toStudioPreviewSrc(src)}
-                poster={poster ? toStudioPreviewSrc(poster) : undefined}
-                aria-label={alt}
-                autoPlay={!prefersReducedMotion}
-                loop
-                muted
-                playsInline
-                preload="metadata"
-                className="block w-full h-auto"
-              />
-            )}
-            <span
-              className={cn(
-                "pointer-events-none select-none absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-zinc-900/75 text-white text-xs font-mono tracking-wide backdrop-blur-xs transition-opacity duration-150",
-                showControls
-                  ? "opacity-100"
-                  : "opacity-0 group-hover/vid:opacity-100",
-              )}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={controlsOpen}
+          aria-label={controlsOpen ? "Hide video settings" : "Edit video settings"}
+          className="cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setControlsOpen((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setControlsOpen((prev) => !prev);
+            }
+          }}
+        >
+          {src ? (
+            <div
+              className="relative mx-auto w-full rounded-xl overflow-hidden border border-gray-200"
+              style={maxWidth ? { maxWidth } : undefined}
             >
-              {badgeLabel}
-            </span>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-10 text-center text-sm text-zinc-500">
-            Missing video source
-          </div>
-        )}
+              {prefersReducedMotion && poster ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={toStudioPreviewSrc(poster)}
+                  alt={alt}
+                  loading="lazy"
+                  className="block w-full h-auto"
+                />
+              ) : (
+                <video
+                  ref={videoRef}
+                  src={toStudioPreviewSrc(src)}
+                  poster={poster ? toStudioPreviewSrc(poster) : undefined}
+                  aria-label={alt}
+                  autoPlay={!prefersReducedMotion}
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="block w-full h-auto"
+                />
+              )}
+              <span
+                className={cn(
+                  "pointer-events-none select-none absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-zinc-900/75 text-white text-xs font-mono tracking-wide backdrop-blur-xs transition-opacity duration-150",
+                  controlsOpen
+                    ? "opacity-100"
+                    : "opacity-0 group-hover/vid:opacity-100",
+                )}
+              >
+                {badgeLabel}
+              </span>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-10 text-center text-sm text-zinc-500">
+              Missing video source
+            </div>
+          )}
+        </div>
 
-        {showControls ? (
+        {controlsOpen ? (
           <div
+            data-media-controls="true"
             className="mt-2.5 p-2.5 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-2.5"
             onClick={(e) => e.stopPropagation()}
           >
@@ -202,10 +270,23 @@ export function LocalVideoView({
                 Alt
               </label>
               <input
+                ref={altInputRef}
                 id={altInputId}
                 type="text"
-                value={alt}
-                onChange={(e) => updateAttributes({ alt: e.target.value })}
+                value={altValue}
+                onChange={(e) => {
+                  const input = e.currentTarget;
+                  const next = input.value;
+                  if (input.selectionStart !== null && input.selectionEnd !== null) {
+                    pendingAltSelRef.current = {
+                      start: input.selectionStart,
+                      end: input.selectionEnd,
+                    };
+                  }
+                  setAltValue(next);
+                  setPrevAlt(next);
+                  updateAttributes({ alt: next });
+                }}
                 placeholder="Describe this video for accessibility…"
                 className="flex-1 min-w-0 min-h-9 md:min-h-7 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 text-base md:text-xs text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900"
               />

@@ -217,11 +217,11 @@ describe("<LocalVideo /> Studio Tiptap lossless round-trip", () => {
       assert.equal(videoBlocks.length, 1, `${file} should contain 1 <LocalVideo>`);
       assert.equal(
         videoBlocks[0].src,
-        "/images/migrasi-notion-ke-cms-workflow-comparison.mp4",
+        "/images/migrasi-notion-ke-cms-brain-mcp-flow.mp4",
       );
       assert.equal(
         videoBlocks[0].poster,
-        "/images/migrasi-notion-ke-cms-workflow-comparison.webp",
+        "/images/migrasi-notion-ke-cms-brain-mcp-flow.webp",
       );
 
       assert.equal(
@@ -405,7 +405,7 @@ describe("Studio media proxy validation, magic bytes & RFC 7233 Range parsing", 
       process.cwd(),
       "public",
       "images",
-      "migrasi-notion-ke-cms-workflow-comparison.mp4",
+      "migrasi-notion-ke-cms-brain-mcp-flow.mp4",
     );
     const mp4Buffer = fs.readFileSync(mp4Path);
     const totalBytes = mp4Buffer.length;
@@ -416,7 +416,7 @@ describe("Studio media proxy validation, magic bytes & RFC 7233 Range parsing", 
       .digest("hex");
     const expectedEtag = `"${expectedBlobSha}"`;
     const baseUrl =
-      "http://studio.localhost:3000/api/studio/media/raw?path=%2Fimages%2Fmigrasi-notion-ke-cms-workflow-comparison.mp4";
+      "http://studio.localhost:3000/api/studio/media/raw?path=%2Fimages%2Fmigrasi-notion-ke-cms-brain-mcp-flow.mp4";
 
     const makeReq = (options?: {
       range?: string;
@@ -480,7 +480,7 @@ describe("Studio media proxy validation, magic bytes & RFC 7233 Range parsing", 
       // proxy.ts must not overwrite Cache-Control on /api/studio/media/raw while keeping security headers
       const proxyRes = proxy(
         new NextRequest(
-          `http://studio.hirahmat.dev/api/studio/media/raw?path=%2Fimages%2Fmigrasi-notion-ke-cms-workflow-comparison.mp4&v=${expectedBlobSha}`,
+          `http://studio.hirahmat.dev/api/studio/media/raw?path=%2Fimages%2Fmigrasi-notion-ke-cms-brain-mcp-flow.mp4&v=${expectedBlobSha}`,
           { headers: { host: "studio.hirahmat.dev" } },
         ),
       );
