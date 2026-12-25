@@ -1,13 +1,13 @@
 ---
 slug: "uji-vercel-ui-sdk-agent-bridge-webmcp"
 title: "Menguji Agent Bridge & WebMCP di Vercel UI SDK pada CMS Next.js 16"
-desc: "Saya menjalankan pilot terisolasi @ui-sdk/react@0.1.0-beta.26 di CMS Next.js 16 sendiri untuk menguji Agent Bridge (snapshot/act) dan WebMCP. Ini angka bundle, gotcha beta, dan alasan saya tetap menghapus cabangnya."
+desc: "Saya menjalankan pilot terisolasi @ui-sdk/react@0.1.0-beta.26 di CMS Next.js 16 sendiri untuk menguji Agent Bridge (snapshot/act) dan WebMCP. Ini angka bundle, gotcha beta, dan alasan saya tetap menghapus branch-nya."
 cover: "/images/uji-vercel-ui-sdk-agent-bridge-webmcp.webp"
 coverAlt: "Diagram arsitektur pilot Vercel UI SDK Agent Bridge & WebMCP pada studio.hirahmat.dev"
 category: "Blog"
 status: "published"
 publishedOn: "2026-12-24"
-updatedOn: "2026-12-24T09:12:02.522Z"
+updatedOn: "2026-12-25T09:28:55.285Z"
 ---
 Kebanyakan review library UI berhenti di hal yang kelihatan mata: dialognya rapi nggak, tombolnya enak diklik belum, animasinya mulus atau kaku.
 
@@ -15,13 +15,14 @@ Buat saya, urusan itu sudah kelar. CMS pribadi yang saya pakai sehari-hari (`stu
 
 Yang justru bikin gatel pengin nyoba Vercel UI SDK (`@ui-sdk/react`, sekarang masih beta publik di `0.1.0-beta.26`) ada di pintu masuk lain: **`@ui-sdk/react/agent`**. Alih-alih memaksa agen browser meraba-raba selector CSS yang rapuh, primitif UI-nya sendiri langsung memaparkan `snapshot()` terstruktur, API `act()` multi-langkah, dan jembatan WebMCP (`registerTools`).
 
-Daripada cuma bikin aplikasi counter mainan, saya pengin lihat langsung perilakunya di codebase produksi betulan. Jadi saya buka cabang worktree terisolasi di `studio.hirahmat.dev` (Next.js `16.5.3`, React `19.3.1`, Tailwind v4, Turbopack), mengunci `@ui-sdk/react` persis di versi `0.1.0-beta.26`, dan membiarkan seluruh halaman publik `hirahmat.dev` tetap utuh — nggak tersentuh sama sekali.
+Daripada cuma bikin aplikasi counter mainan, saya pengin lihat langsung perilakunya di codebase produksi betulan. Jadi saya buka *branch* worktree terisolasi di `studio.hirahmat.dev` (Next.js `16.5.3`, React `19.3.1`, Tailwind v4, Turbopack), mengunci `@ui-sdk/react` persis di versi `0.1.0-beta.26`, dan membiarkan seluruh halaman publik `hirahmat.dev` tetap utuh — nggak tersentuh sama sekali.
 
 ## Yang Benar-Benar Diuji di Studio
 
 Saya pilih satu alur kerja harian yang nyata: dashboard **Articles & Drafts** di dalam Studio.
 
 Di sisi UI, saya pasang lima primitif secara terisolasi di komponen khusus Studio:
+
 - `SegmentedControl` untuk filter status `All | Published | Draft`
 - `Input` + `InputClear` untuk pencarian judul, slug, atau kategori
 - `Button` untuk tombol Refresh yang sadar Promise plus chip filter kategori yang bisa ditutup
@@ -103,16 +104,17 @@ Catatan lain sebelum dibawa ke produksi: meski `Dialog`, `Command`, `Input`, `Bu
 
 Di Chrome standar maupun headless Chrome hari ini, baik `document.modelContext` maupun `navigator.modelContext` masih `undefined`. `registerTools` menangani kondisi ini dengan rapi lewat *no-op* bersih — sikap defensif yang bagus, tapi artinya pengujian siklus pendaftaran, pembatasan allowlist, dan *teardown* WebMCP tetap harus dijalankan di atas *mock host* `document.modelContext` di tes Node, bukan di browser sungguhan.
 
-## Kenapa Cabangnya Tetap Saya Hapus
+## Kenapa *Branch*-nya Tetap Saya Hapus
 
-Setelah seluruh **94 tes**, `next build`, verifikasi screenshot desktop/mobile, dan uji live Chrome semuanya hijau, saya justru memutuskan menghapus cabang pilot beserta worktree-nya 😌.
+Setelah seluruh **94 tes**, `next build`, verifikasi screenshot desktop/mobile, dan uji live Chrome semuanya hijau, saya justru memutuskan menghapus *branch* pilot beserta worktree-nya 😌.
 
 Pilot yang sehat memang seharusnya gampang dibuang. Hari ini `studio.hirahmat.dev` sudah jalan ringan di atas `@base-ui/react`, belum punya asisten AI di dalam CMS yang memanggil `snapshot()`/`act()`, dan Chrome standar belum merilis `document.modelContext`. Memelihara library UI headless beta kedua plus tambahan `89,8 KB` gzip di Studio sekarang cuma menambah beban rawat tanpa pemakai nyata.
 
 Ada dua hal konkret yang bakal bikin saya membuka lagi ide ini:
+
 1. `@ui-sdk/react` masuk versi `1.0` dengan primitif stabil dan *layering* CSS yang matang.
 2. Saya mulai membangun asisten tulis/edit AI langsung di dalam Studio yang benar-benar menggerakkan UI lewat `snapshot()` dan `act()`, bukan lagi mengandalkan selector DOM.
 
-Walau cabangnya nggak ikut masuk ke `main`, eksperimen ini tetap sepadan. Melihat primitif UI mengumumkan state terstruktur, daftar izin eksplisit, dan aturan `modal-inert` langsung ke agen memberi gambaran yang sangat nyata ke mana titik temu *frontend craft* dan *AI orchestration* sedang bergerak.
+Walau *branch*-nya nggak ikut masuk ke `main`, eksperimen ini tetap sepadan. Melihat primitif UI mengumumkan state terstruktur, daftar izin eksplisit, dan aturan `modal-inert` langsung ke agen memberi gambaran yang sangat nyata ke mana titik temu *frontend craft* dan *AI orchestration* sedang bergerak.
 
 Kalau kalian sendiri — mending nunggu WebMCP matang di browser dulu, atau sudah mulai nyiapin UI *agent-ready* dari sekarang?
