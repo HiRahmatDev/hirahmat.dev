@@ -1,0 +1,60 @@
+---
+slug: "migrasi-notion-ke-cms-sendiri-era-ai"
+title: "Migrating from Notion to My Own CMS in the AI Era"
+desc: "I used to write everything in Notion. In the AI era, moving to my own MDX + GitHub CMS finally made sense—here is the transition story and its trade-offs."
+cover: ""
+coverAlt: ""
+category: "Blog"
+status: "draft"
+publishedOn: "2026-12-25"
+updatedOn: "2026-12-25T14:15:34.304Z"
+---
+In my very first post on this blog about [how I built HiRahmat.Dev](/articles/behind-the-scene-hirahmat-dev), I stated something pretty confidently: *everything runs on Notion*. Article drafts, publishing properties, even my TODO board — all of it lived there, pulled into Next.js through the Official Notion SDK and a custom `NotionRenderer`.
+
+That sentence didn't even make it past a year.
+
+Today, every post on `hirahmat.dev` lives in my own CMS at `studio.hirahmat.dev`, backed by plain MDX files sitting right inside the GitHub repository. Notion is still open on my phone almost every day. It's just that the way I write and ship code in the AI era quietly shifted — and the old Notion workflow started feeling like a detour.
+
+## It felt like enough, until my routine changed
+
+Early on, Notion was a lifesaver. The editor felt good, spinning up a database took two clicks, and I didn't have to burn weekends building an admin panel from scratch. Mapping Notion API blocks into React components was a bit tedious, sure, but at the time I treated it as a fun learning exercise.
+
+The friction only really showed up once AI became part of my daily writing and development loop.
+
+Picture how a single post used to go: I'd brainstorm and refine a draft with AI, copy-paste the whole thing into Notion, manually fix the headings, code blocks, and images one by one, and then double-check whether my `NotionRenderer` even supported the block types I had just used. Once I needed proper bilingual support (`ID` and `EN`) alongside custom MDX components like `<LocalImage>` or lightweight interactive demos, Notion's block boundaries started getting in the way more often than they helped.
+
+At the same time, the engineering math changed. Building a custom CMS for a personal blog used to be textbook over-engineering. With a coding agent sitting next to you, though, putting together an internal editor tailored to your own exact habits no longer feels like a multi-month detour.
+
+{/* VISUAL 1: Workflow comparison diagram for publishing 1 article — "Before (AI -> copy-paste into Notion -> Notion API -> NotionRenderer)" vs "Now (AI / Studio -> MDX in GitHub -> Live on hirahmat.dev)" */}
+
+## From a side editor to a single source of truth in GitHub
+
+I never set out to build a general-purpose CMS for anyone else. I only wanted one thing: for my content and my code to live under the same roof.
+
+In `studio.hirahmat.dev`, there's no separate content database to sync or pay for every month. Each article is simply an `.mdx` file (Indonesian) and an `.en.mdx` file (English) inside `content/articles/` in the `hirahmat.dev` repo.
+
+On top of those files, I built a side-by-side bilingual editor (`ID` and `EN`) with `@base-ui/react` and Tailwind v4. It has a live visual preview that pulls `/images/*` directly from `main` — so I can inspect the real layout and illustrations before hitting publish — and all of Studio's code stays completely isolated, keeping its bundle impact on public `hirahmat.dev` pages at `0 bytes`.
+
+{/* VISUAL 2: Real screenshot of studio.hirahmat.dev — bilingual editor (ID & EN tabs + visual preview) and the Brain (/brain) menu integrated into Studio navigation */}
+
+## The best side effect: content becomes AI-agent friendly
+
+The moment articles became plain MDX files in GitHub, working with AI jumped a level on its own.
+
+I put a personal MCP bridge (**HiRahmat Brain**) right on top of the repository. It's night and day compared to the old copy-paste routine. Both my cloud assistant and the local agent on my machine now read from the same writing style memory and can inspect or polish drafts through a single entry point.
+
+Access is strictly locked down, of course: agents can only touch `status: "draft"` with an `expected_sha` check so nothing gets overwritten by accident. Published articles are off-limits, and the publish button stays 100% manual in Studio.
+
+Owning the CMS also pays off the moment a new need pops up mid-week. Case in point: when I wanted a quick way to inspect and tweak my AI writing style memory in the browser without poking around a database, I dropped a **`Brain`** (`/brain`) tab straight into Studio — complete with Markdown preview, `409` version-conflict protection, and the exact same GitHub login. In the same release, Studio even picked up a private notes space (`Catatan` / `ngopi.hirahmat.dev`). Trying to bolt hyper-specific workflows like that onto someone else's platform is usually where the pain starts.
+
+{/* VISUAL 3: Clean architecture diagram of HiRahmat Brain MCP — Shared writing style memory + draft-only read/edit flow -> Preview, Brain tab, & manual publish in Studio */}
+
+## The downsides? Plenty of those too
+
+Just so this doesn't sound like everyone needs to migrate tomorrow morning, running your own CMS still comes with real mental overhead.
+
+In Notion, all the editor basics — undo, image uploads, layout quirks — are someone else's problem. In Studio, every tiny bug lands on my desk. At one point, preview images in Studio suddenly rendered blank (`0×0`) simply because the `/images/*` route wasn't proxied from `main` yet. You never have to debug things like that when you rent your editor.
+
+Then there's the classic developer trap: because shipping a new Studio feature with AI feels so fast (like adding `/brain` and `Catatan` above), it's dangerously easy to spend more time tinkering with the CMS than actually writing posts 😌.
+
+Other than that, there's no hard rule here. Notion still sits on my phone's home screen for catching random ideas while I'm relaxing, while Studio is the workbench once an idea turns serious. Right now, my biggest challenge is just one thing: resisting the urge to build another new Studio feature tomorrow before the next article is done.
