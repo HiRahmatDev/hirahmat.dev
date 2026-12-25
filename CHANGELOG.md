@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-25
+
 ### Fixed
 
 - Pointed the `Back to Home` CTA in `app/global-not-found.tsx` to the absolute apex URL (`https://hirahmat.dev`) so 404 pages on unknown wildcard subdomains (`*.hirahmat.dev`) and locked `ngopi.hirahmat.dev` return visitors to the main site instead of looping back to the same subdomain's 404, while keeping `(main)` and `(id)` 404 links relative
