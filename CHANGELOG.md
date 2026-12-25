@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-26
+
 ### Added
 
 - Local looping video embed support (`<LocalVideo />`) across MDX parsing (`isSafeVideoSrc` restricted to `/images/*.{mp4,webm}` & `/content/*.{mp4,webm}`, linear-time parser), public `<LocalVideoPlayer />` (`autoPlay loop muted playsInline`, viewport-aware `IntersectionObserver`, `prefers-reduced-motion: reduce` fallback to static `poster`, excluded from `ArticleGallery`, zero Studio bundle overhead), lossless Tiptap Studio node (`LocalVideoView` with strict attr validation), and RFC 7233 single byte-range (`200`/`206`/`416`) + magic-byte ISO-BMFF/WebM validation in `GET /api/studio/media/raw`
