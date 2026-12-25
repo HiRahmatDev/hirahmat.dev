@@ -25,13 +25,15 @@ export function isUploadTooLarge(contentLength: string | null): boolean {
   return Number.isFinite(n) && n > MAX_UPLOAD_REQUEST_BYTES;
 }
 
-const STUDIO_MEDIA_FILENAME_RE = /^[A-Za-z0-9._-]+\.(png|jpe?g|webp|gif)$/i;
+const STUDIO_IMAGE_FILENAME_RE = /^[A-Za-z0-9._-]+\.(png|jpe?g|webp|gif)$/i;
+const STUDIO_PUBLIC_MEDIA_FILENAME_RE =
+  /^[A-Za-z0-9._-]+\.(png|jpe?g|webp|gif|mp4|webm)$/i;
 
 /**
  * Validates a studio media path:
- * - `/content/<file>` → `public/content/<file>`
- * - `/images/<file>` → `public/images/<file>`
- * - `/ngopi/media/<file>` → `content/notes-media/<file>`
+ * - `/content/<file>` → `public/content/<file>` (images + mp4/webm)
+ * - `/images/<file>` → `public/images/<file>` (images + mp4/webm)
+ * - `/ngopi/media/<file>` → `content/notes-media/<file>` (images only)
  */
 export function validateStudioMediaPath(
   mediaPath: string | null | undefined,
@@ -49,24 +51,28 @@ export function validateStudioMediaPath(
   let filename: string;
   let repoPath: string;
   let allowedPrefix: "public/content/" | "public/images/" | "content/notes-media/";
+  let filenamePattern: RegExp;
 
   if (mediaPath.startsWith("/ngopi/media/")) {
     filename = mediaPath.slice("/ngopi/media/".length);
     allowedPrefix = "content/notes-media/";
     repoPath = `content/notes-media/${filename}`;
+    filenamePattern = STUDIO_IMAGE_FILENAME_RE;
   } else if (mediaPath.startsWith("/content/")) {
     filename = mediaPath.slice("/content/".length);
     allowedPrefix = "public/content/";
     repoPath = `public/content/${filename}`;
+    filenamePattern = STUDIO_PUBLIC_MEDIA_FILENAME_RE;
   } else if (mediaPath.startsWith("/images/")) {
     filename = mediaPath.slice("/images/".length);
     allowedPrefix = "public/images/";
     repoPath = `public/images/${filename}`;
+    filenamePattern = STUDIO_PUBLIC_MEDIA_FILENAME_RE;
   } else {
     return { ok: false, error: "Invalid media path" };
   }
 
-  if (!STUDIO_MEDIA_FILENAME_RE.test(filename)) {
+  if (!filenamePattern.test(filename)) {
     return { ok: false, error: "Invalid media path" };
   }
 
@@ -82,6 +88,8 @@ export type AllowedImageMime =
   | "image/jpeg"
   | "image/webp"
   | "image/gif";
+
+export type AllowedMediaMime = AllowedImageMime | "video/mp4" | "video/webm";
 
 const MIME_TO_EXT: Record<AllowedImageMime, string> = {
   "image/png": "png",
@@ -190,6 +198,45 @@ export function detectImageMimeFromMagicBytes(
     buffer[11] === 0x50
   ) {
     return "image/webp";
+  }
+
+  return null;
+}
+
+export function detectMediaMimeFromMagicBytes(
+  buffer: Uint8Array,
+): AllowedMediaMime | null {
+  const imageMime = detectImageMimeFromMagicBytes(buffer);
+  if (imageMime) return imageMime;
+
+  // MP4 / ISO BMFF: bytes 4..7 equal ASCII "ftyp" with valid 32-bit BE box size
+  if (
+    buffer.length >= 12 &&
+    buffer[4] === 0x66 &&
+    buffer[5] === 0x74 &&
+    buffer[6] === 0x79 &&
+    buffer[7] === 0x70
+  ) {
+    const boxSize =
+      ((buffer[0] << 24) |
+        (buffer[1] << 16) |
+        (buffer[2] << 8) |
+        buffer[3]) >>>
+      0;
+    if (boxSize >= 16 && boxSize <= 4096 && boxSize % 4 === 0) {
+      return "video/mp4";
+    }
+  }
+
+  // WebM / EBML header: 1A 45 DF A3
+  if (
+    buffer.length >= 4 &&
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3
+  ) {
+    return "video/webm";
   }
 
   return null;

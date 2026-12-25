@@ -31,6 +31,13 @@ export type BlockNode =
     }
   | { type: "paragraph"; inlines: InlineNode[] }
   | { type: "local_image"; src: string; alt: string; maxWidth?: string }
+  | {
+      type: "local_video";
+      src: string;
+      poster?: string;
+      alt: string;
+      maxWidth?: string;
+    }
   | { type: "youtube"; videoId: string; start: number }
   | {
       type: "callout";
@@ -72,6 +79,19 @@ export function isSafeImageSrc(src: string): boolean {
   } catch {
     return false;
   }
+}
+
+const SAFE_VIDEO_SRC_RE = /^\/(?:images|content)\/[A-Za-z0-9._-]+\.(?:mp4|webm)$/i;
+const SAFE_CSS_LENGTH_RE = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|vw)$/;
+
+export function isSafeVideoSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (!trimmed || trimmed.includes("..")) return false;
+  return SAFE_VIDEO_SRC_RE.test(trimmed);
+}
+
+export function isSafeCssLength(value: string): boolean {
+  return SAFE_CSS_LENGTH_RE.test(value.trim());
 }
 
 function findBalancedParenEnd(text: string, openParenIdx: number): number {
@@ -321,6 +341,7 @@ export function stripInlineMarkdown(input: string): string {
 
 const LOCAL_IMAGE_REGEX =
   /^<LocalImage\s+src="([^"]+)"\s+alt="([^"]*)"(?:\s+maxWidth="([^"]+)")?\s*\/>$/;
+const JSX_ATTR_TOKEN_REGEX = /^([A-Za-z][A-Za-z0-9]*)="([^"]*)"(?:\s+|$)/;
 const YOUTUBE_REGEX =
   /^<YouTube\s+id="([A-Za-z0-9_-]{11})"(?:\s+start="(\d+)")?\s*\/>$/;
 const MD_IMAGE_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
@@ -329,6 +350,92 @@ const CALLOUT_OPEN_REGEX =
 
 function decodeJsxAttr(value: string): string {
   return value.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+}
+
+export type ParsedLocalVideoBlock = Extract<BlockNode, { type: "local_video" }>;
+
+const ALLOWED_LOCAL_VIDEO_ATTRS = new Set(["src", "alt", "poster", "maxWidth"]);
+
+/**
+ * Parses a self-closing `<LocalVideo ... />` line with attributes in any order.
+ * Returns:
+ * - `{ matched: false }` when the line is not a syntactically valid `<LocalVideo ... />` tag.
+ * - `{ matched: true, block }` when all attributes are valid and safe.
+ * - `{ matched: true, block: null }` when syntactically matched as `<LocalVideo ... />`
+ *   but rejected due to missing required attributes or unsafe/invalid attribute values.
+ */
+export function parseLocalVideoLine(
+  line: string,
+):
+  | { matched: false }
+  | { matched: true; block: ParsedLocalVideoBlock | null } {
+  if (!line.startsWith("<LocalVideo") || !line.endsWith("/>")) {
+    return { matched: false };
+  }
+  const inner = line.slice("<LocalVideo".length, -2);
+  if (!/^\s/.test(inner)) {
+    return { matched: false };
+  }
+
+  let rest = inner.trim();
+  if (!rest) {
+    return { matched: false };
+  }
+  const attrs: Record<string, string> = {};
+
+  while (rest.length > 0) {
+    const attrMatch = rest.match(JSX_ATTR_TOKEN_REGEX);
+    if (!attrMatch) return { matched: false };
+    const key = attrMatch[1];
+    const value = decodeJsxAttr(attrMatch[2]);
+    if (!ALLOWED_LOCAL_VIDEO_ATTRS.has(key) || key in attrs) {
+      return { matched: true, block: null };
+    }
+    attrs[key] = value;
+    rest = rest.slice(attrMatch[0].length);
+  }
+
+  if (!("src" in attrs) || !("alt" in attrs)) {
+    return { matched: true, block: null };
+  }
+
+  const src = attrs.src.trim();
+  if (!isSafeVideoSrc(src)) {
+    return { matched: true, block: null };
+  }
+
+  let poster: string | undefined;
+  if ("poster" in attrs) {
+    const rawPoster = attrs.poster.trim();
+    if (rawPoster) {
+      if (!isSafeImageSrc(rawPoster)) {
+        return { matched: true, block: null };
+      }
+      poster = rawPoster;
+    }
+  }
+
+  let maxWidth: string | undefined;
+  if ("maxWidth" in attrs) {
+    const rawMaxWidth = attrs.maxWidth.trim();
+    if (rawMaxWidth) {
+      if (!isSafeCssLength(rawMaxWidth)) {
+        return { matched: true, block: null };
+      }
+      maxWidth = rawMaxWidth;
+    }
+  }
+
+  return {
+    matched: true,
+    block: {
+      type: "local_video",
+      src,
+      ...(poster ? { poster } : {}),
+      alt: attrs.alt,
+      ...(maxWidth ? { maxWidth } : {}),
+    },
+  };
 }
 
 function getListLineInfo(line: string): {
@@ -473,6 +580,16 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
       continue;
     }
 
+    // LocalVideo component tag
+    const localVideoResult = parseLocalVideoLine(trimmed);
+    if (localVideoResult.matched) {
+      if (localVideoResult.block) {
+        blocks.push(localVideoResult.block);
+      }
+      i++;
+      continue;
+    }
+
     // YouTube embed tag
     const youtubeMatch = trimmed.match(YOUTUBE_REGEX);
     if (youtubeMatch) {
@@ -548,6 +665,7 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
         nextTrimmed.startsWith("#") ||
         nextTrimmed.startsWith(">") ||
         LOCAL_IMAGE_REGEX.test(nextTrimmed) ||
+        parseLocalVideoLine(nextTrimmed).matched ||
         YOUTUBE_REGEX.test(nextTrimmed) ||
         MD_IMAGE_REGEX.test(nextTrimmed) ||
         CALLOUT_OPEN_REGEX.test(nextTrimmed) ||

@@ -121,8 +121,11 @@ Map: app/studio/studio.css
 Map: app/ngopi/ngopi.css
 Map: app/(main)/components/sections/HeroSection/ngopi-gate.css
 Map: app/components/article-gallery/GalleryLightbox.tsx
+Map: app/components/LocalVideoPlayer.tsx
 Map: app/lib/article-gallery.ts
 Map: app/studio/components/ArticleEditor.tsx
+Map: app/studio/components/MediaPickerModal.tsx
+Map: app/studio/components/editor/LocalVideoView.tsx
 Map: app/studio/components/NoteEditor.tsx
 Map: app/studio/brain/page.tsx
 Map: app/(main)/components/cta/cta-popover.css

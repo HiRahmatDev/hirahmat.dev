@@ -63,6 +63,18 @@ function isValidNgopiMediaRequestPath(pathname: string): boolean {
   );
 }
 
+function getStudioHeadersForPath(
+  pathname: string,
+  securityHeaders: Record<string, string>,
+): Record<string, string> {
+  if (pathname === "/api/studio/media/raw") {
+    const rest = { ...securityHeaders };
+    delete rest["Cache-Control"];
+    return rest;
+  }
+  return securityHeaders;
+}
+
 function applyHeaders(
   response: NextResponse,
   headers: Record<string, string>,
@@ -330,7 +342,10 @@ export function proxy(request: NextRequest) {
       const response = NextResponse.next({
         request: { headers: requestHeaders },
       });
-      return applyHeaders(response, securityHeaders);
+      return applyHeaders(
+        response,
+        getStudioHeadersForPath(pathname, securityHeaders),
+      );
     }
 
     if (pathname === "/studio" || pathname.startsWith("/studio/")) {
@@ -424,7 +439,10 @@ export function proxy(request: NextRequest) {
     const response = NextResponse.next({
       request: { headers: requestHeaders },
     });
-    return applyHeaders(response, securityHeaders);
+    return applyHeaders(
+      response,
+      getStudioHeadersForPath(pathname, securityHeaders),
+    );
   }
 
   // 3. Public locale routing (EN default at /, ID at /id/...)
