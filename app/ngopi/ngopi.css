@@ -1,0 +1,69 @@
+.ngopi-root {
+  --ngopi-white: oklch(99.377% 0.00121 107.841);
+  --ngopi-ink: oklch(29.55% 0.06557 130.663);
+  --ngopi-ink-muted: oklch(50% 0.06557 130.663);
+  --ngopi-green: oklch(63.974% 0.18638 134.886);
+  --ngopi-green-light: oklch(75% 0.18638 134.886);
+  --ngopi-green-secondary: oklch(84.571% 0.16442 135.438);
+  --ngopi-green-surface: oklch(96.807% 0.01818 127.345);
+  --ngopi-orange: oklch(72.689% 0.17887 53.595);
+  --ngopi-ease-silky: cubic-bezier(0.4, 0.8, 0, 1);
+  --ngopi-ease-lazy: cubic-bezier(0.23, 1, 0.32, 1);
+
+  background-color: var(--ngopi-white);
+  color: var(--ngopi-ink);
+  font-family: var(--font-ngopi-sans), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+.ngopi-root ::selection {
+  background-color: oklch(63.974% 0.18638 134.886 / 0.16);
+}
+
+.ngopi-root .ngopi-mono {
+  font-family: var(--font-ngopi-mono), ui-monospace, monospace;
+}
+
+.ngopi-card {
+  background-color: oklch(96.807% 0.01818 127.345 / 0.62);
+  transition:
+    background-color 180ms var(--ngopi-ease-silky),
+    transform 180ms var(--ngopi-ease-silky);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ngopi-card:hover {
+    background-color: var(--ngopi-green-surface);
+  }
+}
+
+.ngopi-card:active {
+  transform: scale(0.99);
+}
+
+.ngopi-back-link svg {
+  transition: transform 240ms var(--ngopi-ease-lazy);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ngopi-back-link:hover svg {
+    transform: translateX(-2px);
+  }
+}
+
+.ngopi-back-link:active svg {
+  transform: translateX(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngopi-card,
+  .ngopi-back-link svg {
+    transition: none;
+  }
+
+  .ngopi-card:active,
+  .ngopi-back-link:hover svg,
+  .ngopi-back-link:active svg {
+    transform: none;
+  }
+}

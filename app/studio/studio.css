@@ -10,7 +10,7 @@
 
 /* Keep focused / scrolled-into-view controls clear of Studio's sticky header & mobile action bar */
 html:has(.studio-root) {
-  scroll-padding-top: calc(7.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-top: calc(10.5rem + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 

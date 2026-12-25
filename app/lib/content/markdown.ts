@@ -31,6 +31,7 @@ export type BlockNode =
     }
   | { type: "paragraph"; inlines: InlineNode[] }
   | { type: "local_image"; src: string; alt: string; maxWidth?: string }
+  | { type: "youtube"; videoId: string; start: number }
   | {
       type: "callout";
       icon: string;
@@ -320,6 +321,8 @@ export function stripInlineMarkdown(input: string): string {
 
 const LOCAL_IMAGE_REGEX =
   /^<LocalImage\s+src="([^"]+)"\s+alt="([^"]*)"(?:\s+maxWidth="([^"]+)")?\s*\/>$/;
+const YOUTUBE_REGEX =
+  /^<YouTube\s+id="([A-Za-z0-9_-]{11})"(?:\s+start="(\d+)")?\s*\/>$/;
 const MD_IMAGE_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const CALLOUT_OPEN_REGEX =
   /^<Callout(?:\s+icon="([^"]*)")?(?:\s+color="([^"]*)")?\s*>$/;
@@ -470,6 +473,16 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
       continue;
     }
 
+    // YouTube embed tag
+    const youtubeMatch = trimmed.match(YOUTUBE_REGEX);
+    if (youtubeMatch) {
+      const videoId = youtubeMatch[1];
+      const start = youtubeMatch[2] ? Number.parseInt(youtubeMatch[2], 10) || 0 : 0;
+      blocks.push({ type: "youtube", videoId, start });
+      i++;
+      continue;
+    }
+
     // Standard standalone Markdown image ![alt](src)
     const mdImgMatch = trimmed.match(MD_IMAGE_REGEX);
     if (mdImgMatch) {
@@ -535,6 +548,7 @@ export function parseMarkdownBlocks(markdown: string): BlockNode[] {
         nextTrimmed.startsWith("#") ||
         nextTrimmed.startsWith(">") ||
         LOCAL_IMAGE_REGEX.test(nextTrimmed) ||
+        YOUTUBE_REGEX.test(nextTrimmed) ||
         MD_IMAGE_REGEX.test(nextTrimmed) ||
         CALLOUT_OPEN_REGEX.test(nextTrimmed) ||
         /^(?:---|\*\*\*|___)\s*$/.test(nextTrimmed) ||

@@ -1,4 +1,6 @@
+import { isNgopiHostname } from "@/app/lib/ngopi-host";
 import { isPreviewHostname } from "@/app/lib/preview-host";
+import { isUnknownSubdomainHost } from "@/app/lib/subdomain-host";
 import { extractHostname } from "@/app/lib/studio/security";
 
 import {
@@ -66,7 +68,10 @@ export function getAllowedCollectHosts(
       cleaned &&
       !cleaned.startsWith("studio.") &&
       !cleaned.startsWith("preview.") &&
-      !isPreviewHostname(cleaned, env)
+      !cleaned.startsWith("ngopi.") &&
+      !isPreviewHostname(cleaned, env) &&
+      !isNgopiHostname(cleaned, env) &&
+      !isUnknownSubdomainHost(cleaned, env)
     ) {
       hosts.add(cleaned);
     }

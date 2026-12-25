@@ -10,12 +10,166 @@ import { getDictionary } from "@/app/lib/i18n/dictionary";
 import { CTAButton } from "../../CTAButton";
 import { DynamicHeroImage } from "./DynamicHeroImage";
 import { GreenText } from "../../GreenText";
+import { NgopiWhisperDialog } from "./NgopiWhisperDialog";
 import { StaticHeroImage } from "./StaticHeroImage";
+import "./ngopi-gate.css";
+
+const STEP_TIMEOUT_MS = 4000;
 
 export function HeroSection() {
   const containerRef = React.useRef<HTMLElement>(null);
   const locale = useLocale();
   const hero = getDictionary(locale).hero;
+
+  const stepRef = React.useRef<0 | 1 | 2>(0);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pulseTimersRef = React.useRef<
+    Map<HTMLElement, ReturnType<typeof setTimeout>>
+  >(new Map());
+
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [unlockLoading, setUnlockLoading] = React.useState(false);
+  const [unlockError, setUnlockError] = React.useState("");
+  const [enterUrl, setEnterUrl] = React.useState<string | null>(null);
+
+  const clearStepTimer = React.useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const clearAllPulses = React.useCallback(() => {
+    for (const [el, timer] of pulseTimersRef.current.entries()) {
+      clearTimeout(timer);
+      el.classList.remove("ngopi-egg-pulse");
+    }
+    pulseTimersRef.current.clear();
+    containerRef.current
+      ?.querySelectorAll<HTMLElement>(".ngopi-egg-pulse")
+      .forEach((el) => el.classList.remove("ngopi-egg-pulse"));
+  }, []);
+
+  React.useEffect(() => {
+    const handlePageTransition = () => {
+      clearStepTimer();
+      stepRef.current = 0;
+      clearAllPulses();
+    };
+    window.addEventListener("pagehide", handlePageTransition);
+    window.addEventListener("pageshow", handlePageTransition);
+    return () => {
+      window.removeEventListener("pagehide", handlePageTransition);
+      window.removeEventListener("pageshow", handlePageTransition);
+      clearStepTimer();
+      clearAllPulses();
+    };
+  }, [clearAllPulses, clearStepTimer]);
+
+  const requestUnlock = React.useCallback(async () => {
+    setUnlockLoading(true);
+    setUnlockError("");
+    setEnterUrl(null);
+    try {
+      const res = await fetch("/api/ngopi/unlock", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        enterUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.enterUrl) {
+        throw new Error(json.error || "Pintu belum bisa dibuka sekarang.");
+      }
+      setEnterUrl(json.enterUrl);
+    } catch (err) {
+      setUnlockError(
+        err instanceof Error
+          ? err.message
+          : "Pintu belum bisa dibuka sekarang.",
+      );
+    } finally {
+      setUnlockLoading(false);
+    }
+  }, []);
+
+  const triggerElementPulse = React.useCallback((el: HTMLElement) => {
+    const prevTimer = pulseTimersRef.current.get(el);
+    if (prevTimer !== undefined) {
+      clearTimeout(prevTimer);
+      pulseTimersRef.current.delete(el);
+    }
+
+    el.classList.remove("ngopi-egg-pulse");
+    // Restart CSS keyframe cleanly if tapped repeatedly
+    void el.getBoundingClientRect();
+    el.classList.add("ngopi-egg-pulse");
+
+    const cleanup = () => {
+      el.classList.remove("ngopi-egg-pulse");
+      const active = pulseTimersRef.current.get(el);
+      if (active !== undefined) {
+        clearTimeout(active);
+        pulseTimersRef.current.delete(el);
+      }
+    };
+
+    el.addEventListener("animationend", cleanup, { once: true });
+    el.addEventListener("animationcancel", cleanup, { once: true });
+    // Fallback cleanup when prefers-reduced-motion disables the keyframe
+    pulseTimersRef.current.set(el, setTimeout(cleanup, 350));
+  }, []);
+
+  const handleHeadingClick = React.useCallback(
+    (event: React.MouseEvent<HTMLHeadingElement>) => {
+      const target =
+        event.target instanceof HTMLElement
+          ? event.target.closest<HTMLElement>(".text-accent")
+          : null;
+      if (!target) return;
+
+      const label = target.textContent?.trim();
+      if (label === "Hi") {
+        clearStepTimer();
+        stepRef.current = 1;
+        triggerElementPulse(target);
+        timerRef.current = setTimeout(() => {
+          stepRef.current = 0;
+        }, STEP_TIMEOUT_MS);
+        return;
+      }
+
+      if (label === "Rahmat") {
+        if (stepRef.current === 1) {
+          clearStepTimer();
+          stepRef.current = 2;
+          triggerElementPulse(target);
+          timerRef.current = setTimeout(() => {
+            stepRef.current = 0;
+          }, STEP_TIMEOUT_MS);
+        } else {
+          clearStepTimer();
+          stepRef.current = 0;
+        }
+        return;
+      }
+
+      if (label === "Dev") {
+        if (stepRef.current === 2) {
+          clearStepTimer();
+          stepRef.current = 0;
+          triggerElementPulse(target);
+          setDialogOpen(true);
+          void requestUnlock();
+        } else {
+          clearStepTimer();
+          stepRef.current = 0;
+        }
+      }
+    },
+    [clearStepTimer, requestUnlock, triggerElementPulse],
+  );
 
   return (
     <section
@@ -24,7 +178,10 @@ export function HeroSection() {
     >
       <div className="md:pb-14 flex flex-col items-center md:items-start justify-center gap-8 w-full *:max-w-fit text-center md:text-left">
         <div className="space-y-2 md:space-y-3">
-          <h1 className="font-bold leading-0 tracking-[-1.5px] md:tracking-[-2px]">
+          <h1
+            onClick={handleHeadingClick}
+            className="ngopi-hero-heading font-bold leading-0 tracking-[-1.5px] md:tracking-[-2px]"
+          >
             <span className="inline-block">
               <span className="inline-block text-2xl tracking-[-1px]">
                 <GreenText>Hi</GreenText>
@@ -62,6 +219,15 @@ export function HeroSection() {
         <DynamicHeroImage />
         <StaticHeroImage />
       </div>
+
+      <NgopiWhisperDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        enterUrl={enterUrl}
+        loading={unlockLoading}
+        error={unlockError}
+        onRetry={() => void requestUnlock()}
+      />
     </section>
   );
 }

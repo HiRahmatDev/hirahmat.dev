@@ -9,11 +9,14 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const NON_LOCALIZED_PREFIXES = [
   "/api",
   "/studio",
+  "/ngopi",
   "/lab",
   "/images",
   "/content",
   "/svgs",
+  "/sitemap.xml",
   "/__studio-not-found__",
+  "/__ngopi-not-found__",
 ] as const;
 
 const LOCALIZED_EXACT_PATHS = new Set(["/", "/articles", "/labs", "/resume"]);

@@ -19,14 +19,27 @@ export async function GET(request: NextRequest) {
   const auth = requireStudioSession(request);
   if (!auth.ok) return auth.response;
 
+  const scope = request.nextUrl.searchParams.get("scope");
+
   try {
+    if (scope === "ngopi") {
+      const noteImages = await listRepoDirectory(
+        "content/notes-media",
+        "content/notes-media",
+      );
+      const items = noteImages
+        .filter((e) => e.type === "file" && ALLOWED_EXTENSIONS.test(e.name))
+        .map((e) => ({
+          name: e.name,
+          url: `/ngopi/media/${e.name}`,
+          folder: "notes-media" as const,
+        }));
+      return studioJson({ items });
+    }
+
     const [contentImages, legacyImages] = await Promise.all([
-      listRepoDirectory("public/content",
-        "public/content",
-      ),
-      listRepoDirectory("public/images",
-        "public/images",
-      ),
+      listRepoDirectory("public/content", "public/content"),
+      listRepoDirectory("public/images", "public/images"),
     ]);
 
     const items = [
@@ -86,22 +99,40 @@ export async function POST(request: NextRequest) {
     return studioJson({ error: validation.error }, { status: 400 });
   }
 
+  const scopeParam =
+    request.nextUrl.searchParams.get("scope") ??
+    (typeof formData.get("scope") === "string"
+      ? String(formData.get("scope"))
+      : null);
+  const isNgopiScope = scopeParam === "ngopi";
+
   const suffix = crypto.randomBytes(4).toString("hex");
   const filename = sanitizeImageFilename(file.name, validation.mime, suffix);
-  const repoPath = `public/content/${filename}`;
+  const repoPath = isNgopiScope
+    ? `content/notes-media/${filename}`
+    : `public/content/${filename}`;
+  const allowedPrefix = isNgopiScope
+    ? "content/notes-media/"
+    : "public/content/";
+  const publicPath = isNgopiScope
+    ? `/ngopi/media/${filename}`
+    : `/content/${filename}`;
 
   try {
     const writeResult = await writeRepoFile({
       repoPath,
-      allowedPrefix: "public/content/",
+      allowedPrefix,
       contentBuffer: Buffer.from(bytes),
-      message: `content(media): upload ${filename}`,
+      message: isNgopiScope
+        ? `content(ngopi-media): upload ${filename}`
+        : `content(media): upload ${filename}`,
       create: true,
     });
 
     return studioJson(
       {
-        url: `/content/${filename}`,
+        url: publicPath,
+        publicPath,
         filename,
         mime: validation.mime,
         commitUrl: writeResult.commitUrl,

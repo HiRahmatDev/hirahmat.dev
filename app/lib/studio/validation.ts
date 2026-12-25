@@ -3,6 +3,7 @@ import path from "node:path";
 import { isValidSlug } from "@/app/lib/content/frontmatter";
 import { isSafeHref, isSafeImageSrc } from "@/app/lib/content/markdown";
 import { isSafeArticleCover } from "@/app/lib/studio/preview";
+import type { NoteFrontmatter, NoteStatus } from "@/app/lib/content/notes";
 import type {
   ArticleCategory,
   ArticleFrontmatter,
@@ -24,25 +25,51 @@ export function isUploadTooLarge(contentLength: string | null): boolean {
   return Number.isFinite(n) && n > MAX_UPLOAD_REQUEST_BYTES;
 }
 
-/** Validates a studio media path like /content/foo.png or /images/foo.webp → public/... */
+const STUDIO_MEDIA_FILENAME_RE = /^[A-Za-z0-9._-]+\.(png|jpe?g|webp|gif)$/i;
+
+/**
+ * Validates a studio media path:
+ * - `/content/<file>` → `public/content/<file>`
+ * - `/images/<file>` → `public/images/<file>`
+ * - `/ngopi/media/<file>` → `content/notes-media/<file>`
+ */
 export function validateStudioMediaPath(
   mediaPath: string | null | undefined,
 ):
-  | { ok: true; repoPath: string; allowedPrefix: "public/content/" | "public/images/" }
+  | {
+      ok: true;
+      repoPath: string;
+      allowedPrefix: "public/content/" | "public/images/" | "content/notes-media/";
+    }
   | { ok: false; error: string } {
-  if (
-    typeof mediaPath !== "string" ||
-    !/^\/(content|images)\/[A-Za-z0-9._-]+$/.test(mediaPath)
-  ) {
+  if (typeof mediaPath !== "string" || mediaPath.includes("..")) {
     return { ok: false, error: "Invalid media path" };
   }
-  if (mediaPath.includes("..") || !/\.(png|jpe?g|webp|gif)$/i.test(mediaPath)) {
+
+  let filename: string;
+  let repoPath: string;
+  let allowedPrefix: "public/content/" | "public/images/" | "content/notes-media/";
+
+  if (mediaPath.startsWith("/ngopi/media/")) {
+    filename = mediaPath.slice("/ngopi/media/".length);
+    allowedPrefix = "content/notes-media/";
+    repoPath = `content/notes-media/${filename}`;
+  } else if (mediaPath.startsWith("/content/")) {
+    filename = mediaPath.slice("/content/".length);
+    allowedPrefix = "public/content/";
+    repoPath = `public/content/${filename}`;
+  } else if (mediaPath.startsWith("/images/")) {
+    filename = mediaPath.slice("/images/".length);
+    allowedPrefix = "public/images/";
+    repoPath = `public/images/${filename}`;
+  } else {
     return { ok: false, error: "Invalid media path" };
   }
-  const allowedPrefix = mediaPath.startsWith("/images/")
-    ? "public/images/"
-    : "public/content/";
-  const repoPath = `public${mediaPath}`;
+
+  if (!STUDIO_MEDIA_FILENAME_RE.test(filename)) {
+    return { ok: false, error: "Invalid media path" };
+  }
+
   const check = validateSafeRepoPath(repoPath, allowedPrefix);
   if (!check.ok || !check.normalized) {
     return { ok: false, error: "Invalid media path" };
@@ -500,6 +527,87 @@ export function validateLocalizedArticleSaveInput(
     data: {
       locales: validatedLocales,
       action,
+    },
+  };
+}
+
+export interface ValidatedNoteSaveInput {
+  frontmatter: NoteFrontmatter;
+  body: string;
+  action: ArticleSaveAction;
+  create: boolean;
+  sha?: string;
+}
+
+export function validateNoteSaveInput(
+  slug: string,
+  raw: unknown,
+  existing?: { status: NoteStatus; publishedOn: string },
+): { ok: true; data: ValidatedNoteSaveInput } | { ok: false; error: string } {
+  const slugCheck = validateArticleSlug(slug);
+  if (!slugCheck.ok) {
+    return { ok: false, error: slugCheck.error || "Invalid slug" };
+  }
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: "Invalid request body" };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const title = typeof obj.title === "string" ? obj.title.trim() : "";
+  const desc = typeof obj.desc === "string" ? obj.desc.trim() : "";
+  const body = typeof obj.body === "string" ? obj.body : "";
+  const publishedOnRaw =
+    typeof obj.publishedOn === "string" ? obj.publishedOn.trim() : "";
+  const action: ArticleSaveAction =
+    obj.action === "publish"
+      ? "publish"
+      : obj.action === "unpublish"
+        ? "unpublish"
+        : "save";
+  const create = obj.create === true;
+  const sha =
+    typeof obj.sha === "string" && obj.sha.trim() ? obj.sha.trim() : undefined;
+
+  if (!title || title.length > 240) {
+    return { ok: false, error: "Title is required (max 240 characters)" };
+  }
+  if (desc.length > 600) {
+    return { ok: false, error: "Description exceeds 600 characters" };
+  }
+  if (action === "unpublish" && create) {
+    return { ok: false, error: "A new note cannot be unpublished" };
+  }
+  if (body.length > MAX_ARTICLE_BODY_CHARS) {
+    return { ok: false, error: "Note body exceeds size limit" };
+  }
+
+  const nowIso = new Date().toISOString();
+  const todayDate = nowIso.slice(0, 10);
+  const { status, publishedOn } = resolveArticleStatus(
+    action,
+    existing,
+    publishedOnRaw,
+    todayDate,
+  );
+
+  const frontmatter: NoteFrontmatter = {
+    slug,
+    title,
+    desc,
+    publishedOn,
+    updatedOn: nowIso,
+    status,
+  };
+
+  return {
+    ok: true,
+    data: {
+      frontmatter,
+      body,
+      action,
+      create,
+      sha,
     },
   };
 }

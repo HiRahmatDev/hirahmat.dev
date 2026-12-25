@@ -22,16 +22,18 @@ import { useIsMobile } from "./useIsMobile";
 interface MediaItem {
   name: string;
   url: string;
-  folder: "content" | "images";
+  folder: "content" | "images" | "notes-media";
 }
 
 export function MediaPickerModal({
   open,
+  scope = "article",
   title = "Select or Upload Image",
   onClose,
   onSelect,
 }: {
   open: boolean;
+  scope?: "article" | "ngopi";
   title?: string;
   onClose: () => void;
   onSelect: (url: string, altSuggestion: string) => void;
@@ -47,7 +49,11 @@ export function MediaPickerModal({
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/studio/media", {
+      const endpoint =
+        scope === "ngopi"
+          ? "/api/studio/media?scope=ngopi"
+          : "/api/studio/media";
+      const res = await fetch(endpoint, {
         cache: "no-store",
         credentials: "same-origin",
       });
@@ -66,7 +72,8 @@ export function MediaPickerModal({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- trigger async media list fetch when modal opens
       void loadMedia();
     }
-  }, [open]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, scope]);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -77,7 +84,14 @@ export function MediaPickerModal({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const res = await fetch("/api/studio/media", {
+      if (scope === "ngopi") {
+        formData.append("scope", "ngopi");
+      }
+      const endpoint =
+        scope === "ngopi"
+          ? "/api/studio/media?scope=ngopi"
+          : "/api/studio/media";
+      const res = await fetch(endpoint, {
         method: "POST",
         credentials: "same-origin",
         body: formData,

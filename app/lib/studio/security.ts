@@ -2,15 +2,61 @@ const PRODUCTION_STUDIO_HOSTS = ["studio.hirahmat.dev"];
 const DEV_ONLY_STUDIO_HOSTS = ["studio.localhost"];
 const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export function extractHostname(hostHeader: string | null | undefined): string {
-  if (!hostHeader) return "";
+const PORT_SUFFIX_RE = /^(?::(\d{1,5}))?$/;
+const IPV6_BRACKET_HOST_RE = /^\[[0-9a-f:]+\]$/;
+const VALID_HOSTNAME_RE = /^[a-z0-9.-]+$/;
+
+export interface ValidatedHostParts {
+  hostname: string;
+  /** Empty string or validated `:<1..65535>` suffix. */
+  port: string;
+}
+
+/**
+ * Parses and strictly validates an HTTP `Host` header, rejecting any host
+ * containing `@`, `/`, `\`, whitespace, invalid hostname characters, or a
+ * port suffix that does not match `/^(?::\d{1,5})?$/` within `1..65535`.
+ */
+export function parseValidatedHost(
+  hostHeader: string | null | undefined,
+): ValidatedHostParts | null {
+  if (!hostHeader) return null;
   const trimmed = hostHeader.trim().toLowerCase();
+  if (!trimmed || /[@/\\\s]/.test(trimmed)) return null;
+
+  let hostname: string;
+  let rest: string;
+
   if (trimmed.startsWith("[")) {
     const end = trimmed.indexOf("]");
-    return end !== -1 ? trimmed.slice(0, end + 1) : trimmed;
+    if (end === -1) return null;
+    hostname = trimmed.slice(0, end + 1);
+    rest = trimmed.slice(end + 1);
+    if (!IPV6_BRACKET_HOST_RE.test(hostname)) return null;
+  } else {
+    if (trimmed.includes("[") || trimmed.includes("]")) return null;
+    const colonIdx = trimmed.indexOf(":");
+    hostname = colonIdx !== -1 ? trimmed.slice(0, colonIdx) : trimmed;
+    rest = colonIdx !== -1 ? trimmed.slice(colonIdx) : "";
+    if (!hostname || !VALID_HOSTNAME_RE.test(hostname)) return null;
   }
-  const colonIdx = trimmed.indexOf(":");
-  return colonIdx !== -1 ? trimmed.slice(0, colonIdx) : trimmed;
+
+  const portMatch = rest.match(PORT_SUFFIX_RE);
+  if (!portMatch) return null;
+
+  if (portMatch[1] !== undefined) {
+    const portNum = Number.parseInt(portMatch[1], 10);
+    if (Number.isNaN(portNum) || portNum < 1 || portNum > 65535) {
+      return null;
+    }
+    return { hostname, port: `:${portNum}` };
+  }
+
+  return { hostname, port: "" };
+}
+
+export function extractHostname(hostHeader: string | null | undefined): string {
+  return parseValidatedHost(hostHeader)?.hostname ?? "";
 }
 
 export function getAllowedStudioHosts(

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T12:42:00+07:00",
+  "generatedAt": "2026-12-25T18:35:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -78,7 +78,8 @@
       { "name": "reveal-in", "value": "cubic-bezier(0.215, 0.61, 0.355, 1)", "purpose": "Staggered page-load entrance on article headers and TOC (600ms, 70ms slot)." },
       { "name": "cta-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "SmartContactPopover entrance, copy-check swap, and Resume pressable transitions." },
       { "name": "studio-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Studio dialogs, selects, and pressable controls." },
-      { "name": "studio-ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Studio 1:1 finger-tracking mobile bottom sheets." }
+      { "name": "studio-ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Studio 1:1 finger-tracking mobile bottom sheets." },
+      { "name": "ngopi-whisper-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Hero Easter-Egg whisper dialog entrance/exit and CTA feedback (composite-only)." }
     ],
     "breakpoints": [
       { "name": "mobile-lab", "value": "430px" },
@@ -154,6 +155,13 @@
       "description": "Auto-collected cover + inline article images opened in an @base-ui Dialog lightbox with FLIP morph, filmstrip, caption, zoom and touch gestures.",
       "html": "<div class=\"ds-gallery\"><div class=\"ds-gallery-top\"><span class=\"ds-mono\">3 / 12</span><span class=\"ds-gallery-zoom\">− 1× +</span></div><div class=\"ds-gallery-stage\"></div><p class=\"ds-gallery-caption\">Screenshot of the Select Components step in Git Setup.</p><div class=\"ds-gallery-rail\"><i></i><i class=\"on\"></i><i></i></div></div>",
       "css": ".ds-gallery { position: relative; width: 320px; height: 220px; border-radius: 12px; background: rgba(0,0,0,.85); color: #fff; font-family: Inter, system-ui, sans-serif; overflow: hidden; } .ds-gallery-top { display: flex; justify-content: space-between; padding: 8px 10px; font-size: 12px; } .ds-mono { font-family: 'Overpass Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-gallery-stage { margin: 4px 24px; height: 100px; border-radius: 12px; background: #fff; } .ds-gallery-caption { margin: 8px 16px 6px; font-size: 11px; text-align: center; color: rgba(255,255,255,.85); } .ds-gallery-rail { display: flex; justify-content: center; gap: 6px; } .ds-gallery-rail i { width: 28px; height: 20px; border-radius: 6px; background: #ddd; opacity: .55; } .ds-gallery-rail i.on { opacity: 1; box-shadow: 0 0 0 2px #028141; }"
+    },
+    {
+      "name": "Secret Notes Whisper Dialog",
+      "kind": "overlay",
+      "description": "Warm minimalist Base UI invitation dialog opened after tapping Hi -> Rahmat -> Dev on HeroSection, leading into the isolated #NulisAjaDulu notes space.",
+      "html": "<div class=\"ds-whisper\"><div class=\"ds-whisper-dots\"><i></i><i></i><i></i></div><h4>Kamu nemu pintu belakangnya.</h4><p>Mau mampir ngopi? Ruang catatan pribadi di luar portofolio.</p><a class=\"ds-whisper-cta\" href=\"#\">Masuk ke #NulisAjaDulu →</a></div>",
+      "css": ".ds-whisper { width: 320px; padding: 22px; border-radius: 22px; background: #fbfcf8; border: 1px solid #dce7d5; color: #1f291c; font-family: Inter, system-ui, sans-serif; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.12); } .ds-whisper-dots { display: flex; gap: 4px; margin-bottom: 12px; } .ds-whisper-dots i { width: 9px; height: 9px; border-radius: 0 0 3px 3px; background: #eb9234; } .ds-whisper-dots i:nth-child(2) { opacity: 0.75; } .ds-whisper-dots i:nth-child(3) { opacity: 0.5; } .ds-whisper h4 { margin: 0 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.4px; } .ds-whisper p { margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #4a5b44; } .ds-whisper-cta { display: inline-flex; width: 100%; justify-content: center; align-items: center; min-height: 40px; border-radius: 14px; background: #028141; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }"
     }
   ],
   "narrative": {
