@@ -25,7 +25,7 @@ Bayangkan alur satu artikel dulu: saya *brainstorming* dan *review* draf bareng 
 
 Di saat yang sama, ada hal lucu yang terjadi di sisi *engineering*. Dulu bikin CMS sendiri untuk blog pribadi jelas terasa kayak *over-engineering* (baca: cari kerjaan sendiri 😅). Tapi dengan *coding agent* di sebelah kita sekarang, membangun editor internal yang pas dengan kebiasaan sendiri ternyata nggak lagi jadi proyek raksasa yang makan waktu berbulan-bulan.
 
-<LocalVideo src="/images/migrasi-notion-ke-cms-workflow-comparison.mp4" poster="/images/migrasi-notion-ke-cms-workflow-comparison.webp" alt="Animasi perbandingan alur menulis satu artikel: dulu lewat AI, copy-paste ke Notion, Notion API, dan NotionRenderer; sekarang langsung lewat AI atau Studio ke file MDX di GitHub menuju hirahmat.dev" />
+<LocalImage src="/images/migrasi-notion-ke-cms-workflow-comparison.webp" alt="Perbandingan alur menulis satu artikel: dulu lewat AI, copy-paste ke Notion, Notion API, dan NotionRenderer; sekarang langsung lewat AI atau Studio ke file MDX di GitHub menuju hirahmat.dev" />
 
 ## Dari iseng bikin editor, jadi satu sumber kebenaran di GitHub
 
@@ -47,7 +47,7 @@ Tentu saja aksesnya saya kunci ketat: agen hanya boleh menyentuh `status: "draft
 
 Enaknya punya CMS sendiri juga makin kelihatan waktu ada kebutuhan baru yang muncul di tengah jalan. Contoh paling baru: pas saya kepikiran pengen ngecek dan edit memori gaya tulis AI secara manual lewat browser tanpa harus ngintip database, halaman **`Brain`** (`/brain`) langsung bisa saya selipkan ke dalam Studio — lengkap dengan pratinjau Markdown, proteksi konflik versi (`409`), dan otomatis ikut login GitHub yang sudah ada. Di rilis yang sama, Studio bahkan sekalian ketambahan ruang catatan pribadi (`Catatan` / `ngopi.hirahmat.dev`). Hal-hal spesifik kayak gini susah banget kalau masih numpang di platform orang lain.
 
-<LocalImage src="/images/migrasi-notion-ke-cms-brain-mcp-flow.webp" alt="Diagram arsitektur satu pintu HiRahmat Brain MCP: agen AI membaca memori gaya tulis bersama dan menyunting draf terkunci pada status draft dengan expected_sha menuju pratinjau, menu Brain, dan tombol publish manual di Studio" />
+<LocalVideo src="/images/migrasi-notion-ke-cms-brain-mcp-flow.mp4" poster="/images/migrasi-notion-ke-cms-brain-mcp-flow.webp" alt="Animasi alur satu pintu HiRahmat Brain MCP: agen AI membaca memori gaya tulis bersama, menyunting draf terkunci pada status draft dan expected_sha ke file MDX di GitHub, hingga tombol publish manual di studio.hirahmat.dev" />
 
 ## Sisi nggak enaknya? Ya tetap ada
 

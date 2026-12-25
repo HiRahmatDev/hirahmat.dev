@@ -25,7 +25,7 @@ Picture how a single post used to go: I'd brainstorm and refine a draft with AI,
 
 At the same time, the engineering math changed. Building a custom CMS for a personal blog used to be textbook over-engineering. With a coding agent sitting next to you, though, putting together an internal editor tailored to your own exact habits no longer feels like a multi-month detour.
 
-<LocalVideo src="/images/migrasi-notion-ke-cms-workflow-comparison.mp4" poster="/images/migrasi-notion-ke-cms-workflow-comparison.webp" alt="Animated workflow comparison for publishing one article: before via AI, copy-paste into Notion, Notion API, and custom NotionRenderer; now directly via AI or Studio into GitHub MDX files deployed to hirahmat.dev" />
+<LocalImage src="/images/migrasi-notion-ke-cms-workflow-comparison.webp" alt="Workflow comparison for publishing one article: before via AI, copy-paste into Notion, Notion API, and custom NotionRenderer; now directly via AI or Studio into GitHub MDX files deployed to hirahmat.dev" />
 
 ## From a side editor to a single source of truth in GitHub
 
@@ -47,7 +47,7 @@ Access is strictly locked down, of course: agents can only touch `status: "draft
 
 Owning the CMS also pays off the moment a new need pops up mid-week. Case in point: when I wanted a quick way to inspect and tweak my AI writing style memory in the browser without poking around a database, I dropped a **`Brain`** (`/brain`) tab straight into Studio — complete with Markdown preview, `409` version-conflict protection, and the exact same GitHub login. In the same release, Studio even picked up a private notes space (`Catatan` / `ngopi.hirahmat.dev`). Trying to bolt hyper-specific workflows like that onto someone else's platform is usually where the pain starts.
 
-<LocalImage src="/images/migrasi-notion-ke-cms-brain-mcp-flow.webp" alt="Architecture diagram of the single-door HiRahmat Brain MCP flow: AI agents share writing style memory and edit draft-only MDX files with expected_sha guards feeding Studio preview, the Brain tab, and manual publish" />
+<LocalVideo src="/images/migrasi-notion-ke-cms-brain-mcp-flow.mp4" poster="/images/migrasi-notion-ke-cms-brain-mcp-flow.webp" alt="Animated single-door HiRahmat Brain MCP flow: AI agents share writing style memory, commit draft-only MDX edits guarded by status draft and expected_sha to GitHub, and hand off to manual publish in studio.hirahmat.dev" />
 
 ## The downsides? Plenty of those too
 

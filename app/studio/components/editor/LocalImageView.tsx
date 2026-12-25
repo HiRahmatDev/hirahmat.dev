@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ImagePlus, Trash2 } from "lucide-react";
 
@@ -19,12 +19,14 @@ const WIDTH_PRESETS: Array<{ label: string; value: string | null }> = [
 
 export function LocalImageView({
   node,
-  selected,
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
   const { requestReplaceImage } = useEditorNodeActions();
   const altInputId = useId();
+  const figureRef = useRef<HTMLElement | null>(null);
+  const altInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingAltSelRef = useRef<{ start: number; end: number } | null>(null);
   const src = typeof node.attrs.src === "string" ? node.attrs.src : "";
   const alt = typeof node.attrs.alt === "string" ? node.attrs.alt : "";
   const maxWidth =
@@ -34,8 +36,49 @@ export function LocalImageView({
 
   const [controlsOpen, setControlsOpen] = useState(false);
   const [customWidth, setCustomWidth] = useState(maxWidth ?? "");
+  const [altValue, setAltValue] = useState(alt);
+  const [prevAlt, setPrevAlt] = useState(alt);
 
-  const showControls = selected || controlsOpen;
+  if (alt !== prevAlt) {
+    setPrevAlt(alt);
+    setAltValue(alt);
+  }
+
+  useLayoutEffect(() => {
+    const sel = pendingAltSelRef.current;
+    const input = altInputRef.current;
+    if (!sel || !input || document.activeElement !== input) return;
+    pendingAltSelRef.current = null;
+    input.setSelectionRange(sel.start, sel.end);
+  }, [altValue, alt]);
+
+  useEffect(() => {
+    if (!controlsOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (figureRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[role="dialog"]')) {
+        return;
+      }
+      setControlsOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      setControlsOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [controlsOpen]);
 
   function applyCustomWidth(raw: string) {
     setCustomWidth(raw);
@@ -58,29 +101,46 @@ export function LocalImageView({
       contentEditable={false}
     >
       <figure
+        ref={figureRef}
         className={cn(
           "group/img relative rounded-xl transition-shadow",
-          selected && "ring-2 ring-accent/50 ring-offset-2",
+          controlsOpen && "ring-2 ring-accent/50 ring-offset-2",
         )}
-        onClick={() => setControlsOpen(true)}
       >
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={toStudioPreviewSrc(src)}
-            alt={alt}
-            loading="lazy"
-            className="rounded-xl overflow-hidden mx-auto w-full border border-gray-200 block"
-            style={maxWidth ? { maxWidth } : undefined}
-          />
-        ) : (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-10 text-center text-sm text-zinc-500">
-            Missing image source
-          </div>
-        )}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={controlsOpen}
+          aria-label={controlsOpen ? "Hide image settings" : "Edit image settings"}
+          className="cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setControlsOpen((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setControlsOpen((prev) => !prev);
+            }
+          }}
+        >
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={toStudioPreviewSrc(src)}
+              alt={alt}
+              loading="lazy"
+              className="rounded-xl overflow-hidden mx-auto w-full border border-gray-200 block"
+              style={maxWidth ? { maxWidth } : undefined}
+            />
+          ) : (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-10 text-center text-sm text-zinc-500">
+              Missing image source
+            </div>
+          )}
+        </div>
 
-        {showControls ? (
+        {controlsOpen ? (
           <div
+            data-media-controls="true"
             className="mt-2.5 p-2.5 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-2.5"
             onClick={(e) => e.stopPropagation()}
           >
@@ -157,10 +217,23 @@ export function LocalImageView({
                 Alt
               </label>
               <input
+                ref={altInputRef}
                 id={altInputId}
                 type="text"
-                value={alt}
-                onChange={(e) => updateAttributes({ alt: e.target.value })}
+                value={altValue}
+                onChange={(e) => {
+                  const input = e.currentTarget;
+                  const next = input.value;
+                  if (input.selectionStart !== null && input.selectionEnd !== null) {
+                    pendingAltSelRef.current = {
+                      start: input.selectionStart,
+                      end: input.selectionEnd,
+                    };
+                  }
+                  setAltValue(next);
+                  setPrevAlt(next);
+                  updateAttributes({ alt: next });
+                }}
                 placeholder="Describe this image for accessibility…"
                 className="flex-1 min-w-0 min-h-9 md:min-h-7 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 text-base md:text-xs text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900"
               />

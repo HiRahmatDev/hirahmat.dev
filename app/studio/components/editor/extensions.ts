@@ -90,6 +90,10 @@ export const MutedMark = Mark.create({
   },
 });
 
+function stopMediaNodeEvent({ event }: { event: Event }): boolean {
+  return !event.type.startsWith("drag") && event.type !== "drop";
+}
+
 export const LocalImageNode = Node.create({
   name: "localImage",
   group: "block",
@@ -117,7 +121,9 @@ export const LocalImageNode = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(LocalImageView);
+    return ReactNodeViewRenderer(LocalImageView, {
+      stopEvent: stopMediaNodeEvent,
+    });
   },
 });
 
@@ -149,7 +155,9 @@ export const LocalVideoNode = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(LocalVideoView);
+    return ReactNodeViewRenderer(LocalVideoView, {
+      stopEvent: stopMediaNodeEvent,
+    });
   },
 });
 
