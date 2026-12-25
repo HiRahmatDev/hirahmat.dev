@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Auto-Gallery Image Previewer on `/articles/[slug]` and `/id/articles/[slug]`: automatically collects the article cover and all inline `<LocalImage>` items in reading order without changing any MDX files
+- Fullscreen `@base-ui/react` lightbox with FLIP shared-element morph (`transform` + `opacity`), centered thumbnail filmstrip with emerald active ring, `Overpass Mono` counter, `alt` caption that fades during zoom, keyboard navigation (`←`/`→`/`Home`/`End`/`+`/`-`/`0`/`Esc`), zoom & pan, and 1:1 touch swipe/pinch/drag-to-dismiss gestures while keeping Studio `previewMode` untouched
+
 ## [0.27.5] - 2026-12-24
 
 ### Fixed
