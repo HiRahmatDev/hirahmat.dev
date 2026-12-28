@@ -1,0 +1,49 @@
+/* Progressive 7-stop ease-out alpha mask for horizontal carousels.
+ * Applied directly to the scrollable viewport so cards and drop shadows dissolve
+ * smoothly into the canvas with zero white overlay fog or Mach banding. */
+
+.carousel-scroll-mask {
+  --carousel-fade-size: 40px;
+  --scroll-fade-left: 0;
+  --scroll-fade-right: 0;
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 1)) 0px,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.88)) calc(var(--carousel-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.65)) calc(var(--carousel-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.36)) calc(var(--carousel-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.14)) calc(var(--carousel-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.04)) calc(var(--carousel-fade-size) * 0.86),
+    rgb(0 0 0 / 1) var(--carousel-fade-size),
+    rgb(0 0 0 / 1) calc(100% - var(--carousel-fade-size)),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.04)) calc(100% - var(--carousel-fade-size) * 0.86),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.14)) calc(100% - var(--carousel-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.36)) calc(100% - var(--carousel-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.65)) calc(100% - var(--carousel-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.88)) calc(100% - var(--carousel-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 1)) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 1)) 0px,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.88)) calc(var(--carousel-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.65)) calc(var(--carousel-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.36)) calc(var(--carousel-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.14)) calc(var(--carousel-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.04)) calc(var(--carousel-fade-size) * 0.86),
+    rgb(0 0 0 / 1) var(--carousel-fade-size),
+    rgb(0 0 0 / 1) calc(100% - var(--carousel-fade-size)),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.04)) calc(100% - var(--carousel-fade-size) * 0.86),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.14)) calc(100% - var(--carousel-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.36)) calc(100% - var(--carousel-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.65)) calc(100% - var(--carousel-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.88)) calc(100% - var(--carousel-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 1)) 100%
+  );
+}
+
+@media (min-width: 640px) {
+  .carousel-scroll-mask {
+    --carousel-fade-size: 64px;
+  }
+}

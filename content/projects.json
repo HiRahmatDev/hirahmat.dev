@@ -1,31 +1,33 @@
 [
   {
-    "id": "ruang-pantau-multi-agent-orchestration",
+    "id": "hirahmat-dev-studio-brain-mcp",
     "kind": "personal",
     "featured": true,
-    "status": "active",
+    "status": "live",
     "year": "2026",
+    "cover": "/images/hirahmat-dev-studio-brain-mcp-cover.webp",
+    "articleSlug": "migrasi-notion-ke-cms-sendiri-era-ai",
     "stack": [
-      "Next.js",
-      "TypeScript",
-      "Multi-Agent Workflows",
-      "Node.js"
+      "Next.js 16",
+      "React 19",
+      "Cloudflare Workers",
+      "MCP"
     ],
     "title": {
-      "en": "Ruang Pantau & Multi-Agent Orchestration",
-      "id": "Ruang Pantau & Orkestrasi Multi-Agen"
+      "en": "hirahmat.dev Studio & Brain MCP",
+      "id": "hirahmat.dev Studio & Brain MCP"
     },
     "role": {
       "en": "Creator & System Architect",
       "id": "Pembuat & Arsitek Sistem"
     },
     "summary": {
-      "en": "A personal command surface and orchestration workflow for coordinating multiple parallel AI coding agents across projects, worktrees, and review gates.",
-      "id": "Ruang kendali dan alur orkestrasi pribadi untuk mengoordinasikan banyak agen AI paralel lintas proyek, worktree, dan gerbang tinjauan."
+      "en": "Self-hosted MDX CMS and remote MCP bridge pairing AI drafting workflows with manual publishing control.",
+      "id": "CMS MDX mandiri dan jembatan MCP jarak jauh yang memadukan alur draf AI dengan kontrol publikasi manual."
     },
     "outcome": {
-      "en": "Turns multi-repo delivery, cross-model reviews, and daily status visibility into a calm, repeatable solo engineering loop.",
-      "id": "Mengubah pengiriman lintas repo, tinjauan lintas model, dan visibilitas status harian menjadi alur kerja solo yang tenang dan terukur."
+      "en": "Replaced third-party CMS lock-in with a zero-public-bundle GitHub studio, shared editorial voice memory, and draft-only agent guardrails.",
+      "id": "Menggantikan ketergantungan CMS pihak ketiga dengan studio GitHub berjejak 0 byte di halaman publik, memori gaya tulis bersama, dan pagar khusus draf untuk agen AI."
     }
   },
   {
@@ -34,6 +36,7 @@
     "featured": true,
     "status": "active",
     "year": "2026",
+    "cover": "/images/ai-game-localization-pipeline.webp",
     "stack": [
       "Python",
       "TypeScript",
@@ -49,18 +52,18 @@
       "id": "Pembuat & Engineer Pipeline"
     },
     "summary": {
-      "en": "An automated localization pipeline for translating narrative-heavy game scripts into natural Indonesian with glossary locking, context batching, and quality checks.",
-      "id": "Pipeline lokalisasi otomatis untuk menerjemahkan naskah gim bernarasi panjang ke bahasa Indonesia yang natural dengan glosarium terkunci, pemrosesan berkonteks, dan pemeriksaan mutu."
+      "en": "Automated narrative localization pipeline translating game scripts into natural Indonesian with locked glossaries and QA checks.",
+      "id": "Pipeline lokalisasi otomatis untuk menerjemahkan naskah gim ke bahasa Indonesia yang natural dengan glosarium terkunci dan cek mutu."
     },
     "outcome": {
-      "en": "Maintains character voice, terminology consistency, and formatting integrity across thousands of dialogue lines.",
-      "id": "Menjaga karakter suara tokoh, konsistensi istilah, dan keutuhan format di ribuan baris dialog."
+      "en": "Preserves character voice, terminology consistency, and control-code integrity across thousands of dialogue lines.",
+      "id": "Menjaga gaya bicara tiap tokoh, konsistensi istilah, dan keutuhan format kode dialog di ribuan baris naskah."
     }
   },
   {
     "id": "murajaah-at-taisir",
     "kind": "personal",
-    "featured": false,
+    "featured": true,
     "status": "live",
     "year": "2025",
     "cover": "/images/murajaah-at-taisir.png",
@@ -81,8 +84,8 @@
       "id": "Pembuat, Desainer & Developer"
     },
     "summary": {
-      "en": "An interactive Qur'an revision web app inspired by the At-Taisir visual mushaf method, surfacing randomized verses while preserving their real page layout.",
-      "id": "Aplikasi web murajaah Qur'an interaktif yang terinspirasi metode visual mushaf At-Taisir, menampilkan ayat acak sambil mempertahankan posisi aslinya di halaman mushaf."
+      "en": "Interactive Qur'an revision web app surfacing randomized verses while preserving their real At-Taisir mushaf page layout.",
+      "id": "Aplikasi web murajaah Qur'an interaktif yang menampilkan ayat acak sambil mempertahankan posisi aslinya di halaman mushaf At-Taisir."
     },
     "outcome": {
       "en": "Delivers a calm, distraction-free revision experience directly in the browser with no backend overhead.",
@@ -90,127 +93,11 @@
     }
   },
   {
-    "id": "conflua",
-    "kind": "work",
-    "featured": true,
-    "status": "live",
-    "year": "2026",
-    "stack": [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "Frontend Architecture"
-    ],
-    "title": {
-      "en": "Conflua",
-      "id": "Conflua"
-    },
-    "role": {
-      "en": "Frontend Engineer & AI-Assisted Builder",
-      "id": "Frontend Engineer & Builder Berbantuan AI"
-    },
-    "summary": {
-      "en": "A lead capture and form workflow platform built for clean integration across product landing pages and marketing funnels.",
-      "id": "Platform penangkapan prospek dan alur formulir yang dirancang agar mudah diintegrasikan ke berbagai landing page dan kanal pemasaran."
-    },
-    "outcome": {
-      "en": "Standardized embeddable lead flows and responsive user experiences across multiple product surfaces.",
-      "id": "Menstandarkan alur formulir prospek yang dapat disematkan serta pengalaman responsif di berbagai permukaan produk."
-    }
-  },
-  {
-    "id": "relay",
-    "kind": "work",
-    "featured": true,
-    "status": "live",
-    "year": "2026",
-    "stack": [
-      "React",
-      "TypeScript",
-      "Realtime UI",
-      "Design Craft"
-    ],
-    "title": {
-      "en": "Relay",
-      "id": "Relay"
-    },
-    "role": {
-      "en": "Frontend Engineer",
-      "id": "Frontend Engineer"
-    },
-    "summary": {
-      "en": "A fast team communication workspace focused on structured threads, responsive messaging interactions, and clear daily signal.",
-      "id": "Ruang komunikasi tim yang cepat dengan fokus pada utas terstruktur, interaksi pesan yang responsif, dan kejelasan informasi harian."
-    },
-    "outcome": {
-      "en": "Improved day-to-day team collaboration through crisp message ergonomics and dependable realtime UI behavior.",
-      "id": "Meningkatkan kolaborasi harian tim lewat ergonomi pesan yang rapi dan perilaku antarmuka realtime yang andal."
-    }
-  },
-  {
-    "id": "fitaflow",
-    "kind": "work",
-    "featured": false,
-    "status": "live",
-    "year": "2026",
-    "stack": [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "Motion"
-    ],
-    "title": {
-      "en": "FitAFlow",
-      "id": "FitAFlow"
-    },
-    "role": {
-      "en": "Frontend Engineer",
-      "id": "Frontend Engineer"
-    },
-    "summary": {
-      "en": "A web product experience for fitness and habit routines crafted with responsive layouts and accessible interaction patterns.",
-      "id": "Pengalaman produk web untuk rutinitas kebugaran dan kebiasaan harian yang dibangun dengan tata letak responsif dan pola interaksi yang mudah diakses."
-    },
-    "outcome": {
-      "en": "Shipped cohesive marketing and product interfaces optimized for mobile and desktop conversion journeys.",
-      "id": "Menghadirkan antarmuka pemasaran dan produk yang konsisten serta optimal di perangkat seluler maupun desktop."
-    }
-  },
-  {
-    "id": "dox",
-    "kind": "work",
-    "featured": false,
-    "status": "live",
-    "year": "2026",
-    "stack": [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "Web Performance"
-    ],
-    "title": {
-      "en": "Dox",
-      "id": "Dox"
-    },
-    "role": {
-      "en": "Frontend Engineer",
-      "id": "Frontend Engineer"
-    },
-    "summary": {
-      "en": "A web presence and onboarding journey designed to explain document workflow tooling with clarity and speed.",
-      "id": "Tampilan web dan alur pengenalan produk yang dirancang untuk menjelaskan alat alur dokumen secara jernih dan cepat."
-    },
-    "outcome": {
-      "en": "Delivered a lightweight, conversion-ready web experience aligned with brand typography and motion standards.",
-      "id": "Menghadirkan pengalaman web yang ringan dan siap konversi sesuai standar tipografi serta gerak merek."
-    }
-  },
-  {
     "id": "kulina-ops-dashboard",
     "kind": "work",
     "featured": true,
-    "status": "live",
-    "year": "2019–Present",
+    "status": "maintenance",
+    "year": "2020–2026",
     "cover": "/images/kulina-ops.jpg",
     "articleSlug": "aplikasi-dashboard-operasional-kulina",
     "stack": [
@@ -232,39 +119,8 @@
       "id": "Dashboard operasional internal yang menopang pelacakan pesanan harian, manajemen pengantaran, dan kendali operasional di Kulina."
     },
     "outcome": {
-      "en": "Modernized legacy modules incrementally toward TypeScript while shipping new high-fidelity product features without disrupting daily operations.",
-      "id": "Memodernisasi modul lama secara bertahap ke TypeScript sekaligus merilis fitur baru dari tim produk tanpa mengganggu operasional harian."
-    }
-  },
-  {
-    "id": "mimo-ai-recruiter-dashboard",
-    "kind": "work",
-    "featured": true,
-    "status": "active",
-    "year": "2025",
-    "cover": "/images/mimo.jpg",
-    "articleSlug": "aplikasi-dashboard-rekruter-ai",
-    "stack": [
-      "Next.js",
-      "TypeScript",
-      "AI-Assisted UI",
-      "Tailwind CSS"
-    ],
-    "title": {
-      "en": "Mimo AI Recruiter Dashboard",
-      "id": "Aplikasi Dashboard Rekruter AI (Mimo)"
-    },
-    "role": {
-      "en": "Frontend Developer",
-      "id": "Frontend Developer"
-    },
-    "summary": {
-      "en": "An AI-assisted recruiting dashboard designed to help hiring teams compose interviews and evaluate candidate signals clearly.",
-      "id": "Dashboard rekrutmen berbantuan AI yang dirancang untuk membantu tim rekrutmen menyusun wawancara dan membaca sinyal kandidat secara jernih."
-    },
-    "outcome": {
-      "en": "Translated complex NLP-assisted candidate workflows into an intuitive, structured workspace for HR teams.",
-      "id": "Menerjemahkan alur seleksi kandidat berbantuan NLP yang kompleks menjadi ruang kerja yang intuitif dan terstruktur bagi tim HR."
+      "en": "Maintained nearly six years in production through incremental TypeScript refactoring and UI framework upgrades through August 2026; now stable in maintenance-only mode.",
+      "id": "Dirawat hampir enam tahun di produksi lewat refactoring TypeScript bertahap dan pembaruan framework UI hingga Agustus 2026; kini stabil di mode maintenance."
     }
   }
 ]

@@ -158,3 +158,39 @@ export function formatGalleryLabel(
     key in vars ? String(vars[key]) : match,
   );
 }
+
+export type GalleryKeyAction =
+  | "prev"
+  | "next"
+  | "first"
+  | "last"
+  | "zoom-in"
+  | "zoom-out"
+  | "zoom-reset"
+  | null;
+
+/** Map a lightbox keyboard event `key` to its gallery action. */
+export function resolveGalleryKeyAction(key: string): GalleryKeyAction {
+  switch (key) {
+    case "ArrowLeft":
+      return "prev";
+    case "ArrowRight":
+      return "next";
+    case "Home":
+      return "first";
+    case "End":
+      return "last";
+    case "+":
+    case "=":
+    case "ArrowUp":
+      return "zoom-in";
+    case "-":
+    case "_":
+    case "ArrowDown":
+      return "zoom-out";
+    case "0":
+      return "zoom-reset";
+    default:
+      return null;
+  }
+}

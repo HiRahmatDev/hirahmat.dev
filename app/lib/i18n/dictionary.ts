@@ -1,4 +1,8 @@
-import type { ArticleCategory, ArticleFilterCategory } from "@/app/lib/content/types";
+import type {
+  ArticleCategory,
+  ArticleFilterCategory,
+  Project,
+} from "@/app/lib/content/types";
 import type { Locale } from "./config";
 
 export interface CtaDictionary {
@@ -52,6 +56,17 @@ export interface SiteDictionary {
     detailCta: string;
     liveCta: string;
     viewMore: string;
+    scrollLeft: string;
+    scrollRight: string;
+    dialog: {
+      closeLabel: string;
+      closeButton: string;
+      roleLabel: string;
+      impactLabel: string;
+      stackLabel: string;
+      kindLabels: Record<Project["kind"], string>;
+      statusLabels: Record<Project["status"], string>;
+    };
   };
   about: {
     headingLead: string;
@@ -155,6 +170,25 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       detailCta: "Project Details",
       liveCta: "Try Live",
       viewMore: "View More",
+      scrollLeft: "Scroll projects left",
+      scrollRight: "Scroll projects right",
+      dialog: {
+        closeLabel: "Close project details",
+        closeButton: "Close",
+        roleLabel: "Role",
+        impactLabel: "Outcome",
+        stackLabel: "Stack",
+        kindLabels: {
+          personal: "Personal",
+          work: "Work",
+        },
+        statusLabels: {
+          live: "Live",
+          active: "Active",
+          maintenance: "Maintenance",
+          archived: "Archived",
+        },
+      },
     },
     about: {
       headingLead: "About ",
@@ -292,6 +326,25 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
       detailCta: "Detail Proyek",
       liveCta: "Coba demo",
       viewMore: "Lihat Lainnya",
+      scrollLeft: "Geser proyek ke kiri",
+      scrollRight: "Geser proyek ke kanan",
+      dialog: {
+        closeLabel: "Tutup detail proyek",
+        closeButton: "Tutup",
+        roleLabel: "Peran",
+        impactLabel: "Dampak",
+        stackLabel: "Teknologi",
+        kindLabels: {
+          personal: "Personal",
+          work: "Pekerjaan",
+        },
+        statusLabels: {
+          live: "Tayang",
+          active: "Aktif",
+          maintenance: "Maintenance",
+          archived: "Arsip",
+        },
+      },
     },
     about: {
       headingLead: "Siapa ",

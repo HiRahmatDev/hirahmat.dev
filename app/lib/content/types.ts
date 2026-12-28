@@ -45,7 +45,7 @@ export interface Project {
   id: string;
   kind: "personal" | "work";
   featured: boolean;
-  status: "live" | "active" | "archived";
+  status: "live" | "active" | "maintenance" | "archived";
   year: string;
   cover?: string;
   liveUrl?: string;

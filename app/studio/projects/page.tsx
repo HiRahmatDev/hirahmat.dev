@@ -62,6 +62,7 @@ const KIND_ITEMS: Record<Project["kind"], string> = {
 const STATUS_ITEMS: Record<Project["status"], string> = {
   live: "Live",
   active: "Active",
+  maintenance: "Maintenance",
   archived: "Archived",
 };
 
@@ -551,6 +552,7 @@ export default function StudioProjectsPage() {
                           if (
                             value === "live" ||
                             value === "active" ||
+                            value === "maintenance" ||
                             value === "archived"
                           ) {
                             updateProject({ status: value });
@@ -563,6 +565,9 @@ export default function StudioProjectsPage() {
                         <SelectContent>
                           <SelectItem value="live">Live</SelectItem>
                           <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="maintenance">
+                            Maintenance
+                          </SelectItem>
                           <SelectItem value="archived">Archived</SelectItem>
                         </SelectContent>
                       </Select>

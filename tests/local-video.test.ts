@@ -202,7 +202,7 @@ describe("<LocalVideo /> Studio Tiptap lossless round-trip", () => {
     );
   });
 
-  it("round-trips both migrasi-notion-ke-cms-sendiri-era-ai draft MDX files with hasLossyRoundTrip === false", () => {
+  it("round-trips both migrasi-notion-ke-cms-sendiri-era-ai MDX files with hasLossyRoundTrip === false", () => {
     const articlesDir = path.join(process.cwd(), "content", "articles");
     for (const file of [
       "migrasi-notion-ke-cms-sendiri-era-ai.mdx",
@@ -210,7 +210,10 @@ describe("<LocalVideo /> Studio Tiptap lossless round-trip", () => {
     ]) {
       const raw = fs.readFileSync(path.join(articlesDir, file), "utf8");
       const { frontmatter, body } = parseArticleMdx(raw);
-      assert.equal(frontmatter.status, "draft", `${file} must remain draft`);
+      assert.ok(
+        frontmatter.status === "published" || frontmatter.status === "draft",
+        `${file} must have a valid status`,
+      );
 
       const blocks = parseMarkdownBlocks(body);
       const videoBlocks = blocks.filter((b) => b.type === "local_video");

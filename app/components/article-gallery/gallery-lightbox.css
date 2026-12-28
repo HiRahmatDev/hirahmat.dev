@@ -1,0 +1,49 @@
+/* Progressive 7-stop ease-out alpha mask for GalleryLightbox thumbnail filmstrip.
+ * Uses CSS mask-image driven by --scroll-fade-left / --scroll-fade-right so thumbnails
+ * dissolve seamlessly into the translucent blurred backdrop with zero dark seams or Mach bands. */
+
+.gallery-thumb-rail {
+  --thumb-fade-size: 36px;
+  --scroll-fade-left: 0;
+  --scroll-fade-right: 0;
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 1)) 0px,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.88)) calc(var(--thumb-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.65)) calc(var(--thumb-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.36)) calc(var(--thumb-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.14)) calc(var(--thumb-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.04)) calc(var(--thumb-fade-size) * 0.86),
+    rgb(0 0 0 / 1) var(--thumb-fade-size),
+    rgb(0 0 0 / 1) calc(100% - var(--thumb-fade-size)),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.04)) calc(100% - var(--thumb-fade-size) * 0.86),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.14)) calc(100% - var(--thumb-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.36)) calc(100% - var(--thumb-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.65)) calc(100% - var(--thumb-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.88)) calc(100% - var(--thumb-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 1)) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 1)) 0px,
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.88)) calc(var(--thumb-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.65)) calc(var(--thumb-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.36)) calc(var(--thumb-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.14)) calc(var(--thumb-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-left, 0) * 0.04)) calc(var(--thumb-fade-size) * 0.86),
+    rgb(0 0 0 / 1) var(--thumb-fade-size),
+    rgb(0 0 0 / 1) calc(100% - var(--thumb-fade-size)),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.04)) calc(100% - var(--thumb-fade-size) * 0.86),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.14)) calc(100% - var(--thumb-fade-size) * 0.7),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.36)) calc(100% - var(--thumb-fade-size) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.65)) calc(100% - var(--thumb-fade-size) * 0.3),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 0.88)) calc(100% - var(--thumb-fade-size) * 0.14),
+    rgb(0 0 0 / calc(1 - var(--scroll-fade-right, 0) * 1)) 100%
+  );
+}
+
+@media (min-width: 640px) {
+  .gallery-thumb-rail {
+    --thumb-fade-size: 48px;
+  }
+}

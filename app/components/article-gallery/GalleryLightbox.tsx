@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 
+import { useHorizontalScrollBounds } from "@/app/components/useHorizontalScrollBounds";
 import {
   type GalleryImage,
   type Point,
@@ -25,11 +26,13 @@ import {
   nextZoomStep,
   panAfterZoom,
   prevZoomStep,
+  resolveGalleryKeyAction,
   resolveSwipe,
   shouldDismiss,
 } from "@/app/lib/article-gallery";
 
 import type { GalleryLabels } from "./ArticleGallery";
+import "./gallery-lightbox.css";
 
 const SILKY = "cubic-bezier(0.5, 0.5, 0, 1)";
 const FRAME_RADIUS = 12;
@@ -87,12 +90,24 @@ export function GalleryLightbox({
   const [loaded, setLoaded] = useState<Record<number, boolean>>({});
   const [reduced, setReduced] = useState(() => prefersReducedMotion());
   const [frameEl, setFrameEl] = useState<HTMLDivElement | null>(null);
+  const [railEl, setRailEl] = useState<HTMLDivElement | null>(null);
 
   const popupRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
+  const setRailNode = useCallback((el: HTMLDivElement | null) => {
+    railRef.current = el;
+    setRailEl(el);
+  }, []);
+  const {
+    canScrollLeft: canScrollRailLeft,
+    canScrollRight: canScrollRailRight,
+    updateScrollBounds: updateRailScrollBounds,
+  } = useHorizontalScrollBounds(railEl, {
+    recalcKey: `${items.length}-${index}-${stage.width}`,
+  });
   const thumbRefs = useRef(new Map<number, HTMLButtonElement>());
   const frameElRef = useRef<HTMLDivElement | null>(null);
   const openedRef = useRef(false);
@@ -341,35 +356,29 @@ export function GalleryLightbox({
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    switch (e.key) {
-      case "ArrowLeft":
-        e.preventDefault();
+    const action = resolveGalleryKeyAction(e.key);
+    if (!action) return;
+    e.preventDefault();
+    switch (action) {
+      case "prev":
         goTo(indexRef.current - 1, 180);
         break;
-      case "ArrowRight":
-        e.preventDefault();
+      case "next":
         goTo(indexRef.current + 1, 180);
         break;
-      case "Home":
-        e.preventDefault();
+      case "first":
         goTo(0, 180);
         break;
-      case "End":
-        e.preventDefault();
+      case "last":
         goTo(items.length - 1, 180);
         break;
-      case "+":
-      case "=":
-        e.preventDefault();
+      case "zoom-in":
         applyZoom(nextZoomStep(viewRef.current.zoom));
         break;
-      case "-":
-      case "_":
-        e.preventDefault();
+      case "zoom-out":
         applyZoom(prevZoomStep(viewRef.current.zoom));
         break;
-      case "0":
-        e.preventDefault();
+      case "zoom-reset":
         applyZoom(1);
         break;
     }
@@ -407,14 +416,16 @@ export function GalleryLightbox({
 
   // Keep the active thumbnail centered in the filmstrip.
   useEffect(() => {
-    const rail = railRef.current;
+    const rail = railEl;
     const thumb = thumbRefs.current.get(index);
     if (!rail || !thumb) return;
     rail.scrollTo({
       left: thumb.offsetLeft - rail.clientWidth / 2 + thumb.clientWidth / 2,
       behavior: reduced || !openedRef.current ? "auto" : "smooth",
     });
-  }, [index, reduced]);
+    const rafId = window.requestAnimationFrame(updateRailScrollBounds);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [railEl, index, reduced, updateRailScrollBounds]);
 
   // --- Pointer gestures --------------------------------------------------
 
@@ -805,7 +816,7 @@ export function GalleryLightbox({
                 <button
                   type="button"
                   aria-label={labels.zoomOut}
-                  title={`${labels.zoomOut} (-)`}
+                  title={`${labels.zoomOut} (- / ↓)`}
                   disabled={view.zoom <= 1.01}
                   onClick={() => applyZoom(prevZoomStep(view.zoom))}
                   className={iconButton + " size-9"}
@@ -824,7 +835,7 @@ export function GalleryLightbox({
                 <button
                   type="button"
                   aria-label={labels.zoomIn}
-                  title={`${labels.zoomIn} (+)`}
+                  title={`${labels.zoomIn} (+ / ↑)`}
                   disabled={view.zoom >= 2.99}
                   onClick={() => applyZoom(nextZoomStep(view.zoom))}
                   className={iconButton + " size-9"}
@@ -904,44 +915,52 @@ export function GalleryLightbox({
               ) : null}
               {multi ? (
                 <div
-                  ref={railRef}
-                  role="group"
-                  aria-label={labels.thumbnails}
+                  data-gallery-rail-wrapper
                   className={
                     (zoomed ? "pointer-events-none" : "pointer-events-auto") +
-                    " relative mx-auto flex w-fit max-w-[min(48rem,100%)] gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    " relative mx-auto w-fit max-w-[min(48rem,100%)]"
                   }
                 >
-                  {items.map((item, i) => (
-                    <button
-                      key={i}
-                      ref={(el) => {
-                        if (el) thumbRefs.current.set(i, el);
-                        else thumbRefs.current.delete(i);
-                      }}
-                      type="button"
-                      aria-label={formatGalleryLabel(labels.showImage, {
-                        index: i + 1,
-                      })}
-                      aria-current={i === index}
-                      onClick={() => goTo(i, 300)}
-                      className={
-                        "relative h-10 w-14 shrink-0 overflow-hidden rounded-md outline-none transition-[opacity,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-white " +
-                        (i === index
-                          ? "opacity-100 ring-2 ring-[#028141] ring-offset-2 ring-offset-black/80"
-                          : "opacity-55 hover:opacity-90")
-                      }
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={galleryThumbSrc(item.src)}
-                        alt=""
-                        loading="lazy"
-                        draggable={false}
-                        className="size-full object-cover"
-                      />
-                    </button>
-                  ))}
+                  <div
+                    ref={setRailNode}
+                    role="group"
+                    aria-label={labels.thumbnails}
+                    data-fade-left={canScrollRailLeft ? "true" : "false"}
+                    data-fade-right={canScrollRailRight ? "true" : "false"}
+                    onScroll={updateRailScrollBounds}
+                    className="gallery-thumb-rail flex max-w-full gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {items.map((item, i) => (
+                      <button
+                        key={i}
+                        ref={(el) => {
+                          if (el) thumbRefs.current.set(i, el);
+                          else thumbRefs.current.delete(i);
+                        }}
+                        type="button"
+                        aria-label={formatGalleryLabel(labels.showImage, {
+                          index: i + 1,
+                        })}
+                        aria-current={i === index}
+                        onClick={() => goTo(i, 300)}
+                        className={
+                          "relative h-10 w-14 shrink-0 overflow-hidden rounded-md outline-none transition-[opacity,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-white " +
+                          (i === index
+                            ? "opacity-100 ring-2 ring-[#028141] ring-offset-2 ring-offset-black/80"
+                            : "opacity-55 hover:opacity-90")
+                        }
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={galleryThumbSrc(item.src)}
+                          alt=""
+                          loading="lazy"
+                          draggable={false}
+                          className="size-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : null}
             </div>

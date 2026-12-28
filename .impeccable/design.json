@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T00:02:00+07:00",
+  "generatedAt": "2026-12-28T12:45:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -64,7 +64,7 @@
       "headline": { "displayName": "Headline", "purpose": "Section headings, article titles, and resume masthead." },
       "title": { "displayName": "Title", "purpose": "Featured project card titles and contact banner heading." },
       "body": { "displayName": "Body", "purpose": "Descriptions, bio journey nodes, and article prose (max 60ch)." },
-      "mono": { "displayName": "Mono", "purpose": "Brand mark, code blocks, LocaleToggle, resume metadata/kickers, and action links." }
+      "mono": { "displayName": "Mono", "purpose": "Brand mark, code blocks, LocaleToggle, and resume metadata/kickers." }
     },
     "shadows": [
       { "name": "navbar-floating", "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)", "purpose": "Scrolled translucent sticky navbar, active LocaleToggle chip, and Resume print button." },
@@ -79,7 +79,9 @@
       { "name": "cta-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "SmartContactPopover entrance, copy-check swap, and Resume pressable transitions." },
       { "name": "studio-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Studio dialogs, selects, and pressable controls." },
       { "name": "studio-ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Studio 1:1 finger-tracking mobile bottom sheets." },
-      { "name": "ngopi-whisper-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Hero Easter-Egg whisper dialog entrance/exit and CTA feedback (composite-only)." }
+      { "name": "ngopi-whisper-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Hero Easter-Egg whisper dialog entrance/exit and CTA feedback (composite-only)." },
+      { "name": "project-card-fan", "value": "cubic-bezier(0.5, 0.5, 0, 1)", "purpose": "Selected Projects delicate idle stacked echo (-4px, +2px, -0.5deg, opacity 0.38) fanning out to -10px, +6px, -2deg / +2deg on hover plus -2px card lift (300ms composite-only transform & opacity)." },
+      { "name": "project-dialog-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Project Detail Dialog entrance/exit opacity and scale/translate transition (220ms composite-only)." }
     ],
     "breakpoints": [
       { "name": "mobile-lab", "value": "430px" },
@@ -137,9 +139,16 @@
       "name": "Featured Project Card",
       "kind": "card",
       "refersTo": "card-project",
-      "description": "Signature emerald horizontal card with concise copy and tilted layered preview.",
+      "description": "Signature emerald horizontal card with concise copy and dual-image preview that shows a delicate stacked echo peek (-4px, +2px, -0.5deg) behind a straight 0deg cover at rest and lifts -2px while fanning out (-10px, +6px, -2deg / +2deg) on hover or focus-within, paired with shared container-edge circular scroll arrows (sm+) and a progressive 7-stop ease-out CSS mask-image edge fade.",
       "html": "<article class=\"ds-project-card\"><div class=\"ds-project-copy\"><h3>Muraja'ah at-Taisir</h3><p>Interactive Qur'an revision app preserving real mushaf page positions.</p><a class=\"ds-project-btn\" href=\"#\">Project Details</a></div><div class=\"ds-project-thumb\" aria-hidden=\"true\"></div></article>",
-      "css": ".ds-project-card { position: relative; display: flex; justify-content: space-between; gap: 12px; width: 420px; height: 210px; padding: 20px; border-radius: 24px; background: var(--accent, #028141); color: #ffffff; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); font-family: Inter, system-ui, sans-serif; } .ds-project-copy { display: flex; flex-direction: column; justify-content: space-between; max-width: 190px; } .ds-project-copy h3 { margin: 0 0 8px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.35px; } .ds-project-copy p { margin: 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, 0.92); } .ds-project-btn { width: fit-content; display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 20px; border: 1px solid #ffffff; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-project-btn:hover { translate: 0 -2px; } .ds-project-thumb { width: 170px; height: 150px; align-self: flex-end; border-radius: 6px; background: linear-gradient(135deg, #ffffff 0%, #e6f7ed 100%); transform: rotate(2deg) translate(20px, 24px); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }"
+      "css": ".ds-project-card { position: relative; display: flex; justify-content: space-between; gap: 12px; width: 420px; height: 210px; padding: 20px; border-radius: 24px; background: var(--accent, #028141); color: #ffffff; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); font-family: Inter, system-ui, sans-serif; } .ds-project-copy { display: flex; flex-direction: column; justify-content: space-between; max-width: 190px; } .ds-project-copy h3 { margin: 0 0 8px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.35px; } .ds-project-copy p { margin: 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, 0.92); } .ds-project-btn { width: fit-content; display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 20px; border: 1px solid #ffffff; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; translate: 0 0; transition: translate 150ms cubic-bezier(0.5, 0.5, 0, 1); } .ds-project-btn:hover { translate: 0 -2px; } .ds-project-thumb { width: 170px; height: 150px; align-self: flex-end; border-radius: 6px; background: linear-gradient(135deg, #ffffff 0%, #e6f7ed 100%); transform: rotate(0deg) translate(20px, 24px); transition: transform 300ms cubic-bezier(0.5, 0.5, 0, 1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); } .ds-project-card:hover .ds-project-thumb { transform: rotate(2deg) translate(22px, 21px); }"
+    },
+    {
+      "name": "Project Detail Dialog",
+      "kind": "overlay",
+      "description": "Calm @base-ui/react Dialog presenting enlarged cover preview, metadata, role, summary, outcome card, and mono stack chips for featured projects without a published article or live URL.",
+      "html": "<div class=\"ds-proj-dialog\"><div class=\"ds-proj-dialog-head\"><span>2026 · <strong>Active</strong> · Personal</span><button type=\"button\" aria-label=\"Close\">×</button></div><div class=\"ds-proj-dialog-cover\"></div><h4>AI Game Localization Pipeline</h4><p>Automated narrative localization pipeline translating game scripts into natural Indonesian.</p><div class=\"ds-proj-dialog-outcome\"><span>OUTCOME</span><p>Preserves character voice and terminology consistency across thousands of lines.</p></div></div>",
+      "css": ".ds-proj-dialog { width: 340px; border-radius: 20px; border: 1px solid rgba(0, 0, 0, 0.1); background: #ffffff; color: #1e1e1e; font-family: Inter, system-ui, sans-serif; padding: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12); } .ds-proj-dialog-head { display: flex; align-items: center; justify-content: space-between; font-family: 'Overpass Mono', ui-monospace, monospace; font-size: 11px; color: #434343; margin-bottom: 12px; } .ds-proj-dialog-head strong { color: #028141; } .ds-proj-dialog-head button { width: 28px; height: 28px; border-radius: 9999px; border: none; background: #f6f6f6; color: #1e1e1e; cursor: pointer; } .ds-proj-dialog-cover { height: 96px; border-radius: 12px; border: 1px solid #e4e4e7; background: #f6f6f6; margin-bottom: 12px; } .ds-proj-dialog h4 { margin: 0 0 6px; font-size: 17px; font-weight: 700; letter-spacing: -0.4px; } .ds-proj-dialog p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #434343; } .ds-proj-dialog-outcome { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #f6f6f6; border: 1px solid #e4e4e7; } .ds-proj-dialog-outcome span { display: block; font-family: 'Overpass Mono', ui-monospace, monospace; font-size: 10px; font-weight: 700; color: #028141; margin-bottom: 4px; }"
     },
     {
       "name": "Compact Contact Banner",
@@ -152,7 +161,7 @@
       "name": "Article Image Gallery",
       "kind": "overlay",
       "refersTo": "article-gallery",
-      "description": "Auto-collected cover + inline article images opened in an @base-ui Dialog lightbox with FLIP morph, filmstrip, caption, zoom and touch gestures.",
+      "description": "Auto-collected cover + inline article images opened in an @base-ui Dialog lightbox with FLIP morph, alpha-faded filmstrip, caption, zoom (including ArrowUp/ArrowDown keyboard steps), and touch gestures.",
       "html": "<div class=\"ds-gallery\"><div class=\"ds-gallery-top\"><span class=\"ds-mono\">3 / 12</span><span class=\"ds-gallery-zoom\">− 1× +</span></div><div class=\"ds-gallery-stage\"></div><p class=\"ds-gallery-caption\">Screenshot of the Select Components step in Git Setup.</p><div class=\"ds-gallery-rail\"><i></i><i class=\"on\"></i><i></i></div></div>",
       "css": ".ds-gallery { position: relative; width: 320px; height: 220px; border-radius: 12px; background: rgba(0,0,0,.85); color: #fff; font-family: Inter, system-ui, sans-serif; overflow: hidden; } .ds-gallery-top { display: flex; justify-content: space-between; padding: 8px 10px; font-size: 12px; } .ds-mono { font-family: 'Overpass Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-gallery-stage { margin: 4px 24px; height: 100px; border-radius: 12px; background: #fff; } .ds-gallery-caption { margin: 8px 16px 6px; font-size: 11px; text-align: center; color: rgba(255,255,255,.85); } .ds-gallery-rail { display: flex; justify-content: center; gap: 6px; } .ds-gallery-rail i { width: 28px; height: 20px; border-radius: 6px; background: #ddd; opacity: .55; } .ds-gallery-rail i.on { opacity: 1; box-shadow: 0 0 0 2px #028141; }"
     },
@@ -171,7 +180,7 @@
       "Pure white canvas with high-contrast charcoal typography and one emerald primary accent.",
       "Generous breathing room with restrained density (one primary CTA + quiet View Resume ↗ in Hero, clean emerald cards in Selected Projects).",
       "Signature silky micro-motion (cubic-bezier(0.5, 0.5, 0, 1)) across buttons, links, cards, and navigation, with zero horizontal scrollbar shift.",
-      "Editorial monospace accents (Overpass Mono) for <hirahmat.dev/>, code, LocaleToggle, resume metadata, and subtle action links."
+      "Editorial monospace accents (Overpass Mono) for <hirahmat.dev/>, code, LocaleToggle, and resume metadata."
     ],
     "rules": [
       {

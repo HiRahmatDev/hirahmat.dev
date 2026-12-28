@@ -100,7 +100,7 @@ Interactive affordances feel crisp and responsive: buttons and links lift subtly
 - Pure white canvas with high-contrast charcoal typography and one emerald primary accent.
 - Generous breathing room with restrained density (one primary CTA + quiet `View Resume ↗` in Hero, clean emerald cards in *Selected Projects*).
 - Signature silky micro-motion (`cubic-bezier(0.5, 0.5, 0, 1)`) across buttons, links, cards, and navigation, with zero horizontal scrollbar shift.
-- Editorial monospace accents (`Overpass Mono`) for `<hirahmat.dev/>`, code, `LocaleToggle`, resume metadata, and subtle action links.
+- Editorial monospace accents (`Overpass Mono`) for `<hirahmat.dev/>`, code, `LocaleToggle`, and resume metadata.
 
 ## Colors
 
@@ -125,7 +125,7 @@ A disciplined high-contrast light palette anchored by pure white, charcoal ink, 
 ## Typography
 
 **Display / Body Font:** `Inter` (`--font-inter-sans`, weights 300–900, normal & italic) — clean neo-grotesque with tight display tracking.
-**Mono / Code Font:** `Overpass Mono` (`--font-overpass-mono`) — `<hirahmat.dev/>`, code blocks, `LocaleToggle`, resume metadata/section headings, and action links (`View Resume ↗` / `Lihat Resume ↗`).
+**Mono / Code Font:** `Overpass Mono` (`--font-overpass-mono`) — `<hirahmat.dev/>`, code blocks, `LocaleToggle`, and resume metadata/section headings.
 **Arabic Script Font:** `Amiri Quran` (`--font-amiri-quran`) — applied to `[dir="rtl"]` elements in Qur'an labs.
 
 ### Hierarchy
@@ -133,7 +133,7 @@ A disciplined high-contrast light palette anchored by pure white, charcoal ink, 
 - **Headline** (Bold 700, `24px/36px` mobile → `36px/44px` desktop, tracking `-0.5px` / `-1px`): Section headings (`Selected Projects`, `About Me`, article and resume masthead titles).
 - **Title** (Semibold 600, `20px/24px`, tracking `-0.35px`): Featured project card titles and contact banner heading.
 - **Body** (Regular 400, `16px–18px`, line-height `1.5`, tracking `-0.2px`, measure `60ch` max): Descriptions, bio journey nodes, and article prose.
-- **Label / Mono** (Medium–Bold 500–700, `12px–14px`): Buttons, nav items, `LocaleToggle` (`12px` uppercase), resume uppercase kickers, and monospace links.
+- **Label / Mono** (Medium–Bold 500–700, `12px–14px`): Buttons, nav items, `LocaleToggle` (`12px` uppercase), and resume uppercase kickers.
 
 ## Layout
 
@@ -152,7 +152,7 @@ Responsive containers defined in `app/styles/utilities.css` with `24px` mobile (
 - **Subtle Floating Bar (`shadow-xs`):** Scrolled sticky navbar (`bg-background/70 backdrop-blur-xs`), active `LocaleToggle` chip, and Resume print button.
 - **Tactile CTA Lift (`shadow-md`):** Primary emerald `.cta-button`.
 - **Interactive Popover (`shadow-xl`):** `SmartContactPopover` (`border border-black/10 bg-white`).
-- **Featured Card Depth (`shadow-xl` / `shadow-2xl`):** Emerald project cards and their tilted dual-image previews (`-rotate-2` blurred echo + `rotate-2` sharp cover).
+- **Featured Card Depth (`shadow-xl` / `shadow-2xl`):** Emerald project cards and their dual-image previews (delicate `-4px, +2px, -0.5°` stacked echo peek behind a straight `0°` cover at rest; subtle `-2px` card lift and fan-out to `-10px, +6px, -2°` blurred echo + `2°` sharp cover on hover or keyboard `focus-within`).
 
 ## Shapes
 
@@ -182,7 +182,13 @@ Compact `EN | ID` segmented switcher in desktop and mobile `Navbar` preserving r
 Quiet secondary action reserved for emerald surfaces (`34px` min-height, `16px` horizontal padding, `20px` radius, `1px solid #ffffff`, paired with `animate-hover`).
 
 ### Featured Project Card (`SelectedProjectCard`)
-Emerald horizontal card (`439px × 217px`, `24px` radius, `20px` padding) pairing left copy + `.white-outline-button` with a tilted dual-image preview.
+Emerald horizontal card (`439px × 217px`, `24px` radius, `20px` padding) pairing left copy + `.white-outline-button` with a dual-image stacked preview (`app/(main)/components/sections/SelectedProjectsSection/selected-projects.css`). Both `SelectedProjectCards` and `SelectedBlogsList` share unified horizontal carousel controls (`app/(main)/components/HorizontalCarouselControls.tsx` + `app/(main)/components/horizontal-carousel.css` + `useHorizontalScrollBounds`): container-edge-aligned circular white left/right scroll arrows on `sm+` (`size-12`, `shadow-lg`, `z-20`, `group-animate-hover`, hiding smoothly over `150ms` at scroll boundaries) outside a scrollable viewport masked with a progressive 7-stop ease-out CSS `mask-image` (`--scroll-fade-left` / `--scroll-fade-right`, `40px` mobile / `64px` desktop) so cards and drop shadows dissolve cleanly into the canvas without white overlay fog or Mach banding.
+- **Motion:** Both stacked image layers share the same anchor coordinates, with the front cover resting straight (`rotate(0deg)`) while the blurred back echo reveals a delicate stacked peek (`translate3d(-4px, 2px, 0) rotate(-0.5deg)` at `opacity: 0.38`). On card hover or keyboard `:focus-within`, composite-only transitions over `300ms` (`--ease-silky`) lift `.project-card` by `-2px`, fan the back echo to `translate3d(-10px, 6px, 0) rotate(-2deg)` at `opacity: 0.6`, and rotate the sharp front cover to `+2deg`; `prefers-reduced-motion: reduce` disables transitions and keeps the idle stacked pose static.
+
+### Project Detail Dialog (`ProjectDetailDialog`)
+Calm `@base-ui/react/dialog` modal opened from `.white-outline-button` on featured projects without a published article or live URL (`ctaKind: "modal"`).
+- **Anatomy:** `568px` max-width (`max-h-[min(90dvh,820px)]`), `24px` radius, `#ffffff` surface, `border-black/10`, `shadow-2xl`. Restrained mono metadata header (`year · status · kind`) + circular Close button, scrollable body with framed `16:10` cover image, title, role, summary, soft `#f6f6f6` outcome surface (uniform subtle border, zero left accent stripes), mono stack chips, and quiet Close footer button.
+- **Motion:** Backdrop fades (`200ms`) and popup transitions `opacity` + `translateY(8px) scale(0.97) → translateY(0) scale(1)` over `220ms` (`cubic-bezier(0.23, 1, 0.32, 1)`); `prefers-reduced-motion: reduce` drops travel to fade-only.
 
 ### Adaptive Sticky Navbar (`Navbar`)
 Minimal header (`<hirahmat.dev/>`, `Project Journal`, `Blog`, `Labs`, `Resume`, `LocaleToggle`, `CTAButton`) gliding into a blurred bar on scroll via `navbarSlideDown` (`--ease-glide`) and exiting via `navbarSlideUp` (`--ease-silky`); hidden in `@media print`.
@@ -195,9 +201,9 @@ Article entrance sliding `20px → 0` over `600ms` (`cubic-bezier(0.215, 0.61, 0
 
 ### Article Image Gallery (`ArticleGalleryProvider` / `GalleryLightbox`)
 Zero-clutter auto-gallery on `/articles/[slug]` and `/id/articles/[slug]`. The cover (index 0) and every inline `<LocalImage>` register in reading order through `collectArticleGalleryImages`; no MDX changes. Triggers are quiet `.gallery-trigger` buttons around the existing image (`cursor: zoom-in`, border darkens on hover, emerald `:focus-visible` outline, bilingual `aria-label`); never permanent badges or zoom icons. Studio `previewMode` renders plain images with no triggers.
-- Lightbox is `@base-ui/react` Dialog on a dark blurred backdrop (`bg-black/85 backdrop-blur-md`, 12px). Chrome: Overpass Mono counter (`3 / 12`), zoom group (`-`, `1×`, `+`), Close; desktop prev/next; filmstrip rail with the active thumb in emerald `ring-2`; caption from `alt` (3-line clamp, fades above 1×).
+- Lightbox is `@base-ui/react` Dialog on a dark blurred backdrop (`bg-black/85 backdrop-blur-md`, 12px). Chrome: Overpass Mono counter (`3 / 12`), zoom group (`-`, `1×`, `+` with `(- / ↓)`, `(0)`, `(+ / ↑)` tooltips), Close; desktop prev/next; filmstrip rail with the active thumb in emerald `ring-2` and a progressive 7-stop ease-out CSS `mask-image` edge fade (`app/components/article-gallery/gallery-lightbox.css`, `useHorizontalScrollBounds`, `36px` mobile / `48px` desktop) driven by `--scroll-fade-left` / `--scroll-fade-right` that appears only when overflowing and dissolves seamlessly into the translucent backdrop; caption from `alt` (3-line clamp, fades above 1×).
 - Motion: FLIP shared-element morph on `transform` + `opacity` (open 300ms, close 240ms, `--ease-silky`); close morphs to the active slide's source if it is on screen, otherwise 190ms fade + `scale(0.96)`. Slide change 300ms (180ms from keyboard), CSS transitions so drags retarget. Reduced motion: 150ms fade only, no travel, drags still track 1:1.
-- Gestures: 1:1 horizontal swipe with edge resistance, vertical drag-to-dismiss with backdrop tracking, double-tap/double-click zoom, pinch, Ctrl/meta wheel, bounded pan; `touch-action: none` on the stage. Keys: arrows, Home, End, `+`/`=`, `-`, `0`, Esc.
+- Gestures: 1:1 horizontal swipe with edge resistance, vertical drag-to-dismiss with backdrop tracking, double-tap/double-click zoom, pinch, Ctrl/meta wheel, bounded pan; `touch-action: none` on the stage. Keys: `ArrowLeft`/`ArrowRight`, `ArrowUp`/`ArrowDown` (zoom in/out), `Home`, `End`, `+`/`=`, `-`/`_`, `0`, `Esc`.
 - Full-resolution files load in the stage (cached thumbnail underneath); adjacent slides stay mounted so they preload; `.gif` stays animated. Inline `<LocalVideo>` editorial motion loops (`app/components/LocalVideoPlayer.tsx`) stay outside the image gallery lightbox, render chromeless with `autoPlay loop muted playsInline`, pause offscreen via `IntersectionObserver`, and fall back cleanly to their static `poster` under `prefers-reduced-motion: reduce`.
 
 ### Studio Workspace (`studio.hirahmat.dev`)

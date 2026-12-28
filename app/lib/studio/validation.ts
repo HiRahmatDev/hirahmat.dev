@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import { isValidSlug } from "@/app/lib/content/frontmatter";
-import { isSafeHref, isSafeImageSrc } from "@/app/lib/content/markdown";
+import { isSafeHref } from "@/app/lib/content/markdown";
 import { isSafeArticleCover } from "@/app/lib/studio/preview";
 import type { NoteFrontmatter, NoteStatus } from "@/app/lib/content/notes";
 import type {
@@ -692,9 +692,16 @@ export function validateProjectsPayload(
     if (
       item.status !== "live" &&
       item.status !== "active" &&
+      item.status !== "maintenance" &&
       item.status !== "archived"
     ) {
       return { ok: false, error: `Project[${i}].status is invalid` };
+    }
+    if (typeof item.featured !== "boolean") {
+      return { ok: false, error: `Project[${i}].featured must be a boolean` };
+    }
+    if (typeof item.year !== "string") {
+      return { ok: false, error: `Project[${i}].year must be a string` };
     }
     if (
       !isLocalizedText(item.title) ||
@@ -710,8 +717,14 @@ export function validateProjectsPayload(
     if (!Array.isArray(item.stack) || item.stack.some((s) => typeof s !== "string")) {
       return { ok: false, error: `Project[${i}].stack must be string[]` };
     }
-    if (item.cover && (typeof item.cover !== "string" || !isSafeImageSrc(item.cover))) {
-      return { ok: false, error: `Project[${i}].cover must be a safe URL/path` };
+    if (
+      item.cover !== undefined &&
+      (typeof item.cover !== "string" || !isSafeArticleCover(item.cover))
+    ) {
+      return {
+        ok: false,
+        error: `Project[${i}].cover must be a local path under /images/ or /content/`,
+      };
     }
     if (item.liveUrl && (typeof item.liveUrl !== "string" || !isSafeHref(item.liveUrl))) {
       return { ok: false, error: `Project[${i}].liveUrl must be a safe URL/path` };

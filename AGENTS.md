@@ -48,6 +48,7 @@ pnpm release                # Bump version + v* tag (triggers prod deploy)
 ## Git & Release Rules
 
 - **Trunk-based directly to `main`** (solo personal repo — work in a branch/worktree if needed, verify cleanly, then squash-merge to `main`).
+- **Pure-backup branch pushes (zero auto-deploys):** `vercel.json` disables all Git auto-deploys (`git.deploymentEnabled: false`, so `0` Vercel Preview deploys / `0` GitHub Actions on branch pushes; prod deploys remain solely via `v*` tag / `workflow_dispatch`). Feature branches are always pushed to `origin` as pure backup and deleted from `origin` after merging to `main`.
 - **Production deploys ONLY via `v*` tag** (`pnpm release`) or Studio Publish (`workflow_dispatch`). Pushing to `main` does not deploy. Write the `CHANGELOG.md` version heading by hand.
 - **Zero AI attribution:** never add `Co-Authored-By: Claude`, `Generated with Claude Code`, or any AI attribution to commits, PRs, or code comments.
 

@@ -68,13 +68,13 @@ import {
 } from "../app/lib/studio/validation";
 
 const EXPECTED_SLUGS = [
+  "migrasi-notion-ke-cms-sendiri-era-ai",
   "uji-vercel-ui-sdk-agent-bridge-webmcp",
   "trunk-based-development-solo-dev",
   "murajaah-at-taisir-ketika-nextjs-bertemu-mushaf",
   "nextjs-v16-sudah-rilis-gan",
   "mengenal-git-dan-github",
   "behind-the-scene-hirahmat-dev",
-  "aplikasi-dashboard-rekruter-ai",
   "aplikasi-dashboard-operasional-kulina",
 ];
 
@@ -206,12 +206,105 @@ describe("ContentRepository & published MDX articles", () => {
     assert.equal(isSafeHref("/articles"), true);
   });
 
-  it("loads valid projects.json (9 projects) and resume.json", async () => {
+  it("keeps archived Mimo article as draft and Kulina Ops updated to November 2020 maintenance status", async () => {
+    for (const locale of ["en", "id"] as const) {
+      const published = await repo.listArticles({ locale, includeDrafts: false });
+      assert.equal(
+        published.some((a) => a.slug === "aplikasi-dashboard-rekruter-ai"),
+        false,
+        `Mimo article should not appear in public ${locale} list`,
+      );
+      assert.equal(
+        await repo.getArticleBySlug("aplikasi-dashboard-rekruter-ai", {
+          locale,
+          includeDrafts: false,
+        }),
+        null,
+      );
+
+      const mimoDraft = await repo.getArticleBySlug(
+        "aplikasi-dashboard-rekruter-ai",
+        { locale, includeDrafts: true },
+      );
+      assert.ok(mimoDraft);
+      assert.equal(mimoDraft.status, "draft");
+
+      const kulina = await repo.getArticleBySlug(
+        "aplikasi-dashboard-operasional-kulina",
+        { locale, includeDrafts: false },
+      );
+      assert.ok(kulina);
+      assert.match(kulina.body, /November 2020/);
+      assert.match(kulina.body, /maintenance/i);
+    }
+  });
+
+  it("loads valid curated projects.json (4 projects, maintenance status) and resume.json", async () => {
     const projects = await repo.listProjects();
-    assert.equal(projects.length, 9);
+    assert.equal(projects.length, 4);
+    assert.deepEqual(
+      projects.map((p) => p.id),
+      [
+        "hirahmat-dev-studio-brain-mcp",
+        "ai-game-localization-pipeline",
+        "murajaah-at-taisir",
+        "kulina-ops-dashboard",
+      ],
+    );
     assert.equal(projects.filter((p) => p.kind === "personal").length, 3);
-    assert.equal(projects.filter((p) => p.kind === "work").length, 6);
+    assert.equal(projects.filter((p) => p.kind === "work").length, 1);
+    assert.equal(projects.every((p) => p.featured), true);
+    for (const project of projects) {
+      assert.ok(project.cover, `Missing cover for ${project.id}`);
+      assert.ok(
+        fs.existsSync(path.join(process.cwd(), "public", project.cover)),
+        `Project cover missing on disk: ${project.cover}`,
+      );
+    }
+
+    const kulina = projects.find((p) => p.id === "kulina-ops-dashboard");
+    assert.equal(kulina?.status, "maintenance");
+    assert.equal(kulina?.year, "2020–2026");
+
     assert.equal(validateProjectsPayload(projects).ok, true);
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], status: "invalid-status" },
+      ]).ok,
+      false,
+    );
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], cover: "https://example.com/remote-cover.png" },
+      ]).ok,
+      false,
+    );
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], cover: "/images/../secret.png" },
+      ]).ok,
+      false,
+    );
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], cover: "" },
+        { ...projects[0], cover: undefined },
+        { ...projects[0], cover: "/content/valid-cover.webp" },
+      ]).ok,
+      true,
+    );
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], featured: "yes" },
+      ]).ok,
+      false,
+    );
+    assert.equal(
+      validateProjectsPayload([
+        { ...projects[0], year: 2026 },
+      ]).ok,
+      false,
+    );
 
     const resume = await repo.getResume();
     assert.equal(resume.name, "Rahmat Hidayatullah");

@@ -6,7 +6,7 @@ This directory is the maintained behavior-level source for verifying both the pu
 
 - Launch an isolated local server at `http://127.0.0.1:3147` (`--mode dev` for Studio + public routes, or `--mode start` after `pnpm build` for public-site production verification) using `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch`.
 - Run `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor --state-dir <state-dir>` and require exit `0` (`process_alive`, `repo_root_match`, `git_head_match`, `port_owned`, `public_host_isolation`, `public_home_en`, `public_home_id`, plus `unauth_session_401` and `auth_session_local_fs` in `dev` mode).
-- Baseline repository content contains the 7 published MDX articles under `content/articles/`, `content/projects.json` (9 projects), `content/resume.json`, and existing images under `public/images/`.
+- Baseline repository content contains the 7 published MDX articles under `content/articles/`, `content/projects.json` (4 projects), `content/resume.json`, and existing images under `public/images/`.
 - Save all proof artifacts outside the repository and outside `--state-dir`, such as `/tmp/verify-hirahmat-dev-proof/`.
 - Never drive an instance that was not started by this verification run.
 

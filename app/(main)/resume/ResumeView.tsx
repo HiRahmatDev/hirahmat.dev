@@ -61,10 +61,15 @@ export function ResumeView({ resume, lang }: ResumeViewProps) {
       >
         <Link
           href={localizePath("/", lang)}
-          className="group group-back-hover inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-medium text-text-gray hover:text-text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent rounded-sm"
+          className="group inline-block px-1 -mx-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent rounded-sm"
         >
-          <ArrowLeft className="size-3.5" />
-          <span>{labels.backHome}</span>
+          <span className="flex gap-1 sm:gap-1.5 items-center text-text-accent font-semibold group-back-hover">
+            <ArrowLeft
+              className="size-3.5 sm:size-4 stroke-[2.75]"
+              aria-hidden="true"
+            />
+            <span className="text-sm sm:text-base">{labels.backHome}</span>
+          </span>
         </Link>
 
         {/* Print / Save PDF */}

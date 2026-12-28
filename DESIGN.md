@@ -102,7 +102,7 @@ Elevation:
 - Subtle Floating Bar (shadow-xs): Scrolled sticky navbar (bg-background/70 backdrop-blur-xs), active LocaleToggle chip, and Resume print button.
 - Tactile CTA Lift (shadow-md): Primary emerald .cta-button.
 - Interactive Popover (`shadow-xl`): SmartContactPopover
-- Featured Card Depth (shadow-xl / shadow-2xl): Emerald project cards and their tilted dual-image previews (-rotate-2 blurred echo + rotate-2 sharp cover).
+- Featured Card Depth (shadow-xl / shadow-2xl): Emerald project cards and their dual-image previews (delicate -4px, +2px, -0.5deg stacked echo peek behind a straight 0deg cover at rest; -2px card lift and fan-out to -10px, +6px, -2deg blurred echo + 2deg sharp cover on hover/focus-within).
 Don't:
 - Don't mix CSS `translate` (`translate-y-0` / `active:translate-y-px`) with `transform: translateY(...)` inside hover utilities, or gate `animate-hover` behind `@media (hover: hover) and (pointer: fine)` (which disables hover on Windows/hybrid pointer devices).
 - Don't combine `animate-hover` with `transition-colors` on the same element (it overrides `transition-transform` and kills the silky lift).
@@ -113,14 +113,20 @@ Do:
 - Do keep `.cta-button` on `@apply transition` so background color and hover lift animate smoothly together.
 - Do keep the article gallery calm: quiet `.gallery-trigger` buttons only and FLIP morph on `transform` + `opacity`.
 - (+3 more)
-Components (10): Studio Workspace (`studio.hirahmat.dev`), Secret Notes (`ngopi.hirahmat.dev` & Easter-Egg Gate), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Compact Contact Banner, Article Image Gallery
+Components (11): Studio Workspace (`studio.hirahmat.dev`), Secret Notes (`ngopi.hirahmat.dev` & Easter-Egg Gate), Primary CTA Button, Smart Contact Popover, Locale Toggle Pill, White Outline Button, Adaptive Sticky Navbar, Featured Project Card, Project Detail Dialog, Compact Contact Banner, Article Image Gallery
 Map: app/styles/utilities.css
 Map: app/styles/resume-print.css
 Map: app/globals.css
 Map: app/studio/studio.css
 Map: app/ngopi/ngopi.css
 Map: app/(main)/components/sections/HeroSection/ngopi-gate.css
+Map: app/(main)/components/HorizontalCarouselControls.tsx
+Map: app/(main)/components/horizontal-carousel.css
+Map: app/(main)/components/sections/SelectedProjectsSection/selected-projects.css
+Map: app/(main)/components/sections/SelectedProjectsSection/SelectedProjectCards.tsx
+Map: app/(main)/components/sections/SelectedBlogSection/SelectedBlogsList.tsx
 Map: app/components/article-gallery/GalleryLightbox.tsx
+Map: app/components/article-gallery/gallery-lightbox.css
 Map: app/components/LocalVideoPlayer.tsx
 Map: app/lib/article-gallery.ts
 Map: app/studio/components/ArticleEditor.tsx

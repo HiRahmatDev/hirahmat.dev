@@ -204,7 +204,7 @@ export function HeroSection() {
           <CTAButton />
           <Link
             href={localizePath("/resume", locale)}
-            className="group inline-flex items-center font-mono text-sm font-medium tracking-[-0.4px] text-text-gray hover:text-text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="group inline-flex items-center text-sm sm:text-base font-semibold tracking-[-0.2px] text-text-gray hover:text-text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
             <span className="inline-flex items-center gap-1 group-animate-hover">
               <span className="underline underline-offset-4 decoration-black/25 group-hover:decoration-accent">

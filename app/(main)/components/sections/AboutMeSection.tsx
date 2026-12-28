@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import { gsap, useGSAP } from "@/app/lib/gsap";
 import { useLocale } from "@/app/lib/i18n/LocaleContext";
@@ -198,7 +199,7 @@ export function AboutMeSection() {
             </p>
           </div>
 
-          <dl className="about-reveal-lead reveal-on-scroll border-t border-black/10 pt-5 space-y-2 font-mono text-xs sm:text-sm tracking-[-0.3px] text-text-gray">
+          <dl className="about-reveal-lead reveal-on-scroll border-t border-black/10 pt-5 space-y-2 text-sm tracking-[-0.15px] text-text-gray">
             <div>
               <dt className="sr-only">{about.metaRoleLabel}</dt>
               <dd>{about.metaRoleValue}</dd>
@@ -216,9 +217,17 @@ export function AboutMeSection() {
           <div className="about-reveal-lead reveal-on-scroll pt-1">
             <Link
               href={localizePath("/resume", locale)}
-              className="text-lg/[24px] tracking-[-0.7px] font-mono font-bold text-text-accent hover:text-accent-hover animate-hover inline-block"
+              className="group inline-flex items-center text-base sm:text-lg/[24px] font-semibold tracking-[-0.3px] text-text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             >
-              <u>{about.downloadCv}</u> ↗
+              <span className="inline-flex items-center gap-1 group-animate-hover">
+                <span className="underline underline-offset-4 decoration-accent/35 group-hover:decoration-accent">
+                  {about.downloadCv}
+                </span>
+                <ArrowUpRight
+                  className="size-4.5 shrink-0"
+                  aria-hidden="true"
+                />
+              </span>
             </Link>
           </div>
         </div>
@@ -234,7 +243,7 @@ export function AboutMeSection() {
                 key={node.num}
                 className="about-reveal-item reveal-on-scroll py-6 last:pb-0 grid grid-cols-1 sm:grid-cols-[44px_1fr] gap-2 sm:gap-5 items-baseline"
               >
-                <span className="font-mono text-sm font-medium tracking-[-0.3px] text-text-accent">
+                <span className="text-sm font-semibold tabular-nums tracking-[-0.2px] text-text-accent">
                   {node.num}
                 </span>
                 <div className="space-y-2">

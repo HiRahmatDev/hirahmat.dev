@@ -300,25 +300,51 @@ describe("<html lang>, hreflang alternates, and localized sitemap", () => {
 describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale", () => {
   const repo = new LocalMdxContentRepository();
 
-  it("resolves featured bilingual projects from content/projects.json in EN and ID", async () => {
+  it("resolves curated bilingual projects with draft-aware modal fallback in EN and ID", async () => {
     const projects = await repo.listProjects();
-    const expectedCount = Math.min(
-      3,
-      projects.filter(
-        (p) => p.featured && Boolean(p.cover) && Boolean(p.articleSlug || p.liveUrl),
-      ).length,
-    );
-    const en = resolveSelectedProjects(projects, "en", 3);
-    const id = resolveSelectedProjects(projects, "id", 3);
+    const publishedEn = await repo.listArticles({
+      locale: "en",
+      includeDrafts: false,
+    });
+    const publishedId = await repo.listArticles({
+      locale: "id",
+      includeDrafts: false,
+    });
+    const enSlugs = new Set(publishedEn.map((a) => a.slug));
+    const idSlugs = new Set(publishedId.map((a) => a.slug));
 
-    assert.ok(expectedCount >= 1);
-    assert.equal(en.items.length, expectedCount);
-    assert.equal(id.items.length, expectedCount);
+    const en = resolveSelectedProjects(projects, "en", {
+      limit: 6,
+      publishedArticleSlugs: enSlugs,
+      hasPublishedProjectJournals: true,
+    });
+    const id = resolveSelectedProjects(projects, "id", {
+      limit: 6,
+      publishedArticleSlugs: idSlugs,
+      hasPublishedProjectJournals: true,
+    });
+
+    assert.equal(en.items.length, 4);
+    assert.equal(id.items.length, 4);
     assert.equal(en.hasMore, true);
     assert.equal(id.hasMore, true);
 
+    // Project without articleSlug/liveUrl opens detail modal
+    const enLoc = en.items.find((p) => p.id === "ai-game-localization-pipeline");
+    const idLoc = id.items.find((p) => p.id === "ai-game-localization-pipeline");
+    assert.equal(enLoc?.ctaKind, "modal");
+    assert.equal(enLoc?.href, undefined);
+    assert.equal(enLoc?.title, "AI Game Localization Pipeline");
+    assert.equal(idLoc?.ctaKind, "modal");
+    assert.equal(idLoc?.title, "Pipeline Lokalisasi Gim Berbasis AI");
+    assert.ok(enLoc?.outcome && enLoc.stack.length > 0);
+
+    // Published article resolves to detail link
     const enKulina = en.items.find((p) => p.id === "kulina-ops-dashboard");
     const idKulina = id.items.find((p) => p.id === "kulina-ops-dashboard");
+    assert.equal(enKulina?.ctaKind, "detail");
+    assert.equal(enKulina?.status, "maintenance");
+    assert.equal(enKulina?.year, "2020–2026");
     assert.equal(enKulina?.title, "Kulina Ops Dashboard");
     assert.equal(idKulina?.title, "Aplikasi Dashboard Operasional Kulina");
     assert.equal(
@@ -329,6 +355,55 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
       idKulina?.href,
       "/id/articles/aplikasi-dashboard-operasional-kulina",
     );
+
+    // Draft articleSlug falls back cleanly: to modal when no liveUrl, or to liveUrl when present
+    const draftSimulated = resolveSelectedProjects(projects, "en", {
+      limit: 6,
+      publishedArticleSlugs: new Set(["aplikasi-dashboard-operasional-kulina"]),
+      hasPublishedProjectJournals: true,
+    });
+    const studioDraft = draftSimulated.items.find(
+      (p) => p.id === "hirahmat-dev-studio-brain-mcp",
+    );
+    const murajaahDraft = draftSimulated.items.find(
+      (p) => p.id === "murajaah-at-taisir",
+    );
+    assert.equal(studioDraft?.ctaKind, "modal");
+    assert.equal(studioDraft?.href, undefined);
+    assert.equal(murajaahDraft?.ctaKind, "live");
+    assert.equal(murajaahDraft?.href, "/lab/murajaah-at-taisir");
+
+    // Defense-in-depth: unsafe articleSlug or unsafe liveUrl never emits an unsafe href
+    const baseProject = projects[0]!;
+    const hardened = resolveSelectedProjects(
+      [
+        {
+          ...baseProject,
+          id: "unsafe-slug-and-url",
+          articleSlug: "../secret",
+          liveUrl: "javascript:alert(1)",
+        },
+        {
+          ...baseProject,
+          id: "unsafe-slug-valid-live",
+          articleSlug: "bad/slug",
+          liveUrl: "/lab/murajaah-at-taisir",
+        },
+        {
+          ...baseProject,
+          id: "protocol-relative-live",
+          articleSlug: undefined,
+          liveUrl: "//evil.example/phish",
+        },
+      ],
+      "en",
+    );
+    assert.equal(hardened.items[0]?.ctaKind, "modal");
+    assert.equal(hardened.items[0]?.href, undefined);
+    assert.equal(hardened.items[1]?.ctaKind, "live");
+    assert.equal(hardened.items[1]?.href, "/lab/murajaah-at-taisir");
+    assert.equal(hardened.items[2]?.ctaKind, "modal");
+    assert.equal(hardened.items[2]?.href, undefined);
   });
 
   it("preserves content/resume.json truth and ?lang= fallback parsing", async () => {
@@ -356,6 +431,23 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
 
     assert.equal(DICTIONARIES.en.cta.popover.whatsappSub, "Fastest reply");
     assert.equal(DICTIONARIES.id.cta.popover.whatsappSub, "Respons tercepat");
+
+    assert.equal(
+      DICTIONARIES.en.selectedProjects.scrollLeft,
+      "Scroll projects left",
+    );
+    assert.equal(
+      DICTIONARIES.en.selectedProjects.scrollRight,
+      "Scroll projects right",
+    );
+    assert.equal(
+      DICTIONARIES.id.selectedProjects.scrollLeft,
+      "Geser proyek ke kiri",
+    );
+    assert.equal(
+      DICTIONARIES.id.selectedProjects.scrollRight,
+      "Geser proyek ke kanan",
+    );
 
     assert.equal(DICTIONARIES.en.articles.languageTag, "Indonesian");
     assert.equal(DICTIONARIES.en.articles.languageNote, "Written in Indonesian");

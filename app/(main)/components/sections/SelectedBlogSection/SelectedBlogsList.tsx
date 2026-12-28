@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { twMerge } from "tailwind-merge";
-import { KeyboardEvent, useRef } from "react";
+import { ArrowRight } from "lucide-react";
+import { useRef } from "react";
 
+import { CarouselScrollButtons } from "@/app/(main)/components/HorizontalCarouselControls";
 import { InlineMarkdown } from "@/app/components/ArticleRenderer";
+import { useHorizontalScrollBounds } from "@/app/components/useHorizontalScrollBounds";
 import type { ArticleSummary } from "@/app/lib/content/types";
+import { getScrollBehavior } from "@/app/lib/horizontal-scroll";
 import { useLocale } from "@/app/lib/i18n/LocaleContext";
 import { localizePath } from "@/app/lib/i18n/config";
 import { getDictionary } from "@/app/lib/i18n/dictionary";
@@ -17,8 +19,7 @@ type SelectedBlogsListProps = {
   hasMore: boolean;
 };
 
-const scrollDistancePx = 600;
-const scrollBehavior: ScrollBehavior = "smooth";
+const SCROLL_DISTANCE_PX = 600;
 
 export function SelectedBlogsList({
   selectedBlogs,
@@ -28,40 +29,42 @@ export function SelectedBlogsList({
   const locale = useLocale();
   const dict = getDictionary(locale).selectedBlog;
   const languageTag = getDictionary(locale).articles.languageTag;
+  const { canScrollLeft, canScrollRight, updateScrollBounds } =
+    useHorizontalScrollBounds(scrollableRef, {
+      recalcKey: `${selectedBlogs.length}-${hasMore}`,
+    });
 
   function scrollLeft() {
     scrollableRef.current?.scrollBy({
-      left: -scrollDistancePx,
-      behavior: scrollBehavior,
+      left: -SCROLL_DISTANCE_PX,
+      behavior: getScrollBehavior(),
     });
   }
 
   function scrollRight() {
     scrollableRef.current?.scrollBy({
-      left: scrollDistancePx,
-      behavior: scrollBehavior,
+      left: SCROLL_DISTANCE_PX,
+      behavior: getScrollBehavior(),
     });
   }
 
   return (
-    <div className="relative [&>.scroll-button]:absolute [&>.scroll-button]:z-10 [&>.scroll-button]:top-24">
-      <RoundButton
-        groupClassName="left-0 -translate-x-1/2 hidden sm:block"
-        onClick={scrollLeft}
-        ariaLabel={dict.scrollLeft}
-      >
-        <ChevronLeft />
-      </RoundButton>
-      <RoundButton
-        groupClassName="right-0 translate-x-1/2 hidden sm:block"
-        onClick={scrollRight}
-        ariaLabel={dict.scrollRight}
-      >
-        <ChevronRight />
-      </RoundButton>
+    <div className="relative" data-carousel="selected-blogs">
+      <CarouselScrollButtons
+        canScrollLeft={canScrollLeft}
+        canScrollRight={canScrollRight}
+        onScrollLeft={scrollLeft}
+        onScrollRight={scrollRight}
+        leftAriaLabel={dict.scrollLeft}
+        rightAriaLabel={dict.scrollRight}
+        topClassName="top-24"
+      />
       <div
         ref={scrollableRef}
-        className="pb-6 pt-2 -mt-2 overflow-x-auto overflow-y-hidden -mx-6 sm:-mx-10 [&::-webkit-scrollbar]:hidden"
+        onScroll={updateScrollBounds}
+        data-fade-left={canScrollLeft ? "true" : "false"}
+        data-fade-right={canScrollRight ? "true" : "false"}
+        className="carousel-scroll-mask pb-6 pt-2 -mt-2 overflow-x-auto overflow-y-hidden -mx-6 sm:-mx-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="flex gap-4 *:shrink-0">
           <div className="w-2 sm:w-6" />
@@ -127,44 +130,6 @@ export function SelectedBlogsList({
           <div className="w-2 sm:w-6" />
         </div>
       </div>
-    </div>
-  );
-}
-
-function RoundButton({
-  children,
-  className,
-  groupClassName,
-  onClick,
-  ariaLabel,
-}: {
-  children?: React.ReactNode;
-  className?: string;
-  groupClassName?: string;
-  onClick?: () => void;
-  ariaLabel?: string;
-}) {
-  function handleKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-    if (!["Space", "Enter"].includes(e.code)) return;
-    onClick?.();
-  }
-
-  return (
-    <div
-      className={twMerge("scroll-button group rounded-full", groupClassName)}
-    >
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        className={twMerge(
-          "size-12 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-800 cursor-pointer group-animate-hover",
-          className,
-        )}
-        onPointerDown={onClick}
-        onKeyDown={handleKeyDown}
-      >
-        {children}
-      </button>
     </div>
   );
 }

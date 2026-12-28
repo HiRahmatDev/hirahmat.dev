@@ -15,6 +15,7 @@ import {
   nextZoomStep,
   panAfterZoom,
   prevZoomStep,
+  resolveGalleryKeyAction,
   resolveSwipe,
   shouldDismiss,
 } from "../app/lib/article-gallery";
@@ -198,5 +199,44 @@ describe("article gallery: index, zoom, pan and gesture math", () => {
   it("builds optimized thumbs only for local raster images", () => {
     assert.match(galleryThumbSrc("/images/a.webp"), /^\/_next\/image\?url=%2Fimages%2Fa\.webp&w=256&q=50$/);
     assert.equal(galleryThumbSrc("https://x.test/a.png"), "https://x.test/a.png");
+  });
+
+  it("maps ArrowUp/ArrowDown and existing lightbox shortcuts cleanly", () => {
+    assert.equal(resolveGalleryKeyAction("ArrowUp"), "zoom-in");
+    assert.equal(resolveGalleryKeyAction("+"), "zoom-in");
+    assert.equal(resolveGalleryKeyAction("="), "zoom-in");
+    assert.equal(resolveGalleryKeyAction("ArrowDown"), "zoom-out");
+    assert.equal(resolveGalleryKeyAction("-"), "zoom-out");
+    assert.equal(resolveGalleryKeyAction("_"), "zoom-out");
+    assert.equal(resolveGalleryKeyAction("0"), "zoom-reset");
+    assert.equal(resolveGalleryKeyAction("ArrowLeft"), "prev");
+    assert.equal(resolveGalleryKeyAction("ArrowRight"), "next");
+    assert.equal(resolveGalleryKeyAction("Home"), "first");
+    assert.equal(resolveGalleryKeyAction("End"), "last");
+    assert.equal(resolveGalleryKeyAction("Escape"), null);
+    assert.equal(resolveGalleryKeyAction("a"), null);
+  });
+});
+
+describe("article gallery: lightbox tooltips & filmstrip edge fade", () => {
+  const lightbox = fs.readFileSync(
+    path.join(root, "app/components/article-gallery/GalleryLightbox.tsx"),
+    "utf8",
+  );
+
+  it("documents ArrowUp/ArrowDown in existing zoom button titles without adding extra buttons", () => {
+    assert.match(lightbox, /title=\{`\$\{labels\.zoomOut\} \(- \/ ↓\)`\}/);
+    assert.match(lightbox, /title=\{`\$\{labels\.zoomIn\} \(\+ \/ ↑\)`\}/);
+    assert.match(lightbox, /title=\{`\$\{labels\.resetZoom\} \(0\)`\}/);
+    assert.match(lightbox, /title=\{`\$\{labels\.previous\} \(←\)`\}/);
+    assert.match(lightbox, /title=\{`\$\{labels\.next\} \(→\)`\}/);
+    assert.match(lightbox, /title=\{`\$\{labels\.close\} \(Esc\)`\}/);
+  });
+
+  it("tracks filmstrip scroll bounds for dynamic alpha-masked edge fade", () => {
+    assert.match(lightbox, /useHorizontalScrollBounds/);
+    assert.match(lightbox, /data-fade-left=\{canScrollRailLeft \? "true" : "false"\}/);
+    assert.match(lightbox, /data-fade-right=\{canScrollRailRight \? "true" : "false"\}/);
+    assert.match(lightbox, /gallery-thumb-rail/);
   });
 });

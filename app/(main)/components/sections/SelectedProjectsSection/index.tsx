@@ -10,8 +10,21 @@ export async function SelectedProjectsSection({
 }: {
   locale?: Locale;
 }) {
-  const allProjects = await contentRepo.listProjects();
-  const { items, hasMore } = resolveSelectedProjects(allProjects, locale, 3);
+  const [allProjects, publishedArticles] = await Promise.all([
+    contentRepo.listProjects(),
+    contentRepo.listArticles({ locale, includeDrafts: false }),
+  ]);
+  const publishedArticleSlugs = new Set(
+    publishedArticles.map((article) => article.slug),
+  );
+  const hasPublishedProjectJournals = publishedArticles.some(
+    (article) => article.category === "Jurnal Proyek",
+  );
+  const { items, hasMore } = resolveSelectedProjects(allProjects, locale, {
+    limit: 6,
+    publishedArticleSlugs,
+    hasPublishedProjectJournals,
+  });
   const dict = getDictionary(locale).selectedProjects;
 
   return (
