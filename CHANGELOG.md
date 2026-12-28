@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-28
+
+### Added
+
+- Refreshed 2026 `Selected Projects` carousel with interactive Base UI `ProjectDetailDialog`, subtle idle stacked echo peek + hover/focus-within fan-out and card lift, and dedicated `16:10` (`1600×1000`) Studio & Brain MCP cover (`hirahmat-dev-studio-brain-mcp-cover.webp`)
+- Unified horizontal carousel scroll arrows (`HorizontalCarouselControls.tsx`) across Selected Projects and Blog with Blog-aligned edge positioning (`left-0 -translate-x-1/2`, `right-0 translate-x-1/2`), smart `canScrollLeft`/`canScrollRight` 150ms edge-hide, `onClick`, `focus-visible`, and `prefers-reduced-motion` support
+- Progressive 7-stop `ease-out` CSS `mask-image` edge fades (`horizontal-carousel.css`, `useHorizontalScrollBounds.ts`, `horizontal-scroll.ts`) on Selected Projects, Blog, and `GalleryLightbox` thumbnail strip (`gallery-lightbox.css`) — zero Mach banding, zero React re-renders per scroll frame, desktop + mobile
+- Keyboard `ArrowUp` / `ArrowDown` zoom shortcuts in `GalleryLightbox` (with updated `(+ / ↑)` and `(- / ↓)` tooltips, zero extra buttons)
+- `vercel.json` with `"git": { "deploymentEnabled": false }` so Git branch pushes act purely as remote backups without triggering Vercel auto-deployments
+
+### Changed
+
+- Aligned the `/resume` back button (`ResumeView.tsx`) 1:1 with the article detail back button (`ArticleDetailView.tsx`)
+- Unified Landing Page secondary CTA (`View Resume` / `Lihat Resume`) and `About Me` section (metadata `<dl>`, `Download CV` CTA with `ArrowUpRight`, and `01`–`04` journey numbers with `tabular-nums`) onto primary `Inter` sans typography
+
 ## [0.30.2] - 2026-12-26
 
 ### Changed
