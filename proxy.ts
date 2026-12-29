@@ -122,7 +122,7 @@ function handleNgopiGate(
   request: NextRequest,
   options: {
     host: string | null;
-    /** Path relative to the ngopi mount (e.g. "/", "/enter", "/sample-note-6"). */
+    /** Path relative to the ngopi mount (e.g. "/", "/enter", "/sample-note"). */
     relativePath: string;
     /** "" on ngopi.hirahmat.dev, "/ngopi" on local/LAN/Tailscale hosts. */
     basePath: "" | "/ngopi";
@@ -270,6 +270,18 @@ export function proxy(request: NextRequest) {
   // 0. Dedicated MCP brain hostname (brain.hirahmat.dev -> Cloudflare Worker)
   if (isBrainHostname(host)) {
     const upstreamUrl = buildBrainUpstreamUrl(pathname, request.nextUrl.search);
+    if (!upstreamUrl) {
+      return NextResponse.json(
+        { error: "Brain upstream is not configured" },
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        },
+      );
+    }
     const requestHeaders = new Headers(request.headers);
     requestHeaders.delete("host");
     requestHeaders.set("x-brain-public-origin", BRAIN_PUBLIC_ORIGIN);

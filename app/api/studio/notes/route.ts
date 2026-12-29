@@ -9,7 +9,10 @@ import {
 } from "@/app/lib/content/notes";
 import { stripInlineMarkdown } from "@/app/lib/content/markdown";
 import {
-  deployAfterCommit,
+  getNgopiNoteCacheTag,
+  revalidateNgopiCache,
+} from "@/app/lib/ngopi-cache";
+import {
   requireStudioSession,
   studioErrorResponse,
   studioJson,
@@ -35,7 +38,9 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   try {
-    const entries = await listRepoDirectory("content/notes", "content/notes");
+    const entries = await listRepoDirectory("content/notes", "content/notes", {
+      target: "ngopi",
+    });
 
     const items = await Promise.all(
       entries.map(
@@ -47,6 +52,7 @@ export async function GET(request: NextRequest) {
           const file = await readRepoTextFile(
             getNoteRepoPath(parsed.slug),
             NOTES_PREFIX,
+            { target: "ngopi" },
           );
           if (!file) return null;
 
@@ -120,12 +126,10 @@ export async function POST(request: NextRequest) {
       message: commitMessage,
       create: true,
       existsMessage: NOTE_EXISTS_MESSAGE,
+      target: "ngopi",
     });
 
-    const deploy =
-      action === "publish"
-        ? await deployAfterCommit()
-        : { deployed: false, actionsUrl: "" };
+    const revalidated = revalidateNgopiCache([getNgopiNoteCacheTag(slug)]);
 
     return studioJson(
       {
@@ -138,7 +142,9 @@ export async function POST(request: NextRequest) {
         sha: writeResult.sha,
         commitSha: writeResult.commitSha,
         commitUrl: writeResult.commitUrl,
-        ...deploy,
+        revalidated,
+        deployed: false,
+        actionsUrl: "",
       },
       { status: 201 },
     );

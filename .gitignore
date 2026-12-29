@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local first-party analytics dev store
 /.analytics-local/
+
+# private personal notes (stored in separate private repository)
+content/notes/
+content/notes-media/

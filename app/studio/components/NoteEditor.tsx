@@ -49,7 +49,7 @@ import {
 import type { ReplaceImagePayload } from "./editor/EditorContext";
 import type { EditorMode } from "./editor/EditorToolbar";
 import { MediaPickerModal } from "./MediaPickerModal";
-import { ConflictBanner, DeployWarningBanner } from "./SaveNotices";
+import { ConflictBanner } from "./SaveNotices";
 import { useStudio } from "./StudioContext";
 import { useStudioDirtyGuard } from "./useStudioDirtyGuard";
 
@@ -68,11 +68,7 @@ type SaveAction = "save" | "publish" | "unpublish";
 interface SaveResultState {
   type: SaveAction;
   keptPublished: boolean;
-  deployOnly?: boolean;
   commitUrl?: string;
-  actionsUrl?: string;
-  deployed?: boolean;
-  deployError?: string;
 }
 
 type MediaModalState =
@@ -149,15 +145,7 @@ function AutoGrowTextarea({
 export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
   const isNew = !initialSlug;
   const router = useRouter();
-  const {
-    href,
-    user,
-    navigate,
-    hasUndeployedChanges,
-    isDeploying,
-    markUndeployedChanges,
-    markDeployTriggered,
-  } = useStudio();
+  const { href, user, navigate } = useStudio();
 
   const canvasRef = useRef<ArticleWysiwygCanvasHandle>(null);
   const [initialDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -290,8 +278,7 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
   const canPublish =
     saving === null &&
     !deleting &&
-    !isDeploying &&
-    (isNew ? isDirty : status === "draft" || isDirty || hasUndeployedChanges);
+    (isNew ? isDirty : status === "draft" || isDirty);
 
   function handleTitleChange(nextTitle: string) {
     const singleLine = nextTitle.replace(/\r?\n/g, " ");
@@ -387,35 +374,6 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
 
     setSaving(action);
     try {
-      if (action === "publish" && !isNew && !isDirty && status === "published") {
-        const res = await fetch("/api/studio/deploy", {
-          method: "POST",
-          credentials: "same-origin",
-        });
-        const json = (await res.json()) as {
-          deployed?: boolean;
-          actionsUrl?: string;
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(json.error || "Gagal memicu deploy produksi");
-        }
-        markDeployTriggered(json.actionsUrl);
-        setSaveResult({
-          type: "publish",
-          keptPublished: true,
-          deployOnly: true,
-          actionsUrl: json.actionsUrl,
-          deployed: json.deployed,
-        });
-        toast.success(
-          json.deployed
-            ? "Production deploy triggered"
-            : "Changes are ready to deploy",
-        );
-        return;
-      }
-
       const res = await fetch(
         `/api/studio/notes/${encodeURIComponent(slug)}`,
         {
@@ -438,9 +396,6 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
         note?: Note;
         sha?: string;
         commitUrl?: string;
-        actionsUrl?: string;
-        deployed?: boolean;
-        deployError?: string;
         error?: string;
       };
 
@@ -472,28 +427,17 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
         type: action,
         keptPublished: saved.status === "published",
         commitUrl: json.commitUrl,
-        actionsUrl: json.actionsUrl,
-        deployed: json.deployed,
-        deployError: json.deployError,
       });
 
-      if (json.deployError) {
-        markUndeployedChanges();
-        toast.warning("Saved, but production deploy failed to trigger.");
-      } else if (action === "publish") {
-        markDeployTriggered(json.actionsUrl);
-        toast.success(
-          json.deployed
-            ? "Note published & deploy triggered"
-            : "Note published",
-        );
+      if (action === "publish") {
+        toast.success("Note published & live on ngopi.hirahmat.dev");
       } else if (action === "unpublish") {
-        markDeployTriggered(json.actionsUrl);
         toast.success("Note reverted to draft");
       } else {
-        markUndeployedChanges();
         toast.success(
-          saved.status === "published" ? "Changes saved" : "Draft saved",
+          saved.status === "published"
+            ? "Changes saved & live on ngopi.hirahmat.dev"
+            : "Draft saved",
         );
       }
 
@@ -670,8 +614,6 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
         </div>
       ) : null}
 
-      <DeployWarningBanner error={saveResult?.deployError} />
-
       {saveResult ? (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -681,18 +623,12 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
             />
             <span>
               {saveResult.type === "publish"
-                ? saveResult.deployOnly
-                  ? saveResult.deployed
-                    ? "Deploy produksi dipicu dari main."
-                    : "Perubahan di main siap di-deploy."
-                  : saveResult.deployed
-                    ? "Catatan berhasil di-commit & deploy produksi dipicu."
-                    : "Catatan berhasil di-commit ke main."
+                ? "Catatan dipublikasikan ke repositori privat dan langsung aktif di ngopi.hirahmat.dev."
                 : saveResult.type === "unpublish"
-                  ? "Catatan dikembalikan ke draft."
+                  ? "Catatan dikembalikan ke draft dan langsung disembunyikan dari ngopi.hirahmat.dev."
                   : saveResult.keptPublished
-                    ? "Perubahan tersimpan ke main (status tetap Published) tanpa memicu deploy."
-                    : "Draft tersimpan ke branch main tanpa memicu deploy."}
+                    ? "Perubahan tersimpan ke repositori privat dan langsung diperbarui di ngopi.hirahmat.dev."
+                    : "Draft tersimpan ke repositori privat."}
             </span>
           </div>
           <div className="flex items-center gap-3 text-xs font-medium">
@@ -704,17 +640,6 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
                 className="inline-flex items-center gap-1 underline hover:text-emerald-700"
               >
                 <span>View Commit</span>
-                <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
-            ) : null}
-            {saveResult.actionsUrl ? (
-              <a
-                href={saveResult.actionsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"
-              >
-                <span>GitHub Actions Deploy</span>
                 <ExternalLink className="size-3" aria-hidden="true" />
               </a>
             ) : null}
@@ -991,7 +916,7 @@ export function NoteEditor({ initialSlug }: { initialSlug?: string }) {
         open={confirmUnpublishOpen}
         onOpenChange={setConfirmUnpublishOpen}
         title="Kembalikan catatan ke draft?"
-        description="Catatan ini akan ditandai sebagai draft dan tidak bisa diakses di ngopi.hirahmat.dev setelah deploy produksi berikutnya."
+        description="Catatan ini akan ditandai sebagai draft dan langsung disembunyikan dari ngopi.hirahmat.dev."
         cancelLabel="Batal"
         confirmLabel={saving === "unpublish" ? "Unpublishing…" : "Unpublish"}
         confirmVariant="warning"

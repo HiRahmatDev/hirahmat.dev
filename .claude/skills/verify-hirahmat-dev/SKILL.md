@@ -10,7 +10,7 @@ This skill drives both the public `hirahmat.dev` site (EN primary at `/`, ID at 
 
 **Scope:** Public site (`/` & `/id`, `/articles`, `/articles/[slug]`, `/labs`, `/resume`, `/id/...`, EN/ID toggle persistence, legacy link compatibility, and `SmartContactPopover`) AND `studio.hirahmat.dev` (Studio auth, host isolation, articles, media, projects, and resume).
 
-**Environment note:** On machines where Volta and `pnpm` live under `~` while the shell `$HOME` points elsewhere, prefix `node` / `pnpm` commands with `HOME=~`. If `node_modules` is absent in a fresh worktree, install first with `HOME=~ pnpm install --frozen-lockfile`.
+**Environment note:** On machines where Volta and `pnpm` live under a different home directory than the shell `$HOME`, set `HOME` to your user home directory when running `node` / `pnpm` commands. If `node_modules` is absent in a fresh worktree, install first with `pnpm install --frozen-lockfile`.
 
 ## Launch
 
@@ -18,13 +18,13 @@ Start an isolated local server on disposable port `3147` with per-run state in `
 
 - **Studio + public dev mode (`--mode dev`, default, `STUDIO_LOCAL_FS=true`):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
     --port 3147 \
     --state-dir /tmp/verify-hirahmat-dev-state
   ```
-- **Public-site production build mode (`--mode start`, requires `HOME=~ pnpm build` first):**
+- **Public-site production build mode (`--mode start`, requires `pnpm build` first):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs launch \
     --mode start \
     --port 3155 \
     --state-dir /tmp/verify-hirahmat-dev-prod-state
@@ -51,7 +51,7 @@ To run two verifications concurrently, pass distinct `--port`, `--state-dir`, an
 Run this read-only check before driving any feature to confirm the running instance belongs to this checkout and is healthy:
 
 ```bash
-HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor \
+.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs doctor \
   --state-dir /tmp/verify-hirahmat-dev-state
 ```
 
@@ -80,43 +80,43 @@ Core driving commands (all pass `--state-dir /tmp/verify-hirahmat-dev-state` whe
 
 - **Inject local browser session cookie:**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser auth --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser auth --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Navigate and wait for rendered text:**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser goto /studio --wait-text "Articles & Drafts" --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser goto /studio --wait-text "Articles & Drafts" --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Switch desktop / mobile viewport (CDP device metrics + touch emulation):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser viewport --width 390 --height 844 --mobile --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser viewport --width 390 --height 844 --mobile --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Click by ARIA role and accessible name via CDP Accessibility tree + real mouse pointer events (also supports `--selector`, `--text`, `--index`, `--timeout`):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser click --role link --name "New Article" --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser click --role link --name "New Article" --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Fill a labeled input/textarea, placeholder, or `--selector` (supports `--index`, `--timeout`):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser fill --label "Title" --value "Verify Smoke Article" --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser fill --label "Title" --value "Verify Smoke Article" --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Select an option (works on both native `<select>` and ARIA combobox/listbox controls):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser select --label "Category" --value "Jurnal Proyek" --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser select --label "Category" --value "Jurnal Proyek" --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Upload an image file through a `<input type="file">` (optional `--selector`):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser upload --file /tmp/verify-smoke.png --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser upload --file /tmp/verify-smoke.png --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Send raw HTTP requests with explicit `Host`, `Origin`, `--auth`, `--json`, `--json-file`, or `--upload-file` (never auto-follows redirects):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs http GET /studio --host hirahmat.dev --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs http GET /studio --host hirahmat.dev --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Inspect page state or evaluate an expression (`browser url`, `browser eval --expr "..."`):**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser url --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser url --state-dir /tmp/verify-hirahmat-dev-state
   ```
 - **Snapshot before mutating shared JSON files (`content/projects.json` or `content/resume.json`) so user edits are never clobbered:**
   ```bash
-  HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs backup content/projects.json --state-dir /tmp/verify-hirahmat-dev-state
+  .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs backup content/projects.json --state-dir /tmp/verify-hirahmat-dev-state
   ```
 
 ## Evidence
@@ -139,7 +139,7 @@ Proof standards:
 Stop only the server and headless Chrome PIDs started by this run, remove throwaway verification fixtures, restore any backed-up JSON files, and delete the scratch state directory — **while leaving `/tmp/verify-hirahmat-dev-proof/` intact**:
 
 ```bash
-HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs cleanup \
+.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs cleanup \
   --state-dir /tmp/verify-hirahmat-dev-state \
   --delete-article verify-smoke-article \
   --delete-media "$UPLOADED_NAME" \
@@ -161,7 +161,7 @@ Both scripts under `.claude/skills/verify-hirahmat-dev/scripts/` are executable 
 1. **`.claude/skills/verify-hirahmat-dev/scripts/mint-local-session.mjs`**
    Mints a short-lived (default 15 min, hard-capped at 1 hour) AES-256-GCM `studio_session` token matching production framing without modifying application code. Refuses to execute unless `STUDIO_LOCAL_FS=true` and `NODE_ENV !== "production"` (this environment check is a local safety rail against accidental misuse, not a security boundary against someone who already holds a production secret). Prefer invoking it indirectly through `studio-ctl.mjs session-cookie` so the per-run secret stays inside `state.json`:
    ```bash
-   HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs session-cookie \
+   .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs session-cookie \
      --cookie-header \
      --state-dir /tmp/verify-hirahmat-dev-state
    ```
@@ -170,7 +170,7 @@ Both scripts under `.claude/skills/verify-hirahmat-dev/scripts/` are executable 
 2. **`.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs`**
    Manages the isolated Next.js dev server, read-only `doctor`, raw `http` requests (with custom `Host`/`Origin`/`Cookie` and multipart uploads), persistent headless Chrome CDP `browser` automation, pre-mutation `backup`/`restore`, and scoped `cleanup`.
    ```bash
-   HOME=~ .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs --help
+   .claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs --help
    ```
 
 ## Feature map and upkeep

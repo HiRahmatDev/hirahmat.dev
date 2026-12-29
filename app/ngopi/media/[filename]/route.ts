@@ -1,7 +1,6 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { readNgopiMediaBytes } from "@/app/lib/content/notes";
 import {
   NGOPI_COOKIE_NAME,
   verifyGateCookieValue,
@@ -12,7 +11,6 @@ import {
   isNgopiHostname,
 } from "@/app/lib/ngopi-host";
 import {
-  getNgopiMediaContentTypeFromExtension,
   isNgopiMediaAllowedForSlugs,
   isValidNgopiMediaFilename,
 } from "@/app/lib/ngopi-media";
@@ -63,32 +61,28 @@ export async function GET(
     }
   }
 
-  const mediaDir = path.resolve(
-    /*turbopackIgnore: true*/ process.cwd(),
-    "content",
-    "notes-media",
-  );
-  const filePath = path.resolve(mediaDir, filename);
-  if (!filePath.startsWith(`${mediaDir}${path.sep}`)) {
-    return new NextResponse("Not Found", {
-      status: 404,
-      headers: securityHeaders,
-    });
-  }
-
-  let bytes: Buffer;
+  let bytes: Uint8Array | null;
   try {
-    bytes = await fs.readFile(/*turbopackIgnore: true*/ filePath);
+    bytes = await readNgopiMediaBytes(filename);
   } catch {
+    return new NextResponse("Bad Gateway", {
+      status: 502,
+      headers: {
+        ...securityHeaders,
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+
+  if (!bytes) {
     return new NextResponse("Not Found", {
       status: 404,
       headers: securityHeaders,
     });
   }
 
-  const contentType =
-    detectImageMimeFromMagicBytes(new Uint8Array(bytes)) ??
-    getNgopiMediaContentTypeFromExtension(path.extname(filename));
+  const contentType = detectImageMimeFromMagicBytes(bytes);
   if (!contentType) {
     return new NextResponse("Not Found", {
       status: 404,
@@ -96,12 +90,12 @@ export async function GET(
     });
   }
 
-  return new NextResponse(new Uint8Array(bytes), {
+  return new NextResponse(Buffer.from(bytes), {
     status: 200,
     headers: {
       ...securityHeaders,
       "Content-Type": contentType,
-      "Content-Length": String(bytes.length),
+      "Content-Length": String(bytes.byteLength),
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
       "X-Content-Type-Options": "nosniff",

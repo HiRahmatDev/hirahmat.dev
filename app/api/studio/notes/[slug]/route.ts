@@ -9,7 +9,10 @@ import {
 } from "@/app/lib/content/notes";
 import { stripInlineMarkdown } from "@/app/lib/content/markdown";
 import {
-  deployAfterCommit,
+  getNgopiNoteCacheTag,
+  revalidateNgopiCache,
+} from "@/app/lib/ngopi-cache";
+import {
   requireStudioSession,
   studioErrorResponse,
   studioJson,
@@ -52,7 +55,9 @@ export async function GET(
   }
 
   try {
-    const file = await readRepoTextFile(getNoteRepoPath(slug), NOTES_PREFIX);
+    const file = await readRepoTextFile(getNoteRepoPath(slug), NOTES_PREFIX, {
+      target: "ngopi",
+    });
     if (!file) {
       return studioJson({ error: "Note not found" }, { status: 404 });
     }
@@ -97,7 +102,9 @@ export async function PUT(
 
   if (!isCreate) {
     try {
-      const current = await readRepoTextFile(repoPath, NOTES_PREFIX);
+      const current = await readRepoTextFile(repoPath, NOTES_PREFIX, {
+        target: "ngopi",
+      });
       if (!current) {
         return studioJson({ error: "Note not found" }, { status: 404 });
       }
@@ -133,12 +140,10 @@ export async function PUT(
       create,
       sha,
       existsMessage: NOTE_EXISTS_MESSAGE,
+      target: "ngopi",
     });
 
-    const deploy =
-      action === "publish" || action === "unpublish"
-        ? await deployAfterCommit()
-        : { deployed: false, actionsUrl: "" };
+    const revalidated = revalidateNgopiCache([getNgopiNoteCacheTag(slug)]);
 
     return studioJson({
       note: {
@@ -150,7 +155,9 @@ export async function PUT(
       sha: writeResult.sha,
       commitSha: writeResult.commitSha,
       commitUrl: writeResult.commitUrl,
-      ...deploy,
+      revalidated,
+      deployed: false,
+      actionsUrl: "",
     });
   } catch (error) {
     return studioErrorResponse(error, "Failed to save note");
@@ -171,21 +178,20 @@ export async function DELETE(
   }
 
   let sha: string | undefined;
-  let deploy = false;
   try {
     const body = (await request.json().catch(() => null)) as {
       sha?: string;
-      deploy?: boolean;
     } | null;
     sha = typeof body?.sha === "string" ? body.sha : undefined;
-    deploy = body?.deploy === true;
   } catch {
     // optional body
   }
 
   const repoPath = getNoteRepoPath(slug);
   try {
-    const existing = await readRepoTextFile(repoPath, NOTES_PREFIX);
+    const existing = await readRepoTextFile(repoPath, NOTES_PREFIX, {
+      target: "ngopi",
+    });
     if (!existing) {
       return studioJson({ error: "Note not found" }, { status: 404 });
     }
@@ -195,16 +201,17 @@ export async function DELETE(
       allowedPrefix: NOTES_PREFIX,
       message: `content(notes): remove ${slug}`,
       sha: sha || existing.sha,
+      target: "ngopi",
     });
 
-    const outcome = deploy
-      ? await deployAfterCommit()
-      : { deployed: false, actionsUrl: "" };
+    const revalidated = revalidateNgopiCache([getNgopiNoteCacheTag(slug)]);
 
     return studioJson({
       deleted: true,
       commitUrl: res.commitUrl,
-      ...outcome,
+      revalidated,
+      deployed: false,
+      actionsUrl: "",
     });
   } catch (error) {
     return studioErrorResponse(error, "Failed to delete note");

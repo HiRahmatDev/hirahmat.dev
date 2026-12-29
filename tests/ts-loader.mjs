@@ -13,6 +13,10 @@ module.registerHooks({
       return nextResolve("next/server.js", context);
     }
 
+    if (specifier === "next/cache") {
+      return nextResolve("next/cache.js", context);
+    }
+
     if (specifier.startsWith("@/")) {
       candidate = path.join(rootDir, specifier.slice(2));
     } else if (

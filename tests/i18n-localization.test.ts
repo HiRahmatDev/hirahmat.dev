@@ -460,12 +460,13 @@ describe("Bilingual projects, resume guardrails, copy locks, and WhatsApp locale
     assert.equal(formatDate("2025-10-16", "id"), "16 Okt 2025");
 
     // WhatsApp server helper supports lang=en while staying backward-compatible
+    const testWhatsAppEnv = { WHATSAPP_PHONE_NUMBER: "6280000000000" };
     assert.equal(
-      buildWhatsAppRedirectUrl(null, "en"),
+      buildWhatsAppRedirectUrl(null, "en", testWhatsAppEnv),
       `https://wa.me/6280000000000?text=${encodeURIComponent(DEFAULT_WHATSAPP_GREETING_EN)}`,
     );
     assert.equal(
-      buildWhatsAppRedirectUrl(null, "id"),
+      buildWhatsAppRedirectUrl(null, "id", testWhatsAppEnv),
       `https://wa.me/6280000000000?text=${encodeURIComponent(DEFAULT_WHATSAPP_GREETING)}`,
     );
   });

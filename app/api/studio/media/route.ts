@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { type NextRequest } from "next/server";
 
 import {
+  getNgopiMediaCacheTag,
+  revalidateNgopiCache,
+} from "@/app/lib/ngopi-cache";
+import {
   requireStudioSession,
   studioErrorResponse,
   studioJson,
@@ -26,6 +30,7 @@ export async function GET(request: NextRequest) {
       const noteImages = await listRepoDirectory(
         "content/notes-media",
         "content/notes-media",
+        { target: "ngopi" },
       );
       const items = noteImages
         .filter((e) => e.type === "file" && ALLOWED_EXTENSIONS.test(e.name))
@@ -130,7 +135,12 @@ export async function POST(request: NextRequest) {
         ? `content(ngopi-media): upload ${filename}`
         : `content(media): upload ${filename}`,
       create: true,
+      target: isNgopiScope ? "ngopi" : "studio",
     });
+
+    if (isNgopiScope) {
+      revalidateNgopiCache([getNgopiMediaCacheTag(filename)]);
+    }
 
     return studioJson(
       {

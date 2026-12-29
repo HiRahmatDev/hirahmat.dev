@@ -346,7 +346,7 @@ async function cmdLaunch(flags) {
   const nextBin = path.join(repoRoot, "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(nextBin)) {
     fail(
-      `Missing ${nextBin}. Install dependencies first (e.g. HOME=~ pnpm install --frozen-lockfile).`,
+      `Missing ${nextBin}. Install dependencies first (e.g. pnpm install --frozen-lockfile).`,
     );
   }
 
@@ -355,7 +355,7 @@ async function cmdLaunch(flags) {
     const buildIdPath = path.join(repoRoot, ".next", "BUILD_ID");
     if (!fs.existsSync(buildIdPath)) {
       fail(
-        `Missing production build (${buildIdPath}). Run HOME=~ pnpm build before launching with --mode start.`,
+        `Missing production build (${buildIdPath}). Run pnpm build before launching with --mode start.`,
       );
     }
   }
@@ -813,8 +813,11 @@ function findChromeBinary() {
   );
 
   const cacheRoots = [
+    ...(process.env.PLAYWRIGHT_BROWSERS_PATH
+      ? [process.env.PLAYWRIGHT_BROWSERS_PATH]
+      : []),
     path.join(os.homedir(), "Library/Caches/ms-playwright"),
-    "~/Library/Caches/ms-playwright",
+    path.join(os.homedir(), ".cache/ms-playwright"),
   ];
   for (const root of cacheRoots) {
     if (!fs.existsSync(root)) continue;

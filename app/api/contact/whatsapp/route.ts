@@ -7,6 +7,18 @@ export function GET(request: NextRequest) {
   const lang = request.nextUrl.searchParams.get("lang");
   const destination = buildWhatsAppRedirectUrl(text, lang);
 
+  if (!destination) {
+    return NextResponse.json(
+      { error: "WhatsApp contact is not configured" },
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+
   return NextResponse.redirect(destination, {
     status: 307,
     headers: {

@@ -52,9 +52,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const isNgopiMedia = pathCheck.allowedPrefix === "content/notes-media/";
     const bytes = await readRepoBinaryFile(
       pathCheck.repoPath,
       pathCheck.allowedPrefix,
+      isNgopiMedia ? { target: "ngopi" } : undefined,
     );
     if (!bytes) {
       return studioJson({ error: "Media not found" }, { status: 404 });

@@ -1,7 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { getStudioGithubToken, isLocalFsMode } from "./config";
+import {
+  getNgopiGithubToken,
+  getNgopiLocalDir,
+  getNgopiRepoTarget,
+  getStudioGithubToken,
+  isLocalFsMode,
+  type StudioEnv,
+} from "./config";
 import { validateSafeRepoPath } from "./validation";
 
 export { isLocalFsMode };
@@ -14,9 +21,22 @@ export interface RepoTarget {
   branch: string;
 }
 
-export function getRepoTarget(
-  env: Record<string, string | undefined> = process.env,
-): RepoTarget {
+export type RepoTargetKind = "studio" | "ngopi";
+
+export interface RepoAccessOptions {
+  /** Target repository: `"studio"` (default), `"ngopi"`, or an explicit `{ owner, repo, branch }`. */
+  target?: RepoTargetKind | RepoTarget;
+  /** Optional explicit GitHub token override. */
+  token?: string | null;
+  /** Optional explicit local root directory override. */
+  localRootDir?: string | null;
+  /** Optional environment map (defaults to `process.env`). */
+  env?: StudioEnv;
+  /** Optional fetch implementation override for unit tests. */
+  fetchImpl?: typeof fetch;
+}
+
+export function getRepoTarget(env: StudioEnv = process.env): RepoTarget {
   return {
     owner: env.STUDIO_GITHUB_OWNER?.trim() || "HiRahmatDev",
     repo: env.STUDIO_GITHUB_REPO?.trim() || "hirahmat.dev",
@@ -60,13 +80,95 @@ export function mapGithubWriteFailure(
   return new Error(`GitHub write failed (${status}): ${detail.slice(0, 300)}`);
 }
 
-function githubHeaders(): Record<string, string> {
-  const token = getStudioGithubToken();
+type ResolvedRepoAccess =
+  | { mode: "local"; localRootDir: string }
+  | { mode: "github"; target: RepoTarget; token: string; fetchFn: typeof fetch };
+
+function resolveRepoAccess(options?: RepoAccessOptions): ResolvedRepoAccess {
+  const env = options?.env ?? process.env;
+  const fetchFn = options?.fetchImpl ?? fetch;
+
+  if (options?.localRootDir) {
+    return {
+      mode: "local",
+      localRootDir: path.resolve(
+        /*turbopackIgnore: true*/ process.cwd(),
+        options.localRootDir,
+      ),
+    };
+  }
+
+  if (options?.target === "ngopi") {
+    const ngopiLocalDir = getNgopiLocalDir(env);
+    if (ngopiLocalDir) {
+      return { mode: "local", localRootDir: ngopiLocalDir };
+    }
+    if (isLocalFsMode(env)) {
+      return {
+        mode: "local",
+        localRootDir: /*turbopackIgnore: true*/ process.cwd(),
+      };
+    }
+
+    const repoTarget = getNgopiRepoTarget(env);
+    if (!repoTarget) {
+      throw new StudioHttpError(
+        503,
+        "Ngopi storage repository is not configured",
+      );
+    }
+    const token =
+      options.token !== undefined ? options.token : getNgopiGithubToken(env);
+    if (!token) {
+      throw new StudioHttpError(503, "Ngopi GitHub backend is not configured");
+    }
+    return { mode: "github", target: repoTarget, token, fetchFn };
+  }
+
+  if (options?.target && typeof options.target === "object") {
+    const token =
+      options.token !== undefined ? options.token : getStudioGithubToken(env);
+    if (!token) {
+      throw new StudioHttpError(503, "Studio GitHub backend is not configured");
+    }
+    return { mode: "github", target: options.target, token, fetchFn };
+  }
+
+  if (isLocalFsMode(env)) {
+    return {
+      mode: "local",
+      localRootDir: /*turbopackIgnore: true*/ process.cwd(),
+    };
+  }
+
+  const repoTarget = getRepoTarget(env);
+  const token =
+    options?.token !== undefined ? options.token : getStudioGithubToken(env);
   if (!token) {
     throw new StudioHttpError(503, "Studio GitHub backend is not configured");
   }
+  return { mode: "github", target: repoTarget, token, fetchFn };
+}
+
+function resolveContainedLocalPath(
+  localRootDir: string,
+  normalizedRepoPath: string,
+): string {
+  const root = path.resolve(/*turbopackIgnore: true*/ localRootDir);
+  const absPath = path.resolve(root, normalizedRepoPath);
+  if (absPath !== root && !absPath.startsWith(`${root}${path.sep}`)) {
+    throw new Error("Path outside allowed root directory");
+  }
+  return absPath;
+}
+
+function githubHeaders(token?: string | null): Record<string, string> {
+  const resolved = token !== undefined ? token : getStudioGithubToken();
+  if (!resolved) {
+    throw new StudioHttpError(503, "Studio GitHub backend is not configured");
+  }
   return {
-    Authorization: `Bearer ${token}`,
+    Authorization: `Bearer ${resolved}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "hirahmat-dev-studio",
@@ -82,14 +184,20 @@ export interface RepoFileResult {
 export async function readRepoTextFile(
   repoPath: string,
   allowedPrefix: string,
+  options?: RepoAccessOptions,
 ): Promise<RepoFileResult | null> {
   const pathCheck = validateSafeRepoPath(repoPath, allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
     throw new Error(pathCheck.error || "Invalid repository path");
   }
 
-  if (isLocalFsMode()) {
-    const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+  const access = resolveRepoAccess(options);
+
+  if (access.mode === "local") {
+    const absPath = resolveContainedLocalPath(
+      access.localRootDir,
+      pathCheck.normalized,
+    );
     try {
       const content = await fs.readFile(/*turbopackIgnore: true*/ absPath, "utf8");
       return { path: pathCheck.normalized, content, sha: "local" };
@@ -98,15 +206,15 @@ export async function readRepoTextFile(
     }
   }
 
-  const { owner, repo, branch } = getRepoTarget();
+  const { owner, repo, branch } = access.target;
   const encodedPath = pathCheck.normalized
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
-  const res = await fetch(url, {
-    headers: githubHeaders(),
+  const res = await access.fetchFn(url, {
+    headers: githubHeaders(access.token),
     cache: "no-store",
   });
 
@@ -137,14 +245,20 @@ export async function readRepoTextFile(
 export async function readRepoBinaryFile(
   repoPath: string,
   allowedPrefix: string,
+  options?: RepoAccessOptions,
 ): Promise<Buffer | null> {
   const pathCheck = validateSafeRepoPath(repoPath, allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
     throw new Error(pathCheck.error || "Invalid repository path");
   }
 
-  if (isLocalFsMode()) {
-    const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+  const access = resolveRepoAccess(options);
+
+  if (access.mode === "local") {
+    const absPath = resolveContainedLocalPath(
+      access.localRootDir,
+      pathCheck.normalized,
+    );
     try {
       return await fs.readFile(/*turbopackIgnore: true*/ absPath);
     } catch {
@@ -152,16 +266,16 @@ export async function readRepoBinaryFile(
     }
   }
 
-  const { owner, repo, branch } = getRepoTarget();
+  const { owner, repo, branch } = access.target;
   const encodedPath = pathCheck.normalized
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
-  const res = await fetch(url, {
+  const res = await access.fetchFn(url, {
     headers: {
-      ...githubHeaders(),
+      ...githubHeaders(access.token),
       Accept: "application/vnd.github.raw+json",
     },
     cache: "no-store",
@@ -185,16 +299,24 @@ export interface RepoDirEntry {
 export async function listRepoDirectory(
   dirPath: string,
   allowedPrefix: string,
+  options?: RepoAccessOptions,
 ): Promise<RepoDirEntry[]> {
   const pathCheck = validateSafeRepoPath(dirPath, allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
     throw new Error(pathCheck.error || "Invalid directory path");
   }
 
-  if (isLocalFsMode()) {
-    const absDir = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+  const access = resolveRepoAccess(options);
+
+  if (access.mode === "local") {
+    const absDir = resolveContainedLocalPath(
+      access.localRootDir,
+      pathCheck.normalized,
+    );
     try {
-      const entries = await fs.readdir(/*turbopackIgnore: true*/ absDir, { withFileTypes: true });
+      const entries = await fs.readdir(/*turbopackIgnore: true*/ absDir, {
+        withFileTypes: true,
+      });
       return entries.map((entry) => ({
         name: entry.name,
         path: `${pathCheck.normalized}/${entry.name}`,
@@ -206,15 +328,15 @@ export async function listRepoDirectory(
     }
   }
 
-  const { owner, repo, branch } = getRepoTarget();
+  const { owner, repo, branch } = access.target;
   const encodedPath = pathCheck.normalized
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
-  const res = await fetch(url, {
-    headers: githubHeaders(),
+  const res = await access.fetchFn(url, {
+    headers: githubHeaders(access.token),
     cache: "no-store",
   });
 
@@ -227,12 +349,14 @@ export async function listRepoDirectory(
   const json = await res.json();
   if (!Array.isArray(json)) return [];
 
-  return json.map((item: { name: string; path: string; sha: string; type: string }) => ({
-    name: item.name,
-    path: item.path,
-    sha: item.sha,
-    type: item.type === "dir" ? "dir" : "file",
-  }));
+  return json.map(
+    (item: { name: string; path: string; sha: string; type: string }) => ({
+      name: item.name,
+      path: item.path,
+      sha: item.sha,
+      type: item.type === "dir" ? "dir" : "file",
+    }),
+  );
 }
 
 export interface WriteRepoFileResult {
@@ -251,7 +375,7 @@ export async function writeRepoFile(
     create: boolean;
     sha?: string;
     existsMessage?: string;
-  },
+  } & RepoAccessOptions,
 ): Promise<WriteRepoFileResult> {
   const pathCheck = validateSafeRepoPath(params.repoPath, params.allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
@@ -264,8 +388,13 @@ export async function writeRepoFile(
     );
   }
 
-  if (isLocalFsMode()) {
-    const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+  const access = resolveRepoAccess(params);
+
+  if (access.mode === "local") {
+    const absPath = resolveContainedLocalPath(
+      access.localRootDir,
+      pathCheck.normalized,
+    );
     if (params.create) {
       const exists = await fs
         .access(/*turbopackIgnore: true*/ absPath)
@@ -278,7 +407,9 @@ export async function writeRepoFile(
         );
       }
     }
-    await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(absPath), { recursive: true });
+    await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(absPath), {
+      recursive: true,
+    });
     await fs.writeFile(/*turbopackIgnore: true*/ absPath, params.contentBuffer);
     return {
       sha: "local",
@@ -287,7 +418,7 @@ export async function writeRepoFile(
     };
   }
 
-  const { owner, repo, branch } = getRepoTarget();
+  const { owner, repo, branch } = access.target;
   const encodedPath = pathCheck.normalized
     .split("/")
     .map(encodeURIComponent)
@@ -303,10 +434,10 @@ export async function writeRepoFile(
     body.sha = params.sha;
   }
 
-  const putRes = await fetch(url, {
+  const putRes = await access.fetchFn(url, {
     method: "PUT",
     headers: {
-      ...githubHeaders(),
+      ...githubHeaders(access.token),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
@@ -339,20 +470,25 @@ export async function deleteRepoFile(
     allowedPrefix: string;
     message: string;
     sha?: string;
-  },
+  } & RepoAccessOptions,
 ): Promise<{ commitUrl: string }> {
   const pathCheck = validateSafeRepoPath(params.repoPath, params.allowedPrefix);
   if (!pathCheck.ok || !pathCheck.normalized) {
     throw new Error(pathCheck.error || "Invalid repository path");
   }
 
-  if (isLocalFsMode()) {
-    const absPath = path.join(/*turbopackIgnore: true*/ process.cwd(), pathCheck.normalized);
+  const access = resolveRepoAccess(params);
+
+  if (access.mode === "local") {
+    const absPath = resolveContainedLocalPath(
+      access.localRootDir,
+      pathCheck.normalized,
+    );
     await fs.unlink(/*turbopackIgnore: true*/ absPath);
     return { commitUrl: "" };
   }
 
-  const { owner, repo, branch } = getRepoTarget();
+  const { owner, repo, branch } = access.target;
   const encodedPath = pathCheck.normalized
     .split("/")
     .map(encodeURIComponent)
@@ -364,6 +500,7 @@ export async function deleteRepoFile(
     const existing = await readRepoTextFile(
       pathCheck.normalized,
       params.allowedPrefix,
+      params,
     );
     if (!existing?.sha) {
       throw new Error("File not found");
@@ -371,10 +508,10 @@ export async function deleteRepoFile(
     sha = existing.sha;
   }
 
-  const delRes = await fetch(url, {
+  const delRes = await access.fetchFn(url, {
     method: "DELETE",
     headers: {
-      ...githubHeaders(),
+      ...githubHeaders(access.token),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -390,7 +527,9 @@ export async function deleteRepoFile(
     if (delRes.status === 409 || delRes.status === 422) {
       throw new StudioHttpError(409, CONFLICT_MESSAGE);
     }
-    throw new Error(`GitHub delete failed (${delRes.status}): ${text.slice(0, 300)}`);
+    throw new Error(
+      `GitHub delete failed (${delRes.status}): ${text.slice(0, 300)}`,
+    );
   }
 
   const delJson = (await delRes.json()) as {
@@ -413,8 +552,10 @@ export function pickRunAfterDispatch(
   return null;
 }
 
-export async function triggerProductionDeploy(
-): Promise<{ actionsUrl: string; dispatched: boolean }> {
+export async function triggerProductionDeploy(): Promise<{
+  actionsUrl: string;
+  dispatched: boolean;
+}> {
   const { owner, repo, branch } = getRepoTarget();
   const fallbackUrl = `https://github.com/${owner}/${repo}/actions/workflows/deploy-production.yml`;
 

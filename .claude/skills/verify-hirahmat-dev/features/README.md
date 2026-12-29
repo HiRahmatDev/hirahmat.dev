@@ -13,7 +13,7 @@ This directory is the maintained behavior-level source for verifying both the pu
 ## Driving conventions
 
 - Start every recipe from the baseline state unless its preconditions state otherwise.
-- Prefix `studio-ctl.mjs` invocations with `HOME=~` when Volta/Node live under `~` and the shell `$HOME` points elsewhere.
+- Set `HOME` to your user home directory when invoking `studio-ctl.mjs` if Volta/Node live there and the shell `$HOME` points elsewhere.
 - Prefer ARIA roles, accessible names, and visible labels over CSS paths or pixel coordinates.
 - Treat every command as literal. Keep quoted labels, slugs, and flags unchanged unless substituting your run's unique smoke suffix or proof directory.
 - Run browser actions through `.claude/skills/verify-hirahmat-dev/scripts/studio-ctl.mjs browser`.

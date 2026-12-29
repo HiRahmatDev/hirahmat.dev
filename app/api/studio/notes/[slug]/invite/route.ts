@@ -30,7 +30,9 @@ export async function POST(
   }
 
   try {
-    const file = await readRepoTextFile(getNoteRepoPath(slug), NOTES_PREFIX);
+    const file = await readRepoTextFile(getNoteRepoPath(slug), NOTES_PREFIX, {
+      target: "ngopi",
+    });
     if (!file) {
       return studioJson({ error: "Note not found" }, { status: 404 });
     }

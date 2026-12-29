@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { NextRequest } from "next/server";
@@ -382,13 +383,28 @@ describe("Studio media proxy validation, magic bytes & RFC 7233 Range parsing", 
   it("GET /api/studio/media/raw serves MP4 with 200 Accept-Ranges, 206 Partial Content, and 416", async () => {
     const prevEnv = {
       STUDIO_LOCAL_FS: process.env.STUDIO_LOCAL_FS,
+      NGOPI_LOCAL_DIR: process.env.NGOPI_LOCAL_DIR,
       STUDIO_SESSION_SECRET: process.env.STUDIO_SESSION_SECRET,
       STUDIO_ALLOWED_GITHUB_ID: process.env.STUDIO_ALLOWED_GITHUB_ID,
       STUDIO_ALLOWED_GITHUB_LOGIN: process.env.STUDIO_ALLOWED_GITHUB_LOGIN,
     };
 
+    const ngopiFixtureDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), "local-video-ngopi-fixture-"),
+    );
+    fs.mkdirSync(path.join(ngopiFixtureDir, "content", "notes-media"), {
+      recursive: true,
+    });
+    fs.writeFileSync(
+      path.join(ngopiFixtureDir, "content", "notes-media", "sample.webp"),
+      Buffer.from([
+        0x52, 0x49, 0x46, 0x46, 0x14, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+      ]),
+    );
+
     const secret = "b".repeat(64);
     process.env.STUDIO_LOCAL_FS = "true";
+    process.env.NGOPI_LOCAL_DIR = ngopiFixtureDir;
     process.env.STUDIO_SESSION_SECRET = secret;
     process.env.STUDIO_ALLOWED_GITHUB_ID = "55150659";
     process.env.STUDIO_ALLOWED_GITHUB_LOGIN = "HiRahmatDev";
@@ -585,6 +601,7 @@ describe("Studio media proxy validation, magic bytes & RFC 7233 Range parsing", 
         }
       }
     } finally {
+      fs.rmSync(ngopiFixtureDir, { recursive: true, force: true });
       for (const [k, v] of Object.entries(prevEnv)) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;

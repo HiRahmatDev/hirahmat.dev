@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { NextRequest } from "next/server";
@@ -10,13 +11,24 @@ import {
 } from "../app/lib/analytics/validation";
 import { POST as unlockPost } from "../app/api/ngopi/unlock/route";
 import { GET as studioMediaGet } from "../app/api/studio/media/route";
+import {
+  GET as studioNotesGet,
+  POST as studioNotesPost,
+} from "../app/api/studio/notes/route";
+import {
+  DELETE as studioNoteDelete,
+  PUT as studioNotePut,
+} from "../app/api/studio/notes/[slug]/route";
 import { galleryThumbSrc } from "../app/lib/article-gallery";
 import { isBrainHostname } from "../app/lib/brain-host";
-import { parseMarkdownBlocks } from "../app/lib/content/markdown";
 import {
   getNoteRepoPath,
+  GithubNoteRepository,
   LocalMdxNoteRepository,
   parseNoteMdx,
+  readNgopiMediaBytes,
+  readNgopiMediaBytesFromGithub,
+  RuntimeNoteRepository,
   serializeNoteMdx,
 } from "../app/lib/content/notes";
 import {
@@ -48,6 +60,20 @@ import {
   encryptSessionToken,
   SESSION_COOKIE_NAME,
 } from "../app/lib/studio/auth";
+import {
+  getNgopiGithubToken,
+  getNgopiLocalDir,
+  getNgopiRepoTarget,
+  parseGithubRepoSpec,
+} from "../app/lib/studio/config";
+import {
+  deleteRepoFile,
+  listRepoDirectory,
+  readRepoBinaryFile,
+  readRepoTextFile,
+  StudioHttpError,
+  writeRepoFile,
+} from "../app/lib/studio/github";
 import { isSafeArticleCover, toStudioPreviewSrc } from "../app/lib/studio/preview";
 import { extractHostname } from "../app/lib/studio/security";
 import { isUnknownSubdomainHost } from "../app/lib/subdomain-host";
@@ -61,81 +87,491 @@ import { GET as ngopiMediaGet } from "../app/ngopi/media/[filename]/route";
 import sitemap from "../app/sitemap";
 import { proxy } from "../proxy";
 
-const EXPECTED_NOTE_SLUGS = [
-  "sample-note-1",
-  "sample-note-2",
-  "sample-note-3",
-  "sample-note-4",
-  "sample-note-5",
-  "sample-note-6",
-  "sample-note-7",
-  "sample-note-8",
-];
+const SAMPLE_SLUG_A = "sample-note-alpha";
+const SAMPLE_SLUG_B = "sample-note-beta";
+const SAMPLE_DRAFT_SLUG = "sample-note-draft";
+const SAMPLE_PHOTO = "sample-photo.webp";
+const SAMPLE_HERO = "ilustrasi-cowok-ngopi.webp";
 
-describe("Migrated secret personal notes (content/notes/)", () => {
-  it("loads all 8 migrated notes in newest-first order with valid fields and zero Notion URLs", async () => {
-    const repo = new LocalMdxNoteRepository();
-    const notes = await repo.listNotes();
+// Minimal valid WebP RIFF header (12+ bytes) for magic-byte verification
+const MINIMAL_WEBP_BYTES = Buffer.from([
+  0x52, 0x49, 0x46, 0x46, // RIFF
+  0x14, 0x00, 0x00, 0x00, // size
+  0x57, 0x45, 0x42, 0x50, // WEBP
+  0x56, 0x50, 0x38, 0x20, // VP8
+  0x08, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00,
+]);
 
-    assert.equal(notes.length, 8);
-    assert.deepEqual(
-      notes.map((n) => n.slug),
-      EXPECTED_NOTE_SLUGS,
-    );
+function createSyntheticNgopiFixtureDir(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ngopi-notes-fixture-"));
+  const notesDir = path.join(root, "content", "notes");
+  const mediaDir = path.join(root, "content", "notes-media");
+  fs.mkdirSync(notesDir, { recursive: true });
+  fs.mkdirSync(mediaDir, { recursive: true });
 
-    const privateMediaDir = path.join(process.cwd(), "content", "notes-media");
+  fs.writeFileSync(
+    path.join(notesDir, `${SAMPLE_SLUG_A}.mdx`),
+    serializeNoteMdx(
+      {
+        slug: SAMPLE_SLUG_A,
+        title: "Catatan Contoh Alpha",
+        desc: "Ringkasan catatan contoh pertama.",
+        publishedOn: "2026-04-10",
+        updatedOn: "2026-04-10T10:00:00.000Z",
+        status: "published",
+      },
+      `Paragraf pembuka catatan contoh.\n\n<LocalImage src="/ngopi/media/${SAMPLE_PHOTO}" alt="Contoh foto" />`,
+    ),
+    "utf8",
+  );
 
-    // Private ngopi images must NEVER live under public/images/ngopi/
-    assert.equal(
-      fs.existsSync(path.join(process.cwd(), "public", "images", "ngopi")),
-      false,
-      "public/images/ngopi must not exist",
-    );
+  fs.writeFileSync(
+    path.join(notesDir, `${SAMPLE_SLUG_B}.mdx`),
+    serializeNoteMdx(
+      {
+        slug: SAMPLE_SLUG_B,
+        title: "Catatan Contoh Beta",
+        desc: "Ringkasan catatan contoh kedua.",
+        publishedOn: "2026-03-01",
+        updatedOn: "2026-03-01T08:00:00.000Z",
+        status: "published",
+      },
+      "Paragraf catatan contoh kedua tanpa gambar.",
+    ),
+    "utf8",
+  );
 
-    for (const summary of notes) {
-      assert.ok(summary.plainTitle.length > 0, `Empty title for ${summary.slug}`);
-      assert.ok(summary.plainDesc.length > 0, `Empty desc for ${summary.slug}`);
-      assert.ok(
-        !Number.isNaN(Date.parse(summary.publishedOn)),
-        `Invalid date for ${summary.slug}: ${summary.publishedOn}`,
-      );
-      assert.equal(summary.status, "published");
+  fs.writeFileSync(
+    path.join(notesDir, `${SAMPLE_DRAFT_SLUG}.mdx`),
+    serializeNoteMdx(
+      {
+        slug: SAMPLE_DRAFT_SLUG,
+        title: "Draft Contoh",
+        desc: "Belum dipublikasikan.",
+        publishedOn: "2026-04-12",
+        updatedOn: "2026-04-12T08:00:00.000Z",
+        status: "draft",
+      },
+      "Isi draft sementara.",
+    ),
+    "utf8",
+  );
 
-      const note = await repo.getNoteBySlug(summary.slug);
-      assert.ok(note, `Could not load full note ${summary.slug}`);
-      assert.ok(note.body.trim().length > 0, `Empty body for ${summary.slug}`);
-      assert.equal(
-        /notion\.so|proxy-image|amazonaws\.com/i.test(note.body),
-        false,
-        `Notion/proxy URL leaked into ${summary.slug}`,
-      );
+  fs.writeFileSync(path.join(mediaDir, SAMPLE_PHOTO), MINIMAL_WEBP_BYTES);
+  fs.writeFileSync(path.join(mediaDir, SAMPLE_HERO), MINIMAL_WEBP_BYTES);
 
-      // Verify any referenced private note images exist in content/notes-media/
-      const blocks = parseMarkdownBlocks(note.body);
-      for (const block of blocks) {
-        if (block.type === "local_image") {
-          assert.ok(
-            block.src.startsWith("/ngopi/media/"),
-            `Expected cookie-gated /ngopi/media/ image path, got ${block.src}`,
-          );
-          const filename = block.src.slice("/ngopi/media/".length);
-          const abs = path.join(privateMediaDir, filename);
-          assert.ok(fs.existsSync(abs), `Missing private image asset: ${abs}`);
-        }
-      }
+  return root;
+}
+
+async function withEnvOverrides<T>(
+  overrides: Record<string, string | undefined>,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const previous = new Map<string, string | undefined>();
+  for (const key of Object.keys(overrides)) {
+    previous.set(key, process.env[key]);
+    const val = overrides[key];
+    if (val === undefined) delete process.env[key];
+    else process.env[key] = val;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, val] of previous.entries()) {
+      if (val === undefined) delete process.env[key];
+      else process.env[key] = val;
     }
+  }
+}
 
-    // Verify hero illustration exists in private content/notes-media/ as WebP
-    assert.ok(
-      fs.existsSync(path.join(privateMediaDir, "ilustrasi-cowok-ngopi.webp")),
+describe("Private Ngopi notes storage (local fixture & GitHub-backed repository)", () => {
+  it("loads synthetic notes in newest-first order, filters drafts, and keeps private media out of public/", async () => {
+    const fixtureRoot = createSyntheticNgopiFixtureDir();
+    try {
+      const repo = new LocalMdxNoteRepository(path.join(fixtureRoot, "content"));
+      const published = await repo.listNotes();
+
+      assert.deepEqual(
+        published.map((n) => n.slug),
+        [SAMPLE_SLUG_A, SAMPLE_SLUG_B],
+      );
+
+      const withDrafts = await repo.listNotes({ includeDrafts: true });
+      assert.deepEqual(
+        withDrafts.map((n) => n.slug),
+        [SAMPLE_DRAFT_SLUG, SAMPLE_SLUG_A, SAMPLE_SLUG_B],
+      );
+
+      assert.equal(await repo.getNoteBySlug(SAMPLE_DRAFT_SLUG), null);
+      const loadedDraft = await repo.getNoteBySlug(SAMPLE_DRAFT_SLUG, {
+        includeDrafts: true,
+      });
+      assert.equal(loadedDraft?.status, "draft");
+
+      // Private ngopi images must NEVER live under public/images/ngopi/
+      assert.equal(
+        fs.existsSync(path.join(process.cwd(), "public", "images", "ngopi")),
+        false,
+        "public/images/ngopi must not exist",
+      );
+
+      // Filmstrip thumbnails must never route private media through /_next/image
+      assert.equal(
+        galleryThumbSrc(`/ngopi/media/${SAMPLE_PHOTO}`),
+        `/ngopi/media/${SAMPLE_PHOTO}`,
+      );
+    } finally {
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reads notes and private media from a private GitHub repository via GithubNoteRepository", async () => {
+    const noteAlphaRaw = serializeNoteMdx(
+      {
+        slug: SAMPLE_SLUG_A,
+        title: "Alpha from GitHub",
+        desc: "Remote **note**.",
+        publishedOn: "2026-05-01",
+        updatedOn: "2026-05-01T00:00:00.000Z",
+        status: "published",
+      },
+      "Body alpha.",
     );
-    assert.ok(
-      fs.existsSync(path.join(privateMediaDir, "sample-photo.webp")),
+    const noteDraftRaw = serializeNoteMdx(
+      {
+        slug: SAMPLE_DRAFT_SLUG,
+        title: "Draft from GitHub",
+        desc: "Hidden draft.",
+        publishedOn: "2026-05-02",
+        updatedOn: "2026-05-02T00:00:00.000Z",
+        status: "draft",
+      },
+      "Draft body.",
     );
-    // Filmstrip thumbnails must never route private media through /_next/image
+
+    const requests: Array<{ url: string; auth: string; accept: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      requests.push({
+        url,
+        auth: headers.Authorization ?? "",
+        accept: headers.Accept ?? "",
+      });
+
+      if (
+        url ===
+        "https://api.github.com/repos/HiRahmatDev/hirahmat-notes/contents/content/notes?ref=main"
+      ) {
+        return new Response(
+          JSON.stringify([
+            {
+              name: `${SAMPLE_SLUG_A}.mdx`,
+              path: `content/notes/${SAMPLE_SLUG_A}.mdx`,
+              sha: "sha-alpha",
+              type: "file",
+            },
+            {
+              name: `${SAMPLE_DRAFT_SLUG}.mdx`,
+              path: `content/notes/${SAMPLE_DRAFT_SLUG}.mdx`,
+              sha: "sha-draft",
+              type: "file",
+            },
+            { name: "README.md", path: "content/notes/README.md", sha: "sha-r", type: "file" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      if (
+        url ===
+        `https://api.github.com/repos/HiRahmatDev/hirahmat-notes/contents/content/notes/${SAMPLE_SLUG_A}.mdx?ref=main`
+      ) {
+        return new Response(noteAlphaRaw, { status: 200 });
+      }
+
+      if (
+        url ===
+        `https://api.github.com/repos/HiRahmatDev/hirahmat-notes/contents/content/notes/${SAMPLE_DRAFT_SLUG}.mdx?ref=main`
+      ) {
+        return new Response(noteDraftRaw, { status: 200 });
+      }
+
+      if (
+        url ===
+        `https://api.github.com/repos/HiRahmatDev/hirahmat-notes/contents/content/notes-media/${SAMPLE_PHOTO}?ref=main`
+      ) {
+        return new Response(MINIMAL_WEBP_BYTES, { status: 200 });
+      }
+
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const target = { owner: "HiRahmatDev", repo: "hirahmat-notes", branch: "main" };
+    const repo = new GithubNoteRepository({
+      target,
+      token: "ghp_test_ngopi_token",
+      fetchImpl: mockFetch,
+    });
+
+    const notes = await repo.listNotes();
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0]?.slug, SAMPLE_SLUG_A);
+    assert.equal(notes[0]?.plainDesc, "Remote note.");
+    assert.ok(requests.every((r) => r.auth === "Bearer ghp_test_ngopi_token"));
+
+    const allNotes = await repo.listNotes({ includeDrafts: true });
+    assert.deepEqual(
+      allNotes.map((n) => n.slug),
+      [SAMPLE_DRAFT_SLUG, SAMPLE_SLUG_A],
+    );
+
+    const alpha = await repo.getNoteBySlug(SAMPLE_SLUG_A);
+    assert.equal(alpha?.body.trim(), "Body alpha.");
+    assert.equal(await repo.getNoteBySlug(SAMPLE_DRAFT_SLUG), null);
+    assert.equal(await repo.getNoteBySlug("missing-note"), null);
+    assert.equal(await repo.getNoteBySlug("../escape"), null);
+
+    const media = await readNgopiMediaBytesFromGithub({
+      target,
+      token: "ghp_test_ngopi_token",
+      filename: SAMPLE_PHOTO,
+      fetchImpl: mockFetch,
+    });
+    assert.ok(media);
+    assert.deepEqual(Buffer.from(media), MINIMAL_WEBP_BYTES);
+
+    const missingMedia = await readNgopiMediaBytesFromGithub({
+      target,
+      token: "ghp_test_ngopi_token",
+      filename: "does-not-exist.webp",
+      fetchImpl: mockFetch,
+    });
+    assert.equal(missingMedia, null);
+
+    // Invalid filename rejected without issuing a network request
+    const beforeCount = requests.length;
     assert.equal(
-      galleryThumbSrc("/ngopi/media/sample-photo.webp"),
-      "/ngopi/media/sample-photo.webp",
+      await readNgopiMediaBytesFromGithub({
+        target,
+        token: "ghp_test_ngopi_token",
+        filename: "../secret.webp",
+        fetchImpl: mockFetch,
+      }),
+      null,
+    );
+    assert.equal(requests.length, beforeCount);
+  });
+
+  it("handles NGOPI_LOCAL_DIR fallback and unconfigured environments gracefully", async () => {
+    const fixtureRoot = createSyntheticNgopiFixtureDir();
+    try {
+      // Unconfigured env returns [] / null cleanly without crashing next build
+      await withEnvOverrides(
+        {
+          NGOPI_LOCAL_DIR: undefined,
+          STUDIO_LOCAL_FS: undefined,
+          NGOPI_GITHUB_REPO: undefined,
+          NGOPI_GITHUB_TOKEN: undefined,
+          STUDIO_GITHUB_TOKEN: undefined,
+        },
+        async () => {
+          const runtime = new RuntimeNoteRepository();
+          assert.deepEqual(await runtime.listNotes(), []);
+          assert.equal(await runtime.getNoteBySlug(SAMPLE_SLUG_A), null);
+          assert.equal(await readNgopiMediaBytes(SAMPLE_PHOTO), null);
+        },
+      );
+
+      // NGOPI_LOCAL_DIR works in non-prod even when STUDIO_LOCAL_FS is unset
+      await withEnvOverrides(
+        {
+          NGOPI_LOCAL_DIR: fixtureRoot,
+          STUDIO_LOCAL_FS: undefined,
+          NGOPI_GITHUB_REPO: undefined,
+        },
+        async () => {
+          const runtime = new RuntimeNoteRepository();
+          const notes = await runtime.listNotes();
+          assert.deepEqual(
+            notes.map((n) => n.slug),
+            [SAMPLE_SLUG_A, SAMPLE_SLUG_B],
+          );
+          const media = await readNgopiMediaBytes(SAMPLE_PHOTO);
+          assert.ok(media);
+          assert.deepEqual(Buffer.from(media), MINIMAL_WEBP_BYTES);
+        },
+      );
+    } finally {
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("parses Ngopi env config safely and routes Studio GitHub operations to NGOPI_GITHUB_REPO with token fallback", async () => {
+    assert.deepEqual(parseGithubRepoSpec("HiRahmatDev/hirahmat-notes"), {
+      owner: "HiRahmatDev",
+      repo: "hirahmat-notes",
+    });
+    assert.equal(parseGithubRepoSpec(""), null);
+    assert.equal(parseGithubRepoSpec("only-owner"), null);
+    assert.equal(parseGithubRepoSpec("a/b/c"), null);
+    assert.equal(parseGithubRepoSpec("../evil"), null);
+    assert.equal(parseGithubRepoSpec("owner/.."), null);
+
+    assert.deepEqual(
+      getNgopiRepoTarget({
+        NGOPI_GITHUB_REPO: "HiRahmatDev/hirahmat-notes",
+        NGOPI_GITHUB_BRANCH: "notes-main",
+      }),
+      { owner: "HiRahmatDev", repo: "hirahmat-notes", branch: "notes-main" },
+    );
+    assert.equal(
+      getNgopiGithubToken({
+        NGOPI_GITHUB_TOKEN: "dedicated-token",
+        STUDIO_GITHUB_TOKEN: "studio-token",
+      }),
+      "dedicated-token",
+    );
+    assert.equal(
+      getNgopiGithubToken({ STUDIO_GITHUB_TOKEN: "studio-token" }),
+      "studio-token",
+    );
+    assert.equal(
+      getNgopiLocalDir({
+        NODE_ENV: "production",
+        NGOPI_LOCAL_DIR: "../hirahmat-notes",
+      }),
+      null,
+    );
+
+    const calls: Array<{ method: string; url: string; auth: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ method, url, auth: headers.Authorization ?? "" });
+
+      if (method === "GET" && url.includes("/contents/content/notes?")) {
+        return new Response(
+          JSON.stringify([
+            {
+              name: `${SAMPLE_SLUG_A}.mdx`,
+              path: `content/notes/${SAMPLE_SLUG_A}.mdx`,
+              sha: "abc123",
+              type: "file",
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      if (method === "GET" && url.includes(`/contents/content/notes/${SAMPLE_SLUG_A}.mdx`)) {
+        return new Response(
+          JSON.stringify({
+            path: `content/notes/${SAMPLE_SLUG_A}.mdx`,
+            sha: "abc123",
+            encoding: "base64",
+            content: Buffer.from("---\nslug: \"sample-note-alpha\"\ntitle: \"Alpha\"\n---\nHi\n").toString("base64"),
+          }),
+          { status: 200 },
+        );
+      }
+      if (method === "GET" && url.includes(`/contents/content/notes-media/${SAMPLE_PHOTO}`)) {
+        return new Response(MINIMAL_WEBP_BYTES, { status: 200 });
+      }
+      if (method === "PUT") {
+        return new Response(
+          JSON.stringify({
+            content: { sha: "new-sha" },
+            commit: { sha: "commit-sha", html_url: "https://github.com/example/commit/1" },
+          }),
+          { status: 201 },
+        );
+      }
+      if (method === "DELETE") {
+        return new Response(
+          JSON.stringify({
+            commit: { html_url: "https://github.com/example/commit/2" },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const prodFallbackEnv = {
+      NODE_ENV: "production",
+      NGOPI_GITHUB_REPO: "HiRahmatDev/hirahmat-notes",
+      STUDIO_GITHUB_TOKEN: "fallback-studio-pat",
+    };
+
+    const listed = await listRepoDirectory("content/notes", "content/notes", {
+      target: "ngopi",
+      env: prodFallbackEnv,
+      fetchImpl: mockFetch,
+    });
+    assert.equal(listed.length, 1);
+
+    const textFile = await readRepoTextFile(
+      getNoteRepoPath(SAMPLE_SLUG_A),
+      "content/notes/",
+      { target: "ngopi", env: prodFallbackEnv, fetchImpl: mockFetch },
+    );
+    assert.equal(textFile?.sha, "abc123");
+
+    const binFile = await readRepoBinaryFile(
+      `content/notes-media/${SAMPLE_PHOTO}`,
+      "content/notes-media/",
+      { target: "ngopi", env: prodFallbackEnv, fetchImpl: mockFetch },
+    );
+    assert.ok(binFile);
+    assert.deepEqual(binFile, MINIMAL_WEBP_BYTES);
+
+    const written = await writeRepoFile({
+      repoPath: getNoteRepoPath("new-note"),
+      allowedPrefix: "content/notes/",
+      contentBuffer: Buffer.from("hello"),
+      message: "create note",
+      create: true,
+      target: "ngopi",
+      env: {
+        ...prodFallbackEnv,
+        NGOPI_GITHUB_TOKEN: "dedicated-ngopi-pat",
+      },
+      fetchImpl: mockFetch,
+    });
+    assert.equal(written.sha, "new-sha");
+
+    const deleted = await deleteRepoFile({
+      repoPath: getNoteRepoPath(SAMPLE_SLUG_A),
+      allowedPrefix: "content/notes/",
+      message: "delete note",
+      sha: "abc123",
+      target: "ngopi",
+      env: prodFallbackEnv,
+      fetchImpl: mockFetch,
+    });
+    assert.equal(deleted.commitUrl, "https://github.com/example/commit/2");
+
+    assert.ok(
+      calls.every((c) =>
+        c.url.startsWith(
+          "https://api.github.com/repos/HiRahmatDev/hirahmat-notes/contents/",
+        ),
+      ),
+    );
+    assert.equal(calls[0]?.auth, "Bearer fallback-studio-pat");
+    assert.equal(calls[3]?.auth, "Bearer dedicated-ngopi-pat");
+
+    // Missing NGOPI_GITHUB_REPO in prod fails with 503 StudioHttpError
+    await assert.rejects(
+      listRepoDirectory("content/notes", "content/notes", {
+        target: "ngopi",
+        env: { NODE_ENV: "production", STUDIO_GITHUB_TOKEN: "pat" },
+        fetchImpl: mockFetch,
+      }),
+      (err: unknown) => err instanceof StudioHttpError && err.status === 503,
     );
   });
 
@@ -197,14 +633,12 @@ describe("Ngopi gate cryptography & host matching", () => {
   });
 
   it("binds invite tokens strictly to their slug", () => {
-    const slugA = "sample-note-6";
-    const slugB = "sample-note-4";
-    const tokenA = createInviteToken(slugA, prodSecretEnv);
+    const tokenA = createInviteToken(SAMPLE_SLUG_A, prodSecretEnv);
     assert.ok(tokenA);
 
-    assert.equal(verifyInviteToken(tokenA, slugA, prodSecretEnv), true);
-    assert.equal(verifyInviteToken(tokenA, slugB, prodSecretEnv), false);
-    assert.equal(verifyInviteToken(`${tokenA}0`, slugA, prodSecretEnv), false);
+    assert.equal(verifyInviteToken(tokenA, SAMPLE_SLUG_A, prodSecretEnv), true);
+    assert.equal(verifyInviteToken(tokenA, SAMPLE_SLUG_B, prodSecretEnv), false);
+    assert.equal(verifyInviteToken(`${tokenA}0`, SAMPLE_SLUG_A, prodSecretEnv), false);
     assert.equal(verifyInviteToken(tokenA, "../etc/passwd", prodSecretEnv), false);
   });
 
@@ -214,11 +648,11 @@ describe("Ngopi gate cryptography & host matching", () => {
     assert.ok(fullCookie);
     const parsedFull = verifyGateCookieValue(fullCookie, prodSecretEnv, now + 1000);
     assert.equal(canAccessNgopiListing(parsedFull), true);
-    assert.equal(canAccessNgopiSlug(parsedFull, "sample-note-6"), true);
-    assert.equal(canAccessNgopiSlug(parsedFull, "sample-note-4"), true);
+    assert.equal(canAccessNgopiSlug(parsedFull, SAMPLE_SLUG_A), true);
+    assert.equal(canAccessNgopiSlug(parsedFull, SAMPLE_SLUG_B), true);
 
     const slugCookie = mintCookieForInvitedSlug(
-      "sample-note-6",
+      SAMPLE_SLUG_A,
       null,
       prodSecretEnv,
       now,
@@ -226,8 +660,8 @@ describe("Ngopi gate cryptography & host matching", () => {
     assert.ok(slugCookie);
     const parsedSlug = verifyGateCookieValue(slugCookie, prodSecretEnv, now + 1000);
     assert.equal(canAccessNgopiListing(parsedSlug), false);
-    assert.equal(canAccessNgopiSlug(parsedSlug, "sample-note-6"), true);
-    assert.equal(canAccessNgopiSlug(parsedSlug, "sample-note-4"), false);
+    assert.equal(canAccessNgopiSlug(parsedSlug, SAMPLE_SLUG_A), true);
+    assert.equal(canAccessNgopiSlug(parsedSlug, SAMPLE_SLUG_B), false);
 
     // Tampered cookie is rejected
     assert.equal(verifyGateCookieValue(`${fullCookie}z`, prodSecretEnv, now), null);
@@ -340,7 +774,7 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
       assert.equal(homeRes.headers.get("x-robots-tag"), "noindex, nofollow");
 
       const detailRes = proxy(
-        new NextRequest("https://ngopi.hirahmat.dev/sample-note-6", {
+        new NextRequest(`https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}`, {
           headers: { host: "ngopi.hirahmat.dev" },
         }),
       );
@@ -451,14 +885,12 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
 
   it("allows slug A via valid ?k= invite token and rejects slug B & listing with 404", () => {
     withTestSecret(() => {
-      const slugA = "sample-note-6";
-      const slugB = "sample-note-4";
-      const inviteA = createInviteToken(slugA)!;
+      const inviteA = createInviteToken(SAMPLE_SLUG_A)!;
 
       // Wrong slug with tokenA -> 404
       const wrongSlug = proxy(
         new NextRequest(
-          `https://ngopi.hirahmat.dev/${slugB}?k=${encodeURIComponent(inviteA)}`,
+          `https://ngopi.hirahmat.dev/${SAMPLE_SLUG_B}?k=${encodeURIComponent(inviteA)}`,
           { headers: { host: "ngopi.hirahmat.dev" } },
         ),
       );
@@ -470,7 +902,7 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
       // Valid slugA with tokenA -> 302 stripping ?k= and setting slug-scoped cookie
       const okInvite = proxy(
         new NextRequest(
-          `https://ngopi.hirahmat.dev/${slugA}?k=${encodeURIComponent(inviteA)}`,
+          `https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}?k=${encodeURIComponent(inviteA)}`,
           {
             headers: {
               host: "ngopi.hirahmat.dev",
@@ -482,7 +914,7 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
       assert.equal(okInvite.status, 302);
       assert.equal(
         okInvite.headers.get("location"),
-        `https://ngopi.hirahmat.dev/${slugA}`,
+        `https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}`,
       );
       assert.equal(okInvite.headers.get("x-robots-tag"), "noindex, nofollow");
       assert.ok(
@@ -496,7 +928,7 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
 
       // Scoped cookie unlocks slugA
       const readA = proxy(
-        new NextRequest(`https://ngopi.hirahmat.dev/${slugA}`, {
+        new NextRequest(`https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}`, {
           headers: {
             host: "ngopi.hirahmat.dev",
             cookie: `${NGOPI_COOKIE_NAME}=${scopedCookie}`,
@@ -505,12 +937,12 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
       );
       assert.equal(
         readA.headers.get("x-middleware-rewrite"),
-        `https://ngopi.hirahmat.dev/ngopi/${slugA}`,
+        `https://ngopi.hirahmat.dev/ngopi/${SAMPLE_SLUG_A}`,
       );
 
       // Scoped cookie STILL blocks slugB and / with 404
       const readB = proxy(
-        new NextRequest(`https://ngopi.hirahmat.dev/${slugB}`, {
+        new NextRequest(`https://ngopi.hirahmat.dev/${SAMPLE_SLUG_B}`, {
           headers: {
             host: "ngopi.hirahmat.dev",
             cookie: `${NGOPI_COOKIE_NAME}=${scopedCookie}`,
@@ -552,14 +984,13 @@ describe("Ngopi proxy 404 gate, unlock handoff, invite redirect, and SEO isolati
     const entries = await sitemap();
     for (const entry of entries) {
       assert.equal(entry.url.includes("/ngopi"), false);
-      for (const slug of EXPECTED_NOTE_SLUGS) {
-        assert.equal(entry.url.includes(slug), false);
-      }
+      assert.equal(entry.url.includes(SAMPLE_SLUG_A), false);
+      assert.equal(entry.url.includes(SAMPLE_SLUG_B), false);
     }
   });
 });
 
-describe("Studio notes validation & path traversal protection", () => {
+describe("Studio notes validation, CRUD isolation, & path traversal protection", () => {
   it("validates note save payloads and rejects path traversal", () => {
     const valid = validateNoteSaveInput("catatan-baru", {
       title: "Catatan Baru",
@@ -587,19 +1018,19 @@ describe("Studio notes validation & path traversal protection", () => {
       false,
     );
     assert.equal(
-      validateSafeRepoPath(getNoteRepoPath("sample-note-6"), "content/notes/").ok,
+      validateSafeRepoPath(getNoteRepoPath(SAMPLE_SLUG_A), "content/notes/").ok,
       true,
     );
 
     // Private note media resolves to content/notes-media/ and legacy /images/ngopi/ is rejected
-    const ngopiMedia = validateStudioMediaPath("/ngopi/media/sample-photo.webp");
+    const ngopiMedia = validateStudioMediaPath(`/ngopi/media/${SAMPLE_PHOTO}`);
     assert.equal(ngopiMedia.ok, true);
     if (ngopiMedia.ok) {
-      assert.equal(ngopiMedia.repoPath, "content/notes-media/sample-photo.webp");
+      assert.equal(ngopiMedia.repoPath, `content/notes-media/${SAMPLE_PHOTO}`);
       assert.equal(ngopiMedia.allowedPrefix, "content/notes-media/");
     }
     assert.equal(
-      validateStudioMediaPath("/images/ngopi/sample-photo.png").ok,
+      validateStudioMediaPath(`/images/ngopi/${SAMPLE_PHOTO}`).ok,
       false,
     );
     assert.equal(
@@ -611,82 +1042,202 @@ describe("Studio notes validation & path traversal protection", () => {
       false,
     );
     assert.equal(
-      toStudioPreviewSrc("/ngopi/media/sample-photo.webp"),
-      "/api/studio/media/raw?path=%2Fngopi%2Fmedia%2Fsample-photo.webp",
+      toStudioPreviewSrc(`/ngopi/media/${SAMPLE_PHOTO}`),
+      `/api/studio/media/raw?path=%2Fngopi%2Fmedia%2F${encodeURIComponent(SAMPLE_PHOTO)}`,
     );
-    assert.equal(isSafeArticleCover("/ngopi/media/sample-photo.webp"), false);
+    assert.equal(isSafeArticleCover(`/ngopi/media/${SAMPLE_PHOTO}`), false);
   });
 
   it("isolates Studio GET /api/studio/media?scope=ngopi from the public article media library", async () => {
-    const prevLocalFs = process.env.STUDIO_LOCAL_FS;
-    const prevSecret = process.env.STUDIO_SESSION_SECRET;
-    const prevGithubId = process.env.STUDIO_ALLOWED_GITHUB_ID;
-    const prevGithubLogin = process.env.STUDIO_ALLOWED_GITHUB_LOGIN;
+    const fixtureRoot = createSyntheticNgopiFixtureDir();
     const secret = "s".repeat(48);
-    process.env.STUDIO_LOCAL_FS = "true";
-    process.env.STUDIO_SESSION_SECRET = secret;
-    process.env.STUDIO_ALLOWED_GITHUB_ID = "12345";
-    process.env.STUDIO_ALLOWED_GITHUB_LOGIN = "HiRahmatDev";
     try {
-      const nowMs = Date.now();
-      const token = encryptSessionToken(
+      await withEnvOverrides(
         {
-          githubId: 12345,
-          login: "HiRahmatDev",
-          name: "Rahmat",
-          iat: nowMs,
-          exp: nowMs + 3_600_000,
+          STUDIO_LOCAL_FS: "true",
+          NGOPI_LOCAL_DIR: fixtureRoot,
+          STUDIO_SESSION_SECRET: secret,
+          STUDIO_ALLOWED_GITHUB_ID: "12345",
+          STUDIO_ALLOWED_GITHUB_LOGIN: "HiRahmatDev",
         },
-        secret,
-      );
-      assert.ok(token);
+        async () => {
+          const nowMs = Date.now();
+          const token = encryptSessionToken(
+            {
+              githubId: 12345,
+              login: "HiRahmatDev",
+              name: "Rahmat",
+              iat: nowMs,
+              exp: nowMs + 3_600_000,
+            },
+            secret,
+          );
+          assert.ok(token);
 
-      const ngopiRes = await studioMediaGet(
-        new NextRequest("http://localhost:3000/api/studio/media?scope=ngopi", {
-          headers: {
-            host: "localhost:3000",
-            cookie: `${SESSION_COOKIE_NAME}=${token}`,
-          },
-        }),
-      );
-      assert.equal(ngopiRes.status, 200);
-      const ngopiJson = (await ngopiRes.json()) as {
-        items: Array<{ name: string; url: string; folder: string }>;
-      };
-      assert.ok(
-        ngopiJson.items.some(
-          (i) =>
-            i.url === "/ngopi/media/sample-photo.webp" &&
-            i.folder === "notes-media",
-        ),
-      );
+          const ngopiRes = await studioMediaGet(
+            new NextRequest("http://localhost:3000/api/studio/media?scope=ngopi", {
+              headers: {
+                host: "localhost:3000",
+                cookie: `${SESSION_COOKIE_NAME}=${token}`,
+              },
+            }),
+          );
+          assert.equal(ngopiRes.status, 200);
+          const ngopiJson = (await ngopiRes.json()) as {
+            items: Array<{ name: string; url: string; folder: string }>;
+          };
+          assert.ok(
+            ngopiJson.items.some(
+              (i) =>
+                i.url === `/ngopi/media/${SAMPLE_PHOTO}` &&
+                i.folder === "notes-media",
+            ),
+          );
 
-      const articleRes = await studioMediaGet(
-        new NextRequest("http://localhost:3000/api/studio/media", {
-          headers: {
-            host: "localhost:3000",
-            cookie: `${SESSION_COOKIE_NAME}=${token}`,
-          },
-        }),
-      );
-      assert.equal(articleRes.status, 200);
-      const articleJson = (await articleRes.json()) as {
-        items: Array<{ name: string; url: string; folder: string }>;
-      };
-      assert.equal(
-        articleJson.items.some((i) => i.url.includes("ngopi") || i.name.includes("sample-photo")),
-        false,
-        "Private note media leaked into default Studio article media list",
+          const articleRes = await studioMediaGet(
+            new NextRequest("http://localhost:3000/api/studio/media", {
+              headers: {
+                host: "localhost:3000",
+                cookie: `${SESSION_COOKIE_NAME}=${token}`,
+              },
+            }),
+          );
+          assert.equal(articleRes.status, 200);
+          const articleJson = (await articleRes.json()) as {
+            items: Array<{ name: string; url: string; folder: string }>;
+          };
+          assert.equal(
+            articleJson.items.some(
+              (i) => i.url.includes("ngopi") || i.name === SAMPLE_PHOTO,
+            ),
+            false,
+            "Private note media leaked into default Studio article media list",
+          );
+        },
       );
     } finally {
-      if (prevLocalFs === undefined) delete process.env.STUDIO_LOCAL_FS;
-      else process.env.STUDIO_LOCAL_FS = prevLocalFs;
-      if (prevSecret === undefined) delete process.env.STUDIO_SESSION_SECRET;
-      else process.env.STUDIO_SESSION_SECRET = prevSecret;
-      if (prevGithubId === undefined) delete process.env.STUDIO_ALLOWED_GITHUB_ID;
-      else process.env.STUDIO_ALLOWED_GITHUB_ID = prevGithubId;
-      if (prevGithubLogin === undefined) delete process.env.STUDIO_ALLOWED_GITHUB_LOGIN;
-      else process.env.STUDIO_ALLOWED_GITHUB_LOGIN = prevGithubLogin;
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("creates, publishes, updates, and deletes Studio notes in NGOPI_LOCAL_DIR without triggering hirahmat.dev deploy", async () => {
+    const fixtureRoot = createSyntheticNgopiFixtureDir();
+    const secret = "t".repeat(48);
+    try {
+      await withEnvOverrides(
+        {
+          STUDIO_LOCAL_FS: "true",
+          NGOPI_LOCAL_DIR: fixtureRoot,
+          STUDIO_SESSION_SECRET: secret,
+          STUDIO_ALLOWED_GITHUB_ID: "12345",
+          STUDIO_ALLOWED_GITHUB_LOGIN: "HiRahmatDev",
+        },
+        async () => {
+          const nowMs = Date.now();
+          const token = encryptSessionToken(
+            {
+              githubId: 12345,
+              login: "HiRahmatDev",
+              name: "Rahmat",
+              iat: nowMs,
+              exp: nowMs + 3_600_000,
+            },
+            secret,
+          );
+          const authHeaders = {
+            host: "localhost:3000",
+            origin: "http://localhost:3000",
+            cookie: `${SESSION_COOKIE_NAME}=${token}`,
+            "content-type": "application/json",
+          };
+
+          const createRes = await studioNotesPost(
+            new NextRequest("http://localhost:3000/api/studio/notes", {
+              method: "POST",
+              headers: authHeaders,
+              body: JSON.stringify({
+                slug: "catatan-uji",
+                title: "Catatan Uji",
+                desc: "Ringkasan uji.",
+                body: "Isi catatan uji.",
+                action: "publish",
+              }),
+            }),
+          );
+          assert.equal(createRes.status, 201);
+          const createJson = (await createRes.json()) as {
+            deployed: boolean;
+            note: { slug: string; status: string };
+          };
+          assert.equal(createJson.deployed, false);
+          assert.equal(createJson.note.status, "published");
+          assert.ok(
+            fs.existsSync(
+              path.join(fixtureRoot, "content", "notes", "catatan-uji.mdx"),
+            ),
+          );
+
+          const updateRes = await studioNotePut(
+            new NextRequest("http://localhost:3000/api/studio/notes/catatan-uji", {
+              method: "PUT",
+              headers: authHeaders,
+              body: JSON.stringify({
+                title: "Catatan Uji Updated",
+                desc: "Ringkasan baru.",
+                body: "Isi diperbarui.",
+                action: "unpublish",
+                sha: "local",
+              }),
+            }),
+            { params: Promise.resolve({ slug: "catatan-uji" }) },
+          );
+          assert.equal(updateRes.status, 200);
+          const updateJson = (await updateRes.json()) as {
+            deployed: boolean;
+            note: { status: string };
+          };
+          assert.equal(updateJson.deployed, false);
+          assert.equal(updateJson.note.status, "draft");
+
+          const listRes = await studioNotesGet(
+            new NextRequest("http://localhost:3000/api/studio/notes", {
+              headers: {
+                host: "localhost:3000",
+                cookie: `${SESSION_COOKIE_NAME}=${token}`,
+              },
+            }),
+          );
+          assert.equal(listRes.status, 200);
+          const listJson = (await listRes.json()) as {
+            notes: Array<{ slug: string }>;
+          };
+          assert.ok(listJson.notes.some((n) => n.slug === "catatan-uji"));
+
+          const delRes = await studioNoteDelete(
+            new NextRequest("http://localhost:3000/api/studio/notes/catatan-uji", {
+              method: "DELETE",
+              headers: authHeaders,
+              body: JSON.stringify({ sha: "local" }),
+            }),
+            { params: Promise.resolve({ slug: "catatan-uji" }) },
+          );
+          assert.equal(delRes.status, 200);
+          const delJson = (await delRes.json()) as {
+            deleted: boolean;
+            deployed: boolean;
+          };
+          assert.equal(delJson.deleted, true);
+          assert.equal(delJson.deployed, false);
+          assert.equal(
+            fs.existsSync(
+              path.join(fixtureRoot, "content", "notes", "catatan-uji.mdx"),
+            ),
+            false,
+          );
+        },
+      );
+    } finally {
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
     }
   });
 });
@@ -698,117 +1249,162 @@ describe("Security hardening: private media route, Host validation, and cookie b
   };
 
   it("enforces cookie auth, slug-scope isolation, and traversal protection on GET /ngopi/media/[filename]", async () => {
-    const prevSecret = process.env.NGOPI_GATE_SECRET;
-    process.env.NGOPI_GATE_SECRET = "test-ngopi-secret-key-for-unit-tests-0123456789";
+    const fixtureRoot = createSyntheticNgopiFixtureDir();
     try {
-      // 1. Locked (no cookie) -> 404
-      const locked = await ngopiMediaGet(
-        new NextRequest("https://ngopi.hirahmat.dev/ngopi/media/sample-photo.webp", {
-          headers: { host: "ngopi.hirahmat.dev" },
-        }),
-        { params: Promise.resolve({ filename: "sample-photo.webp" }) },
-      );
-      assert.equal(locked.status, 404);
-      assert.equal(locked.headers.get("x-robots-tag"), "noindex, nofollow");
+      await withEnvOverrides(
+        {
+          NGOPI_GATE_SECRET: "test-ngopi-secret-key-for-unit-tests-0123456789",
+          NGOPI_LOCAL_DIR: fixtureRoot,
+        },
+        async () => {
+          // 1. Locked (no cookie) -> 404
+          const locked = await ngopiMediaGet(
+            new NextRequest(
+              `https://ngopi.hirahmat.dev/ngopi/media/${SAMPLE_PHOTO}`,
+              { headers: { host: "ngopi.hirahmat.dev" } },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_PHOTO }) },
+          );
+          assert.equal(locked.status, 404);
+          assert.equal(locked.headers.get("x-robots-tag"), "noindex, nofollow");
 
-      // 2. Different slug invite cookie -> 404 (cannot read note A's photo with note B's cookie)
-      const otherSlugCookie = mintCookieForInvitedSlug(
-        "sample-note-4",
-        null,
-      )!;
-      const crossSlug = await ngopiMediaGet(
-        new NextRequest("https://ngopi.hirahmat.dev/ngopi/media/sample-photo.webp", {
-          headers: {
-            host: "ngopi.hirahmat.dev",
-            cookie: `${NGOPI_COOKIE_NAME}=${otherSlugCookie}`,
-          },
-        }),
-        { params: Promise.resolve({ filename: "sample-photo.webp" }) },
-      );
-      assert.equal(crossSlug.status, 404);
+          // 2. Different slug invite cookie -> 404 (cannot read note A's photo with note B's cookie)
+          const otherSlugCookie = mintCookieForInvitedSlug(SAMPLE_SLUG_B, null)!;
+          const crossSlug = await ngopiMediaGet(
+            new NextRequest(
+              `https://ngopi.hirahmat.dev/ngopi/media/${SAMPLE_PHOTO}`,
+              {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${otherSlugCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_PHOTO }) },
+          );
+          assert.equal(crossSlug.status, 404);
 
-      // Slug-scoped invite cookie also cannot read listing hero illustration
-      const heroWithSlugCookie = await ngopiMediaGet(
-        new NextRequest(
-          "https://ngopi.hirahmat.dev/ngopi/media/ilustrasi-cowok-ngopi.webp",
-          {
-            headers: {
-              host: "ngopi.hirahmat.dev",
-              cookie: `${NGOPI_COOKIE_NAME}=${otherSlugCookie}`,
-            },
-          },
-        ),
-        { params: Promise.resolve({ filename: "ilustrasi-cowok-ngopi.webp" }) },
-      );
-      assert.equal(heroWithSlugCookie.status, 404);
+          // Slug-scoped invite cookie also cannot read listing hero illustration
+          const heroWithSlugCookie = await ngopiMediaGet(
+            new NextRequest(
+              `https://ngopi.hirahmat.dev/ngopi/media/${SAMPLE_HERO}`,
+              {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${otherSlugCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_HERO }) },
+          );
+          assert.equal(heroWithSlugCookie.status, 404);
 
-      // 3. Matching slug invite cookie -> 200 with private, no-store headers
-      const sampleNoteCookie = mintCookieForInvitedSlug("sample-note-6", null)!;
-      const allowedScoped = await ngopiMediaGet(
-        new NextRequest("https://ngopi.hirahmat.dev/ngopi/media/sample-photo.webp", {
-          headers: {
-            host: "ngopi.hirahmat.dev",
-            cookie: `${NGOPI_COOKIE_NAME}=${sampleNoteCookie}`,
-          },
-        }),
-        { params: Promise.resolve({ filename: "sample-photo.webp" }) },
-      );
-      assert.equal(allowedScoped.status, 200);
-      assert.equal(allowedScoped.headers.get("content-type"), "image/webp");
-      assert.equal(allowedScoped.headers.get("cache-control"), "private, no-store");
-      assert.equal(allowedScoped.headers.get("x-robots-tag"), "noindex, nofollow");
-      assert.equal(allowedScoped.headers.get("x-content-type-options"), "nosniff");
-      assert.equal(allowedScoped.headers.get("referrer-policy"), "no-referrer");
+          // 3. Matching slug invite cookie -> 200 with private, no-store headers
+          const alphaCookie = mintCookieForInvitedSlug(SAMPLE_SLUG_A, null)!;
+          const allowedScoped = await ngopiMediaGet(
+            new NextRequest(
+              `https://ngopi.hirahmat.dev/ngopi/media/${SAMPLE_PHOTO}`,
+              {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${alphaCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_PHOTO }) },
+          );
+          assert.equal(allowedScoped.status, 200);
+          assert.equal(allowedScoped.headers.get("content-type"), "image/webp");
+          assert.equal(
+            allowedScoped.headers.get("cache-control"),
+            "private, no-store",
+          );
+          assert.equal(
+            allowedScoped.headers.get("x-robots-tag"),
+            "noindex, nofollow",
+          );
+          assert.equal(
+            allowedScoped.headers.get("x-content-type-options"),
+            "nosniff",
+          );
+          assert.equal(
+            allowedScoped.headers.get("referrer-policy"),
+            "no-referrer",
+          );
 
-      // 4. Full scope ("all") cookie -> 200 for hero & note images, 404 for traversal & public host
-      const fullCookie = createGateCookieValue({ scope: "all" })!;
-      const allowedHero = await ngopiMediaGet(
-        new NextRequest(
-          "https://ngopi.hirahmat.dev/ngopi/media/ilustrasi-cowok-ngopi.webp",
-          {
-            headers: {
-              host: "ngopi.hirahmat.dev",
-              cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
-            },
-          },
-        ),
-        { params: Promise.resolve({ filename: "ilustrasi-cowok-ngopi.webp" }) },
-      );
-      assert.equal(allowedHero.status, 200);
-      assert.equal(allowedHero.headers.get("content-type"), "image/webp");
+          // 4. Full scope ("all") cookie -> 200 for hero & note images, 404 for traversal & public host
+          const fullCookie = createGateCookieValue({ scope: "all" })!;
+          const allowedHero = await ngopiMediaGet(
+            new NextRequest(
+              `https://ngopi.hirahmat.dev/ngopi/media/${SAMPLE_HERO}`,
+              {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_HERO }) },
+          );
+          assert.equal(allowedHero.status, 200);
+          assert.equal(allowedHero.headers.get("content-type"), "image/webp");
 
-      for (const badName of [
-        "../notes/sample-note-6.mdx",
-        "..%2Fsecret.webp",
-        "foo..bar.webp",
-        "evil.svg",
-        "missing.webp",
-      ]) {
-        const res = await ngopiMediaGet(
-          new NextRequest("https://ngopi.hirahmat.dev/ngopi/media/x", {
-            headers: {
-              host: "ngopi.hirahmat.dev",
-              cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
-            },
-          }),
-          { params: Promise.resolve({ filename: badName }) },
-        );
-        assert.equal(res.status, 404, `Expected 404 for filename: ${badName}`);
-      }
+          // Disguised non-image bytes with valid image extension are rejected (strict magic bytes)
+          fs.writeFileSync(
+            path.join(fixtureRoot, "content", "notes-media", "fake-svg.webp"),
+            "<svg onload=alert(1)></svg>",
+            "utf8",
+          );
+          const fakeImageRes = await ngopiMediaGet(
+            new NextRequest(
+              "https://ngopi.hirahmat.dev/ngopi/media/fake-svg.webp",
+              {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: "fake-svg.webp" }) },
+          );
+          assert.equal(fakeImageRes.status, 404);
 
-      const publicHostRes = await ngopiMediaGet(
-        new NextRequest("https://hirahmat.dev/ngopi/media/sample-photo.webp", {
-          headers: {
-            host: "hirahmat.dev",
-            cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
-          },
-        }),
-        { params: Promise.resolve({ filename: "sample-photo.webp" }) },
+          for (const badName of [
+            `../notes/${SAMPLE_SLUG_A}.mdx`,
+            "..%2Fsecret.webp",
+            "foo..bar.webp",
+            "evil.svg",
+            "missing.webp",
+          ]) {
+            const res = await ngopiMediaGet(
+              new NextRequest("https://ngopi.hirahmat.dev/ngopi/media/x", {
+                headers: {
+                  host: "ngopi.hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
+                },
+              }),
+              { params: Promise.resolve({ filename: badName }) },
+            );
+            assert.equal(res.status, 404, `Expected 404 for filename: ${badName}`);
+          }
+
+          const publicHostRes = await ngopiMediaGet(
+            new NextRequest(
+              `https://hirahmat.dev/ngopi/media/${SAMPLE_PHOTO}`,
+              {
+                headers: {
+                  host: "hirahmat.dev",
+                  cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
+                },
+              },
+            ),
+            { params: Promise.resolve({ filename: SAMPLE_PHOTO }) },
+          );
+          assert.equal(publicHostRes.status, 404);
+        },
       );
-      assert.equal(publicHostRes.status, 404);
     } finally {
-      if (prevSecret === undefined) delete process.env.NGOPI_GATE_SECRET;
-      else process.env.NGOPI_GATE_SECRET = prevSecret;
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
     }
   });
 
@@ -828,7 +1424,7 @@ describe("Security hardening: private media route, Host validation, and cookie b
         "localhost:3000",
       ]) {
         const res = proxy(
-          new NextRequest(`https://${host}/images/ngopi/sample-photo.png`, {
+          new NextRequest(`https://${host}/images/ngopi/${SAMPLE_PHOTO}`, {
             headers: {
               host,
               cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
@@ -849,7 +1445,7 @@ describe("Security hardening: private media route, Host validation, and cookie b
         "studio.hirahmat.dev",
       ]) {
         const res = proxy(
-          new NextRequest(`https://${host}/ngopi/media/sample-photo.webp`, {
+          new NextRequest(`https://${host}/ngopi/media/${SAMPLE_PHOTO}`, {
             headers: {
               host,
               cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
@@ -866,7 +1462,7 @@ describe("Security hardening: private media route, Host validation, and cookie b
       // Unlocked ngopi.hirahmat.dev and localhost allow /ngopi/media/<file> through to route handler
       for (const host of ["ngopi.hirahmat.dev", "localhost:3000"]) {
         const okRes = proxy(
-          new NextRequest(`https://${host}/ngopi/media/sample-photo.webp`, {
+          new NextRequest(`https://${host}/ngopi/media/${SAMPLE_PHOTO}`, {
             headers: {
               host,
               cookie: `${NGOPI_COOKIE_NAME}=${fullCookie}`,
@@ -913,9 +1509,9 @@ describe("Security hardening: private media route, Host validation, and cookie b
         "ngopi.hirahmat.dev",
         "http",
         "http://localhost:3000",
-        "/sample-note-6",
+        `/${SAMPLE_SLUG_A}`,
       ).toString(),
-      "https://ngopi.hirahmat.dev/sample-note-6",
+      `https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}`,
     );
     assert.equal(
       buildNgopiRedirectUrl(
@@ -933,9 +1529,9 @@ describe("Security hardening: private media route, Host validation, and cookie b
         "ngopi.hirahmat.dev:abc",
         "http",
         "http://localhost:3000",
-        "/sample-note-6",
+        `/${SAMPLE_SLUG_A}`,
       ).toString(),
-      "https://ngopi.hirahmat.dev/sample-note-6",
+      `https://ngopi.hirahmat.dev/${SAMPLE_SLUG_A}`,
     );
     assert.equal(
       buildNgopiRedirectUrl(
@@ -953,9 +1549,9 @@ describe("Security hardening: private media route, Host validation, and cookie b
         "mac-mini.tail123.ts.net:3457",
         "https, http",
         "http://localhost:3457",
-        "/ngopi/sample-note-6",
+        `/ngopi/${SAMPLE_SLUG_A}`,
       ).toString(),
-      "https://mac-mini.tail123.ts.net:3457/ngopi/sample-note-6",
+      `https://mac-mini.tail123.ts.net:3457/ngopi/${SAMPLE_SLUG_A}`,
     );
     assert.equal(
       shouldUseSecureNgopiCookie("127.0.0.1:3457", "https, http", prodSecretEnv),
@@ -1119,7 +1715,7 @@ describe("Wildcard unknown subdomain (*.hirahmat.dev) anti-fingerprinting", () =
     try {
       const probePaths = [
         "/",
-        "/sample-note-6",
+        `/${SAMPLE_SLUG_A}`,
         "/subhalaman-acak",
         "/enter",
         "/enter?t=forged-token",
@@ -1127,8 +1723,8 @@ describe("Wildcard unknown subdomain (*.hirahmat.dev) anti-fingerprinting", () =
         "/api/ngopi/unlock",
         "/api/studio/session",
         "/images/ngopi/ilustrasi-cowok-ngopi.png",
-        "/ngopi/media/ilustrasi-cowok-ngopi.webp",
-        "/ngopi/media/sample-photo.webp",
+        `/ngopi/media/${SAMPLE_HERO}`,
+        `/ngopi/media/${SAMPLE_PHOTO}`,
         "/sitemap.xml",
       ];
 
@@ -1209,9 +1805,9 @@ describe("Wildcard unknown subdomain (*.hirahmat.dev) anti-fingerprinting", () =
         "mac-mini.tail123.ts.net:3457",
         "https",
         "http://localhost:3457",
-        "/ngopi/sample-note-6",
+        `/ngopi/${SAMPLE_SLUG_A}`,
       ).toString(),
-      "https://mac-mini.tail123.ts.net:3457/ngopi/sample-note-6",
+      `https://mac-mini.tail123.ts.net:3457/ngopi/${SAMPLE_SLUG_A}`,
     );
     assert.equal(
       buildNgopiRedirectUrl(
