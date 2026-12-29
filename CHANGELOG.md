@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-29
+
+### Changed
+
+- Migrated `ngopi.hirahmat.dev` private notes and media storage to a dedicated private GitHub repository (`NGOPI_GITHUB_REPO` + `NGOPI_GITHUB_TOKEN`, with `NGOPI_LOCAL_DIR` local-dev fallback), backed by Next.js 16 `"use cache: remote"` (`cacheTag("ngopi")`) and instant on-demand `revalidateTag("ngopi", { expire: 0 })` from Studio without triggering site rebuilds
+- Externalized WhatsApp contact redirect phone number (`WHATSAPP_PHONE_NUMBER`) and Brain proxy upstream origin (`BRAIN_UPSTREAM_ORIGIN`) to server-only environment variables with fail-closed `503` responses when unconfigured, plus SSRF/HTTPS hardening on `buildBrainUpstreamUrl` and strict magic-byte MIME validation on `/ngopi/media/[filename]`
+- Replaced machine-specific local home directory paths in repository agent/verification docs with portable `$HOME` guidance and documented new environment variables in `.env.example`
+
 ## [0.31.0] - 2026-12-28
 
 ### Added
