@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T12:45:00+07:00",
+  "generatedAt": "2026-12-30T15:39:00+07:00",
   "title": "Design System: hirahmat.dev",
   "extensions": {
     "colorMeta": {
@@ -8,91 +8,266 @@
         "role": "neutral",
         "displayName": "Canvas White",
         "canonical": "#ffffff",
-        "tonalRamp": ["#242424", "#434343", "#636363", "#858585", "#a8a8a8", "#cccccc", "#ededed", "#ffffff"]
+        "tonalRamp": [
+          "#242424",
+          "#434343",
+          "#636363",
+          "#858585",
+          "#a8a8a8",
+          "#cccccc",
+          "#ededed",
+          "#ffffff"
+        ]
       },
       "ink-charcoal": {
         "role": "neutral",
         "displayName": "Ink Charcoal",
         "canonical": "#1e1e1e",
-        "tonalRamp": ["#111111", "#1e1e1e", "#363636", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"]
+        "tonalRamp": [
+          "#111111",
+          "#1e1e1e",
+          "#363636",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#d4d4d4",
+          "#f5f5f5"
+        ]
       },
       "ink-muted": {
         "role": "neutral",
         "displayName": "Ink Muted",
         "canonical": "#434343",
-        "tonalRamp": ["#1a1a1a", "#2e2e2e", "#434343", "#5e5e5e", "#7d7d7d", "#a3a3a3", "#d1d1d1", "#f2f2f2"]
+        "tonalRamp": [
+          "#1a1a1a",
+          "#2e2e2e",
+          "#434343",
+          "#5e5e5e",
+          "#7d7d7d",
+          "#a3a3a3",
+          "#d1d1d1",
+          "#f2f2f2"
+        ]
       },
       "emerald-craft": {
         "role": "primary",
         "displayName": "Emerald Craft",
         "canonical": "#028141",
-        "tonalRamp": ["#012d16", "#014c26", "#026935", "#028141", "#1b9c59", "#52bc82", "#9adbb5", "#e6f7ed"]
+        "tonalRamp": [
+          "#012d16",
+          "#014c26",
+          "#026935",
+          "#028141",
+          "#1b9c59",
+          "#52bc82",
+          "#9adbb5",
+          "#e6f7ed"
+        ]
       },
       "emerald-hover": {
         "role": "primary",
         "displayName": "Emerald Hover",
         "canonical": "#028845",
-        "tonalRamp": ["#013018", "#015028", "#026e37", "#028845", "#1ea35f", "#57c288", "#9ee0bc", "#e8f8ef"]
+        "tonalRamp": [
+          "#013018",
+          "#015028",
+          "#026e37",
+          "#028845",
+          "#1ea35f",
+          "#57c288",
+          "#9ee0bc",
+          "#e8f8ef"
+        ]
       },
       "calm-cobalt": {
         "role": "secondary",
         "displayName": "Calm Cobalt",
         "canonical": "#0e4da0",
-        "tonalRamp": ["#071f42", "#09326b", "#0c418a", "#0e4da0", "#2c6ec2", "#6297db", "#a8c7ee", "#eaf2fc"]
+        "tonalRamp": [
+          "#071f42",
+          "#09326b",
+          "#0c418a",
+          "#0e4da0",
+          "#2c6ec2",
+          "#6297db",
+          "#a8c7ee",
+          "#eaf2fc"
+        ]
       },
       "calm-cobalt-hover": {
         "role": "secondary",
         "displayName": "Calm Cobalt Hover",
         "canonical": "#1156af",
-        "tonalRamp": ["#082348", "#0b3773", "#0e4894", "#1156af", "#3176cc", "#689ee0", "#adcbf0", "#ecf3fc"]
+        "tonalRamp": [
+          "#082348",
+          "#0b3773",
+          "#0e4894",
+          "#1156af",
+          "#3176cc",
+          "#689ee0",
+          "#adcbf0",
+          "#ecf3fc"
+        ]
       },
       "calm-cobalt-text": {
         "role": "secondary",
         "displayName": "Calm Cobalt Text",
         "canonical": "#05408d",
-        "tonalRamp": ["#041938", "#052a5c", "#053678", "#05408d", "#2462b3", "#5a8fd1", "#a2c2eb", "#e8f0fb"]
+        "tonalRamp": [
+          "#041938",
+          "#052a5c",
+          "#053678",
+          "#05408d",
+          "#2462b3",
+          "#5a8fd1",
+          "#a2c2eb",
+          "#e8f0fb"
+        ]
       },
       "lab-surface": {
         "role": "neutral",
         "displayName": "Lab Surface",
         "canonical": "#f6f6f6",
-        "tonalRamp": ["#262626", "#454545", "#666666", "#878787", "#ababab", "#cfcfcf", "#ebebeb", "#f6f6f6"]
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#666666",
+          "#878787",
+          "#ababab",
+          "#cfcfcf",
+          "#ebebeb",
+          "#f6f6f6"
+        ]
       }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Hero primary headline only." },
-      "headline": { "displayName": "Headline", "purpose": "Section headings, article titles, and resume masthead." },
-      "title": { "displayName": "Title", "purpose": "Featured project card titles and contact banner heading." },
-      "body": { "displayName": "Body", "purpose": "Descriptions, bio journey nodes, and article prose (max 60ch)." },
-      "mono": { "displayName": "Mono", "purpose": "Brand mark, code blocks, LocaleToggle, and resume metadata/kickers." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero primary headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, article titles, and resume masthead."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Featured project card titles and contact banner heading."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, bio journey nodes, and article prose (max 60ch)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Brand mark, code blocks, LocaleToggle, and resume metadata/kickers."
+      }
     },
     "shadows": [
-      { "name": "navbar-floating", "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)", "purpose": "Scrolled translucent sticky navbar, active LocaleToggle chip, and Resume print button." },
-      { "name": "cta-tactile", "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)", "purpose": "Primary emerald CTA button." },
-      { "name": "popover-interactive", "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", "purpose": "SmartContactPopover floating menu." },
-      { "name": "card-featured", "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", "purpose": "Featured emerald project cards." }
+      {
+        "name": "navbar-floating",
+        "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "purpose": "Scrolled translucent sticky navbar, active LocaleToggle chip, and Resume print button."
+      },
+      {
+        "name": "cta-tactile",
+        "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
+        "purpose": "Primary emerald CTA button."
+      },
+      {
+        "name": "popover-interactive",
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+        "purpose": "SmartContactPopover floating menu."
+      },
+      {
+        "name": "card-featured",
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+        "purpose": "Featured emerald project cards."
+      }
     ],
     "motion": [
-      { "name": "ease-silky", "value": "cubic-bezier(0.5, 0.5, 0, 1)", "purpose": "Hover lifts (animate-hover), navbar exit, and crisp UI transitions." },
-      { "name": "ease-glide", "value": "linear(0, 0.13 3.1%, 0.428 11%, 0.69 22.5%, 0.858 37.2%, 0.95 56.7%, 1)", "purpose": "Scrolled navbar slide-down entrance." },
-      { "name": "reveal-in", "value": "cubic-bezier(0.215, 0.61, 0.355, 1)", "purpose": "Staggered page-load entrance on article headers and TOC (600ms, 70ms slot)." },
-      { "name": "cta-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "SmartContactPopover entrance, copy-check swap, and Resume pressable transitions." },
-      { "name": "studio-ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Studio dialogs, selects, and pressable controls." },
-      { "name": "studio-ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Studio 1:1 finger-tracking mobile bottom sheets." },
-      { "name": "ngopi-whisper-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Hero Easter-Egg whisper dialog entrance/exit and CTA feedback (composite-only)." },
-      { "name": "project-card-fan", "value": "cubic-bezier(0.5, 0.5, 0, 1)", "purpose": "Selected Projects delicate idle stacked echo (-4px, +2px, -0.5deg, opacity 0.38) fanning out to -10px, +6px, -2deg / +2deg on hover plus -2px card lift (300ms composite-only transform & opacity)." },
-      { "name": "project-dialog-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Project Detail Dialog entrance/exit opacity and scale/translate transition (220ms composite-only)." }
+      {
+        "name": "ease-silky",
+        "value": "cubic-bezier(0.5, 0.5, 0, 1)",
+        "purpose": "Hover lifts (animate-hover), navbar exit, and crisp UI transitions."
+      },
+      {
+        "name": "ease-glide",
+        "value": "linear(0, 0.13 3.1%, 0.428 11%, 0.69 22.5%, 0.858 37.2%, 0.95 56.7%, 1)",
+        "purpose": "Scrolled navbar slide-down entrance."
+      },
+      {
+        "name": "reveal-in",
+        "value": "cubic-bezier(0.215, 0.61, 0.355, 1)",
+        "purpose": "Staggered page-load entrance on article headers and TOC (600ms, 70ms slot)."
+      },
+      {
+        "name": "cta-ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "SmartContactPopover entrance, copy-check swap, and Resume pressable transitions."
+      },
+      {
+        "name": "studio-ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Studio dialogs, selects, and pressable controls."
+      },
+      {
+        "name": "studio-ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Studio 1:1 finger-tracking mobile bottom sheets."
+      },
+      {
+        "name": "ngopi-whisper-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Hero Easter-Egg whisper dialog entrance/exit and CTA feedback (composite-only)."
+      },
+      {
+        "name": "project-card-fan",
+        "value": "cubic-bezier(0.5, 0.5, 0, 1)",
+        "purpose": "Selected Projects delicate idle stacked echo (-4px, +2px, -0.5deg, opacity 0.38) fanning out to -10px, +6px, -2deg / +2deg on hover plus -2px card lift (300ms composite-only transform & opacity)."
+      },
+      {
+        "name": "project-dialog-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Project Detail Dialog entrance/exit opacity and scale/translate transition (220ms composite-only)."
+      }
     ],
     "breakpoints": [
-      { "name": "mobile-lab", "value": "430px" },
-      { "name": "sm", "value": "640px" },
-      { "name": "reading", "value": "720px" },
-      { "name": "md", "value": "768px" },
-      { "name": "resume", "value": "780px" },
-      { "name": "studio-article", "value": "780px" },
-      { "name": "container", "value": "960px" },
-      { "name": "container-wider", "value": "1120px" },
-      { "name": "studio-shell", "value": "1280px" }
+      {
+        "name": "mobile-lab",
+        "value": "430px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "reading",
+        "value": "720px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "resume",
+        "value": "780px"
+      },
+      {
+        "name": "studio-article",
+        "value": "780px"
+      },
+      {
+        "name": "container",
+        "value": "960px"
+      },
+      {
+        "name": "container-wider",
+        "value": "1120px"
+      },
+      {
+        "name": "studio-shell",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
@@ -194,13 +369,20 @@
       "Do keep .cta-button on @apply transition so background color and hover lift animate smoothly together.",
       "Do keep the homepage calm and uncluttered — one primary CTA plus quiet View Resume ↗ in Hero, clean emerald cards in Selected Projects, and generous white space.",
       "Do preserve per-item reveal-in stagger (70ms slots), GSAP .reveal-on-scroll, html { scrollbar-gutter: stable } (with @media print reset to auto), and prefers-reduced-motion: reduce.",
-      "Do preserve the Hero's three emerald highlights (<GreenText>Hi</GreenText>, <GreenText>Rahmat</GreenText>, Frontend <GreenText>Dev</GreenText>eloper) as the subliminal Hi · Rahmat · Dev callback to <HiRahmat.Dev/>, carrying AI Orchestrator in the subtitle."
+      "Do preserve the Hero's three emerald highlights (<GreenText>Hi</GreenText>, <GreenText>Rahmat</GreenText>, Frontend <GreenText>Dev</GreenText>eloper) as the subliminal Hi · Rahmat · Dev callback to <HiRahmat.Dev/>, carrying AI Orchestrator in the subtitle.",
+      "Do keep the article gallery calm: quiet .gallery-trigger buttons only and FLIP morph on transform + opacity."
     ],
     "donts": [
       "Don't mix CSS translate (translate-y-0 / active:translate-y-px) with transform: translateY(...) inside hover utilities, or gate animate-hover behind @media (hover: hover) and (pointer: fine) (which disables hover animations on Windows/hybrid pointer devices).",
       "Don't combine animate-hover with transition-colors on the same element (it overrides transition-transform and kills the silky lift).",
       "Don't add filter tabs with counters, multi-badge card grids, tech-stack chip walls, or extra navbar pills onto the homepage without explicit approval.",
-      "Don't remove <hirahmat.dev/>, introduce competing accent hues on the public site, or leak Studio styles onto public pages."
+      "Don't remove <hirahmat.dev/>, introduce competing accent hues on the public site, or leak Studio styles onto public pages.",
+      "Don't add permanent zoom badges or icons over article images, and don't animate width/height/top/left in the gallery morph (transform + opacity only)."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "e95d114195c94e04f885ce73efbf4f7ac564513cd91d14bba4f8dca8517f05af"
   }
 }
