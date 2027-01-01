@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.1] - 2027-01-01
+
+### Fixed
+
+- Derived the footer copyright year range automatically from build-time `NEXT_PUBLIC_BUILD_YEAR` with post-hydration client year synchronization (`2025–present`) so new-year rollovers update without requiring a rebuild or causing hydration mismatches
+
 ## [0.32.0] - 2026-12-29
 
 ### Changed
