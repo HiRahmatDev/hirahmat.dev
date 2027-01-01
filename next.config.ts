@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     qualities: [10, 25, 50, 75, 80, 85, 90],
     minimumCacheTTL: 2678400,
   },
+  env: {
+    NEXT_PUBLIC_BUILD_YEAR: String(new Date().getFullYear()),
+  },
   cacheComponents: true,
   partialPrefetching: false,
   experimental: {

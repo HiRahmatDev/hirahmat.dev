@@ -135,7 +135,7 @@ export interface SiteDictionary {
     murajaahDesc: string;
   };
   footer: {
-    copyright: string;
+    copyrightSuffix: string;
   };
   notFound: {
     title: string;
@@ -263,8 +263,8 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
         "Inspired by the book Muraja'ah at-Taisir (30 Days to Memorize the Qur'an).",
     },
     footer: {
-      copyright:
-        "© 2025-2026 Rahmat Hidayatullah — designed and built with 💚 in Singaparna, Tasikmalaya.",
+      copyrightSuffix:
+        "Rahmat Hidayatullah — designed and built with 💚 in Singaparna, Tasikmalaya.",
     },
     notFound: {
       title: "Page Not Found",
@@ -419,8 +419,8 @@ export const DICTIONARIES: Record<Locale, SiteDictionary> = {
         "Terinspirasi dari buku Muraja'ah at-Taisir (30 Hari Hafal Al-Qur'an).",
     },
     footer: {
-      copyright:
-        "© 2025-2026 Rahmat Hidayatullah — didesain dan dikembangkan dengan 💚 di Singaparna, Tasikmalaya.",
+      copyrightSuffix:
+        "Rahmat Hidayatullah — didesain dan dikembangkan dengan 💚 di Singaparna, Tasikmalaya.",
     },
     notFound: {
       title: "Halaman Tidak Ditemukan",
